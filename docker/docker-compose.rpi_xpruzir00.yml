@@ -1,0 +1,6 @@
+services:
+  be-cloudflared:
+    container_name: iis-be-cloudflared
+    restart: unless-stopped
+    image: cloudflare/cloudflared:latest
+    command: tunnel --no-autoupdate run --token eyJhIjoiMTUwNWJiNDg1YjFmNGQyYmVhZTRiY2EwM2M2NDMwN2QiLCJ0IjoiYzAzNDdkMWEtMjVhZS00MTdjLWIxZTEtZDZjMWJhM2QyOTIzIiwicyI6IllUSmhaR0kxTkRNdE5XSXhZeTAwT0RNMUxXRXdOVEV0T0dZeU1XUm1ZekprTURsayJ9
