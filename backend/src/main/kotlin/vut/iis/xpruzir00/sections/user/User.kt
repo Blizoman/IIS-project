@@ -23,9 +23,6 @@ class User(
 	@Column(nullable = false)
 	var dateOfBirth: LocalDateTime,
 	
-	@Column(nullable = false, unique = true, length = ColumnMaxSize.User.EMAIL)
-	var email: String,
-	
 	@Column(nullable = false, length = ColumnMaxSize.User.PASSWORD)
 	var password: String,
 	

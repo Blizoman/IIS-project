@@ -10,7 +10,6 @@ object ColumnMaxSize {
 	
 	object User {
 		const val NICKNAME = 16
-		const val EMAIL = 64
 		const val PASSWORD = 128
 	}
 	
