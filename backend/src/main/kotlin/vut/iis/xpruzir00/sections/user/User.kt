@@ -20,11 +20,11 @@ class User(
 	@Column(nullable = false, unique = true, length = ColumnMaxSize.User.NICKNAME)
 	var nickname: String,
 	
-	@Column(nullable = false)
-	var dateOfBirth: LocalDateTime,
-	
 	@Column(nullable = false, length = ColumnMaxSize.User.PASSWORD)
 	var password: String,
+	
+	@Column(nullable = false)
+	var dateOfBirth: LocalDateTime,
 	
 	@Column(nullable = false)
 	var isAdmin: Boolean = false,

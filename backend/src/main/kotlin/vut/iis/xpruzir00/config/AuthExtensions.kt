@@ -10,4 +10,4 @@ fun Authentication.requiresAdmin() {
 	if (!this.isAdmin()) throw AccessDeniedException("Requires ADMIN role")
 }
 
-fun PasswordEncoder.getHashFrom(password: String) = encode(password)
+fun PasswordEncoder.getHashFrom(password: String): String = encode(password)!!

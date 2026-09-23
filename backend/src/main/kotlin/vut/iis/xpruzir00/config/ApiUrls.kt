@@ -14,6 +14,7 @@ object ApiUrls {
 		
 		const val LOGIN = "$BASE/login"
 		const val LOGOUT = "$BASE/logout"
+		const val REGISTER = "$BASE/register"
 	}
 	
 	object Team {

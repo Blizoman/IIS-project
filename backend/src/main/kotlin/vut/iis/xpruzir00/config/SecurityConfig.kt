@@ -47,6 +47,7 @@ class SecurityConfig {
 				.requestMatchers(
 					ApiUrls.Miscs.PING,
 					ApiUrls.User.LOGIN,
+					ApiUrls.User.REGISTER,
 				).permitAll()
 				/** Required logged in user */
 				.anyRequest().authenticated()

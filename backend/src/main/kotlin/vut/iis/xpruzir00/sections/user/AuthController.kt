@@ -45,8 +45,3 @@ class AuthController(
 		return ResponseEntity.ok().build()
 	}
 }
-
-data class LoginRequest(
-	val nickname: String,
-	val password: String,
-)
