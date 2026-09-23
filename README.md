@@ -4,6 +4,8 @@
 
 `make firstSetup`: run this right after you clone repo, it will install formatting precommit
 
+use `make docker-up` and `make docker-down` for quick docker setups
+
 ## Structure
 
 | folder   | explanation                         | used technology                     |
@@ -15,6 +17,17 @@
 | scripts  | helper scripts                      | bash, docker?                       |
 
 ## Makefile rules
+
+`firstSetup`: already mentioned earlier
+`docker-up`: Starts all containers
+`docker-down`: Stops all containers
+`docker-clear`: Stops all containers + clears them
+`docker-logs`: Shows logs
+
+`deploy-rpi-xpruzir00`: **Can be only run by xpruzir00**, uploads to his RPI
+`deploy-rpi-xvaljek00`: **Can be only run by xvaljek00**, uploads to his RPI
+
+---
 
 ## ⚠️ TODOS
 
@@ -37,13 +50,14 @@ seed
 
 ### config
 
-makefile for all
-
-later: setup for raspberriPies
 
 ### miscs
 
 ERD
 USE-CASE
 in which program we did it previously?
+kiko setup for RPI
+
+---
+
 <img src="docs/logo.png" width="33%" align="right" />
