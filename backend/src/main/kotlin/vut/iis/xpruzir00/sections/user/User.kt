@@ -17,7 +17,7 @@ class User(
 	@GeneratedValue(strategy = GenerationType.UUID)
 	val id: UUID? = null,
 	
-	@Column(nullable = false, length = ColumnMaxSize.User.NICKNAME)
+	@Column(nullable = false, unique = true, length = ColumnMaxSize.User.NICKNAME)
 	var nickname: String,
 	
 	@Column(nullable = false)
