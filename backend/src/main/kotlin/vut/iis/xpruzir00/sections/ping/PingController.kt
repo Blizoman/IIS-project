@@ -1,11 +1,11 @@
-package vut.iis.xpruzir00
+package vut.iis.xpruzir00.sections.ping
 
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.RestController
+import vut.iis.xpruzir00.config.ApiUrls
 
 @RestController
 class PingController {
-	//TODO: add to ApiUrls?
-	@GetMapping("/ping")
+	@GetMapping(ApiUrls.Miscs.PING)
 	fun ping() = "pong"
 }
