@@ -7,13 +7,13 @@ object ColumnMaxSize {
 		const val DESCRIPTION = 512
 		const val PRIZE = 64
 	}
-
+	
 	object User {
 		const val NICKNAME = 16
 		const val EMAIL = 64
 		const val PASSWORD = 128
 	}
-
+	
 	object Team {
 		const val NAME = 16
 	}

@@ -20,20 +20,20 @@ class Point(
 	@Id
 	@GeneratedValue(strategy = GenerationType.UUID)
 	val id: UUID? = null,
-
+	
 	@Column(nullable = false)
 	val dateTime: LocalDateTime = LocalDateTime.now(),
-
+	
 	@Column(nullable = false)
 	val value: Int,
-
+	
 	@ManyToOne(optional = false)
 	@JoinColumns(
 		JoinColumn(name = "id_match", referencedColumnName = "id_match"),
 		JoinColumn(name = "id_participant", referencedColumnName = "id_participant"),
 	)
 	val matchParticipant: MatchParticipant,
-
+	
 	@ManyToOne(optional = false)
 	@JoinColumn(name = "scored_by", nullable = false)
 	val scoredBy: User,

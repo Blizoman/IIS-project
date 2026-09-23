@@ -44,7 +44,6 @@ setup gitignore
 User management
 spring security
 public endpoints
-tables, contracts, etc
 controllers
 seed
 
