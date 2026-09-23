@@ -10,7 +10,10 @@ object ApiUrls {
 	}
 	
 	object User {
+		private const val BASE = "/user"
 		
+		const val LOGIN = "$BASE/login"
+		const val LOGOUT = "$BASE/logout"
 	}
 	
 	object Team {

@@ -38,6 +38,7 @@ setup editorconfig
 setup readme files to it
 setup makefile
 setup gitignore
+VUE login: `axios.post(url, {nickname, password}, { withCredentials: true })`
 
 ### BE
 
