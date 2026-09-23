@@ -1,0 +1,6 @@
+package vut.iis.xpruzir00.sections.point
+
+import org.springframework.data.jpa.repository.JpaRepository
+import java.util.UUID
+
+interface PointRepository : JpaRepository<Point, UUID>
