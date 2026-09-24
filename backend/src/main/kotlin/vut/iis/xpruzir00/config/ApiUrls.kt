@@ -79,7 +79,7 @@ object ApiUrls {
 	}
 	
 	object Point {
-		const val LIST = "/match/{id}/points"
+		const val ALL_POINTS = "/match/{id}/allPoints"
 		const val CREATE = "/match/{id}/point"
 		const val DELETE = "/point/{id}"
 	}

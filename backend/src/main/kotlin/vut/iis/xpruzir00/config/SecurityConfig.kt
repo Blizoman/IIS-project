@@ -72,7 +72,7 @@ class SecurityConfig {
 					ApiUrls.TeamMember.LIST,
 					ApiUrls.Match.GET_BY_ID,
 					ApiUrls.Match.PARTICIPANTS,
-					ApiUrls.Point.LIST,
+					ApiUrls.Point.ALL_POINTS,
 				).permitAll()
 				/** Others - required logged in user */
 				.anyRequest().authenticated()
