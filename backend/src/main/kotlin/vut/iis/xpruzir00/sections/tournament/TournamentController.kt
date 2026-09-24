@@ -4,6 +4,7 @@ import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.security.access.AccessDeniedException
 import org.springframework.security.core.Authentication
+import org.springframework.transaction.annotation.Transactional
 import org.springframework.web.bind.annotation.DeleteMapping
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
@@ -17,6 +18,9 @@ import vut.iis.xpruzir00.config.isAdmin
 import vut.iis.xpruzir00.config.orNotFound
 import vut.iis.xpruzir00.sections.match.MatchRepository
 import vut.iis.xpruzir00.sections.match.toResponse
+import vut.iis.xpruzir00.sections.matchparticipant.MatchParticipantRepository
+import vut.iis.xpruzir00.sections.participant.ParticipantRepository
+import vut.iis.xpruzir00.sections.point.PointRepository
 import vut.iis.xpruzir00.sections.user.UserRepository
 import java.util.UUID
 
@@ -24,6 +28,9 @@ import java.util.UUID
 class TournamentController(
 	private val tournamentRepository: TournamentRepository,
 	private val matchRepository: MatchRepository,
+	private val participantRepository: ParticipantRepository,
+	private val matchParticipantRepository: MatchParticipantRepository,
+	private val pointRepository: PointRepository,
 	private val userRepository: UserRepository,
 ) {
 	@GetMapping(ApiUrls.Tournament.GET_ALL)
@@ -60,9 +67,8 @@ class TournamentController(
 	}
 	
 	@PostMapping(ApiUrls.Tournament.GENERATE_MATCHES)
-	fun generateMatches(@PathVariable id: UUID): ResponseEntity<Unit> {
-		// TODO: bracket generation - round 1 drawn at random among approved participants,
-		//  later rounds built from previous round's winners
+	fun generateMatches(@PathVariable tournamentId: UUID): ResponseEntity<Unit> {
+		// TODO: bracket generation - round 1 drawn at random among approved participants, later rounds built from previous round's winners
 		return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build()
 	}
 	
@@ -121,8 +127,10 @@ class TournamentController(
 		tournament.approvedState = ApprovedState.REJECTED
 		tournamentRepository.save(tournament)
 	}
-
+	
+	//TODO(boys): is this even needed?
 	@DeleteMapping(ApiUrls.Tournament.DELETE)
+	@Transactional
 	fun delete(
 		auth: Authentication,
 		@PathVariable id: UUID,
@@ -132,8 +140,15 @@ class TournamentController(
 			throw AccessDeniedException("Requires being tournament creator or ADMIN")
 		}
 		
+		val matches = matchRepository.findByTournamentId(id)
+		val matchIds = matches.map { it.id!! }
+		val participants = participantRepository.findByTournamentId(id)
+		
+		pointRepository.deleteAll(pointRepository.findByMatchParticipantMatchIdIn(matchIds))
+		matchParticipantRepository.deleteAll(matchParticipantRepository.findByMatchIdIn(matchIds))
+		matchRepository.deleteAll(matches)
+		participantRepository.deleteAll(participants)
 		tournamentRepository.delete(tournament)
-		//TODO: cascading? also delete its matches, points, etc. ; i would even remove this endpoint as not needed
 	}
 	
 	private fun requireCreator(

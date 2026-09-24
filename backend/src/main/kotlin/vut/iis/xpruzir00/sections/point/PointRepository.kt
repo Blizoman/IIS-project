@@ -5,4 +5,6 @@ import java.util.UUID
 
 interface PointRepository : JpaRepository<Point, UUID> {
 	fun findByMatchParticipantMatchId(matchId: UUID): List<Point>
+
+	fun findByMatchParticipantMatchIdIn(matchIds: List<UUID>): List<Point>
 }
