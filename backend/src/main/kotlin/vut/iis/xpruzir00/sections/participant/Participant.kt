@@ -1,13 +1,17 @@
 package vut.iis.xpruzir00.sections.participant
 
 import jakarta.persistence.CheckConstraint
+import jakarta.persistence.Column
 import jakarta.persistence.Entity
+import jakarta.persistence.EnumType
+import jakarta.persistence.Enumerated
 import jakarta.persistence.GeneratedValue
 import jakarta.persistence.GenerationType
 import jakarta.persistence.Id
 import jakarta.persistence.JoinColumn
 import jakarta.persistence.ManyToOne
 import jakarta.persistence.Table
+import vut.iis.xpruzir00.config.ApprovedState
 import vut.iis.xpruzir00.sections.team.Team
 import vut.iis.xpruzir00.sections.tournament.Tournament
 import vut.iis.xpruzir00.sections.user.User
@@ -34,4 +38,8 @@ class Participant(
 	@ManyToOne
 	@JoinColumn(name = "id_team")
 	val team: Team? = null,
+	
+	@Enumerated(EnumType.STRING)
+	@Column(nullable = false)
+	var approvedState: ApprovedState = ApprovedState.PENDING,
 )

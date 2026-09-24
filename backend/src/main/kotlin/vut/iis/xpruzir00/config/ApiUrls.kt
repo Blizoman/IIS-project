@@ -24,7 +24,7 @@ object ApiUrls {
 		private const val BASE = "/participant"
 		
 		const val APPROVE = "$BASE/{id}/approve"
-		const val DEACTIVATE = "$BASE/{id}/deactivate"
+		const val REJECT = "$BASE/{id}/reject"
 	}
 	
 	object User {
