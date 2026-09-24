@@ -25,4 +25,7 @@ class Team(
 	
 	@Column(nullable = false)
 	val creationDate: LocalDateTime = LocalDateTime.now(),
+	
+	@Column(nullable = false)
+	var isActive: Boolean = true,
 )

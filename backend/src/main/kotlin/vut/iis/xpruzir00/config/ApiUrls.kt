@@ -57,6 +57,7 @@ object ApiUrls {
 		const val CREATE = "$BASE/create"
 		const val NAME = "$BASE/{id}/name"
 		const val LOGO = "$BASE/{id}/logo"
+		const val ACTIVATE = "$BASE/{id}/activate"
 		const val DEACTIVATE = "$BASE/{id}/deactivate"
 	}
 	
