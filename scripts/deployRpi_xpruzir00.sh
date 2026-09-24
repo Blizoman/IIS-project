@@ -11,11 +11,11 @@ backend/gradlew -p backend bootJar
 
 echo "==> Uploading to $RPI_HOST:$RPI_DIR"
 ssh "$RPI_HOST" "mkdir -p '$RPI_DIR/docker' '$RPI_DIR/backend/build/libs'"
-scp docker/docker-compose.yml docker/docker-compose.rpi_xpruzir00.yml docker/Dockerfile_BE "$RPI_HOST:$RPI_DIR/docker/"
+scp docker/docker-compose.xpruzir00.yml docker/Dockerfile_BE docker/.env "$RPI_HOST:$RPI_DIR/docker/"
 scp backend/build/libs/*.jar "$RPI_HOST:$RPI_DIR/backend/build/libs/"
 
 echo "==> Starting on RPi"
-ssh "$RPI_HOST" "cd '$RPI_DIR' && sudo docker compose -f docker/docker-compose.yml -f docker/docker-compose.rpi_xpruzir00.yml up -d --build"
+ssh "$RPI_HOST" "cd '$RPI_DIR' && sudo docker compose --env-file docker/.env -f docker/docker-compose.xpruzir00.yml up -d --build"
 
 echo "==> Health check"
 for i in $(seq 1 30); do
