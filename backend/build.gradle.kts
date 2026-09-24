@@ -36,6 +36,10 @@ kotlin {
 	}
 }
 
+tasks.named<Jar>("jar") {
+	enabled = false
+}
+
 allOpen {
 	annotation("jakarta.persistence.Entity")
 	annotation("jakarta.persistence.MappedSuperclass")

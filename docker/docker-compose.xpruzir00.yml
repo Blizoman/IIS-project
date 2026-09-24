@@ -9,7 +9,7 @@ services:
     ports:
       - "5432:5432"
     volumes:
-      - db-data:/var/lib/postgresql/data
+      - db-data:/var/lib/postgresql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U iis_db_username -d iis_db"]
       interval: 5s
@@ -35,15 +35,21 @@ services:
     networks:
       - iis-net
 
-  be-cloudflared:
-    container_name: iis-be-cloudflared-xpruzir00
+  iis-fe:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile_FE
+    restart: unless-stopped
+    networks:
+      - iis-net
+
+  cloudflared:
+    container_name: iis-cloudflared-xpruzir00
     restart: unless-stopped
     image: cloudflare/cloudflared:latest
     command: tunnel --no-autoupdate run --token ${TOKEN_XPRUZIR00}
     networks:
       - iis-net
-
-# TODO: iis-fe service once frontend/ has a Dockerfile_FE (npm create vite@latest frontend -- --template vue-ts)
 
 volumes:
   db-data:

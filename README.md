@@ -42,6 +42,8 @@ use `make docker-up` and `make docker-down` for quick docker setups
 - use `credentials: 'include'` everywhere
 - update app.cors.allowed-origin=http://localhost:5173 i application.properties
 
+- write into frontend/src/
+
 ### BE
 
 - User management
@@ -50,8 +52,10 @@ use `make docker-up` and `make docker-down` for quick docker setups
 - controllers
 - seed
 
-### config
+### Kiko
 
+- `scripts/deployRpi_xvaljek00.sh` is plain file - fill in your RPi host/dir, inspire by `deployRpi_xpruzir00.sh`
+- `make docker-up LOGIN=xvaljek00` to run your own stack locally
 
 ### miscs
 
@@ -62,4 +66,4 @@ use `make docker-up` and `make docker-down` for quick docker setups
 
 ---
 
-<img src="docs/logo.png" width="33%" align="right" />
+<img src="docs/logo.png" width="33%" align="right" alt="logo" />
