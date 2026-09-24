@@ -33,30 +33,32 @@ use `make docker-up` and `make docker-down` for quick docker setups
 
 ### UI
 
-setup VUE + add to docker etc idk how it works
-setup editorconfig
-setup readme files to it
-setup makefile
-setup gitignore
-VUE login: `axios.post(url, {nickname, password}, { withCredentials: true })`
+- setup VUE + add to docker etc idk how it works
+- setup editorconfig
+- setup readme files to it
+- setup makefile
+- setup gitignore
+- VUE login: `axios.post(url, {nickname, password}, { withCredentials: true })`
+- use `credentials: 'include'` everywhere
+- update app.cors.allowed-origin=http://localhost:5173 i application.properties
 
 ### BE
 
-User management
-spring security
-public endpoints
-controllers
-seed
+- User management
+- spring security
+- public endpoints
+- controllers
+- seed
 
 ### config
 
 
 ### miscs
 
-ERD
-USE-CASE
-in which program we did it previously?
-kiko setup for RPI
+- ERD
+- USE-CASE
+- in which program we did it previously?
+- kiko setup for RPI
 
 ---
 

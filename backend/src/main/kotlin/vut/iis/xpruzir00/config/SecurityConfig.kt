@@ -1,6 +1,7 @@
 package vut.iis.xpruzir00.config
 
 import jakarta.servlet.http.HttpServletResponse
+import org.springframework.beans.factory.annotation.Value
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.http.HttpMethod
@@ -14,10 +15,15 @@ import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.security.web.SecurityFilterChain
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository
 import org.springframework.security.web.context.SecurityContextRepository
+import org.springframework.web.cors.CorsConfiguration
+import org.springframework.web.cors.CorsConfigurationSource
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource
 
 @Configuration
 @EnableWebSecurity
-class SecurityConfig {
+class SecurityConfig(
+	@Value($$"${app.cors.allowed-origin}") private val allowedOrigin: String,
+) {
 	@Bean
 	fun passwordEncoder(): PasswordEncoder = BCryptPasswordEncoder()
 
@@ -28,9 +34,23 @@ class SecurityConfig {
 	@Bean
 	fun securityContextRepository(): SecurityContextRepository = HttpSessionSecurityContextRepository()
 	
-	// TODO: configure CORS for the Vue frontend origin once it exists
+	@Bean
+	fun corsConfigurationSource(): CorsConfigurationSource {
+		val configuration = CorsConfiguration()
+		configuration.allowedOrigins = listOf(allowedOrigin)
+		configuration.allowedMethods = listOf("GET", "POST", "PUT", "DELETE")
+		configuration.allowedHeaders = listOf("*")
+		configuration.allowCredentials = true
+		
+		val source = UrlBasedCorsConfigurationSource()
+		source.registerCorsConfiguration("/**", configuration)
+		
+		return source
+	}
+
 	@Bean
 	fun securityFilterChain(http: HttpSecurity): SecurityFilterChain = http
+		.cors { it.configurationSource(corsConfigurationSource()) }
 		.logout { logout ->
 			logout
 				.logoutUrl(ApiUrls.User.LOGOUT)
@@ -41,11 +61,7 @@ class SecurityConfig {
 			req
 				/** ADMIN only */
 				.requestMatchers(
-					ApiUrls.UserAsAdmin.GET_ALL,
-					ApiUrls.UserAsAdmin.ACTIVATE,
-					ApiUrls.UserAsAdmin.DEACTIVATE,
-					ApiUrls.UserAsAdmin.MAKE_ADMIN,
-					ApiUrls.UserAsAdmin.REMOVE_ADMIN,
+					"${ApiUrls.UserAsAdmin.BASE}/**",
 					ApiUrls.Tournament.APPROVE,
 				).access { auth, _ -> AuthorizationDecision(auth.get().isAdmin()) }
 				/** Explicitly AUTHENTICATED - would match public endpoints */
