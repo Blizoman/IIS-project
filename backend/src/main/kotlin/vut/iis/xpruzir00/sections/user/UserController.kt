@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RestController
 import vut.iis.xpruzir00.config.ApiUrls
 import vut.iis.xpruzir00.config.getHashFrom
+import vut.iis.xpruzir00.config.orNotFound
 import java.util.UUID
 
 @RestController
@@ -59,8 +60,7 @@ class UserController(
 	
 	@GetMapping(ApiUrls.User.GET_BY_ID)
 	fun getById(@PathVariable id: UUID): ResponseEntity<UserResponse> {
-		val user = userRepository.findById(id).orElse(null)
-			?: return ResponseEntity.notFound().build()
+		val user = userRepository.findById(id).orNotFound()
 		
 		return ResponseEntity.ok(user.toResponse())
 	}

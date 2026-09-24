@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RestController
 import org.springframework.web.server.ResponseStatusException
 import vut.iis.xpruzir00.config.ApiUrls
 import vut.iis.xpruzir00.config.ApprovedState
+import vut.iis.xpruzir00.config.orNotFound
 import vut.iis.xpruzir00.sections.teammember.TeamMemberRepository
 import vut.iis.xpruzir00.sections.tournament.ParticipantType
 import vut.iis.xpruzir00.sections.tournament.TournamentRepository
@@ -37,8 +38,7 @@ class ParticipantController(
 		@RequestBody(required = false) teamRequest: AddParticipantRequest?,
 	): ResponseEntity<ParticipantResponse> {
 		val user = userRepository.findByNickname(auth.name)!!
-		val tournament = tournamentRepository.findById(id).orElse(null)
-			?: return ResponseEntity.notFound().build()
+		val tournament = tournamentRepository.findById(id).orNotFound()
 		
 		val participant =
 			if (teamRequest != null) {
@@ -73,8 +73,7 @@ class ParticipantController(
 		auth: Authentication,
 		@PathVariable id: UUID,
 	): ResponseEntity<Unit> {
-		val participant = participantRepository.findById(id).orElse(null)
-			?: return ResponseEntity.notFound().build()
+		val participant = participantRepository.findById(id).orNotFound()
 		requireTournamentCreator(auth, participant)
 		
 		participant.approvedState = ApprovedState.APPROVED
@@ -88,8 +87,7 @@ class ParticipantController(
 		auth: Authentication,
 		@PathVariable id: UUID,
 	): ResponseEntity<Unit> {
-		val participant = participantRepository.findById(id).orElse(null)
-			?: return ResponseEntity.notFound().build()
+		val participant = participantRepository.findById(id).orNotFound()
 		requireTournamentCreator(auth, participant)
 
 		participant.approvedState = ApprovedState.REJECTED

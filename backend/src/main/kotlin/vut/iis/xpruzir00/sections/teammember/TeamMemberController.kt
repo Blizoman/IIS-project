@@ -11,6 +11,8 @@ import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RestController
 import vut.iis.xpruzir00.config.ApiUrls
+import vut.iis.xpruzir00.config.NotFoundException
+import vut.iis.xpruzir00.config.orNotFound
 import vut.iis.xpruzir00.sections.team.TeamRepository
 import vut.iis.xpruzir00.sections.user.UserRepository
 import java.util.UUID
@@ -39,10 +41,8 @@ class TeamMemberController(
 		@RequestBody request: AddTeamMemberRequest,
 	): ResponseEntity<TeamMemberResponse> {
 		requireTeamAdmin(auth, teamId)
-		val team = teamRepository.findById(teamId).orElse(null)
-			?: return ResponseEntity.notFound().build()
-		val newMember = userRepository.findById(request.userId).orElse(null)
-			?: return ResponseEntity.notFound().build()
+		val team = teamRepository.findById(teamId).orNotFound()
+		val newMember = userRepository.findById(request.userId).orNotFound()
 		
 		val existing = teamMemberRepository.findByTeamIdAndUserId(teamId, request.userId)
 		val member = when {
@@ -62,7 +62,7 @@ class TeamMemberController(
 	): ResponseEntity<Unit> {
 		requireTeamAdmin(auth, id)
 		val member = teamMemberRepository.findByTeamIdAndUserId(id, userId)
-			?: return ResponseEntity.notFound().build()
+			?: throw NotFoundException()
 		
 		member.isActive = false
 		teamMemberRepository.save(member)

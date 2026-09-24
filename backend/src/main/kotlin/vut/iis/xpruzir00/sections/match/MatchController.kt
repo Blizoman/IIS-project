@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RestController
 import vut.iis.xpruzir00.config.ApiUrls
+import vut.iis.xpruzir00.config.orNotFound
 import vut.iis.xpruzir00.sections.matchparticipant.MatchParticipantRepository
 import vut.iis.xpruzir00.sections.participant.ParticipantRepository
 import vut.iis.xpruzir00.sections.teammember.TeamMemberRepository
@@ -25,8 +26,7 @@ class MatchController(
 ) {
 	@GetMapping(ApiUrls.Match.GET_BY_ID)
 	fun getOne(@PathVariable id: UUID): ResponseEntity<MatchResponse> {
-		val match = matchRepository.findById(id).orElse(null)
-			?: return ResponseEntity.notFound().build()
+		val match = matchRepository.findById(id).orNotFound()
 		
 		return ResponseEntity.ok(match.toResponse())
 	}
@@ -68,8 +68,7 @@ class MatchController(
 		@PathVariable id: UUID,
 		@RequestBody request: UpdateMatchStateRequest,
 	): ResponseEntity<Unit> {
-		val match = matchRepository.findById(id).orElse(null)
-			?: return ResponseEntity.notFound().build()
+		val match = matchRepository.findById(id).orNotFound()
 		requireTournamentCreator(auth, match)
 		
 		match.state = request.state
@@ -84,8 +83,7 @@ class MatchController(
 		@PathVariable id: UUID,
 		@RequestBody request: UpdateMatchScheduleRequest,
 	): ResponseEntity<Unit> {
-		val match = matchRepository.findById(id).orElse(null)
-			?: return ResponseEntity.notFound().build()
+		val match = matchRepository.findById(id).orNotFound()
 		requireTournamentCreator(auth, match)
 		
 		match.startDate = request.startDate

@@ -6,6 +6,7 @@ import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RestController
 import vut.iis.xpruzir00.config.ApiUrls
+import vut.iis.xpruzir00.config.orNotFound
 import java.util.UUID
 
 @RestController
@@ -31,8 +32,7 @@ class UserAsAdminController(
 		id: UUID,
 		isActive: Boolean,
 	): ResponseEntity<Unit> {
-		val user = userRepository.findById(id).orElse(null)
-			?: return ResponseEntity.notFound().build()
+		val user = userRepository.findById(id).orNotFound()
 
 		user.isActive = isActive
 		userRepository.save(user)
@@ -44,8 +44,7 @@ class UserAsAdminController(
 		id: UUID,
 		isAdmin: Boolean,
 	): ResponseEntity<Unit> {
-		val user = userRepository.findById(id).orElse(null)
-			?: return ResponseEntity.notFound().build()
+		val user = userRepository.findById(id).orNotFound()
 
 		user.isAdmin = isAdmin
 		userRepository.save(user)

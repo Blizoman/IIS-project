@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RestController
 import vut.iis.xpruzir00.config.ApiUrls
+import vut.iis.xpruzir00.config.orNotFound
 import vut.iis.xpruzir00.sections.matchparticipant.MatchParticipantId
 import vut.iis.xpruzir00.sections.matchparticipant.MatchParticipantRepository
 import vut.iis.xpruzir00.sections.tournament.Tournament
@@ -34,11 +35,10 @@ class PointController(
 	): ResponseEntity<PointResponse> {
 		val matchParticipant = matchParticipantRepository
 			.findById(MatchParticipantId(matchId = matchId, participantId = request.participantId))
-			.orElse(null) ?: return ResponseEntity.notFound().build()
+			.orNotFound()
 		requireTournamentCreator(auth, matchParticipant.match.tournament)
-		
-		val scoredBy = userRepository.findById(request.scorerId).orElse(null)
-			?: return ResponseEntity.notFound().build()
+
+		val scoredBy = userRepository.findById(request.scorerId).orNotFound()
 		val point = pointRepository.save(
 			Point(
 				value = request.value,
@@ -55,8 +55,7 @@ class PointController(
 		auth: Authentication,
 		@PathVariable id: UUID,
 	): ResponseEntity<Unit> {
-		val point = pointRepository.findById(id).orElse(null)
-			?: return ResponseEntity.notFound().build()
+		val point = pointRepository.findById(id).orNotFound()
 		requireTournamentCreator(auth, point.matchParticipant.match.tournament)
 		
 		pointRepository.delete(point)

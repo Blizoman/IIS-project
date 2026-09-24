@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.RestController
 import vut.iis.xpruzir00.config.ApiUrls
 import vut.iis.xpruzir00.config.ApprovedState
 import vut.iis.xpruzir00.config.isAdmin
+import vut.iis.xpruzir00.config.orNotFound
 import vut.iis.xpruzir00.sections.match.MatchRepository
 import vut.iis.xpruzir00.sections.match.toResponse
 import vut.iis.xpruzir00.sections.user.UserRepository
@@ -30,8 +31,7 @@ class TournamentController(
 	
 	@GetMapping(ApiUrls.Tournament.GET_BY_ID)
 	fun getById(@PathVariable id: UUID): ResponseEntity<TournamentResponse> {
-		val tournament = tournamentRepository.findById(id).orElse(null)
-			?: return ResponseEntity.notFound().build()
+		val tournament = tournamentRepository.findById(id).orNotFound()
 		
 		return ResponseEntity.ok(tournament.toResponse())
 	}
@@ -72,8 +72,7 @@ class TournamentController(
 		@PathVariable tournamentId: UUID,
 		@RequestBody request: UpdateDescriptionRequest,
 	): ResponseEntity<Unit> {
-		val tournament = tournamentRepository.findById(tournamentId).orElse(null)
-			?: return ResponseEntity.notFound().build()
+		val tournament = tournamentRepository.findById(tournamentId).orNotFound()
 		requireCreator(auth, tournament)
 		
 		tournament.description = request.description
@@ -88,8 +87,7 @@ class TournamentController(
 		@PathVariable tournamentId: UUID,
 		@RequestBody request: UpdatePrizeRequest,
 	): ResponseEntity<Unit> {
-		val tournament = tournamentRepository.findById(tournamentId).orElse(null)
-			?: return ResponseEntity.notFound().build()
+		val tournament = tournamentRepository.findById(tournamentId).orNotFound()
 		requireCreator(auth, tournament)
 		
 		tournament.prize = request.prize
@@ -104,8 +102,7 @@ class TournamentController(
 		@PathVariable id: UUID,
 		@RequestBody request: UpdateScheduleRequest,
 	): ResponseEntity<Unit> {
-		val tournament = tournamentRepository.findById(id).orElse(null)
-			?: return ResponseEntity.notFound().build()
+		val tournament = tournamentRepository.findById(id).orNotFound()
 		requireCreator(auth, tournament)
 		
 		tournament.startDate = request.startDate
@@ -117,8 +114,7 @@ class TournamentController(
 	
 	@PutMapping(ApiUrls.Tournament.APPROVE)
 	fun approve(@PathVariable id: UUID): ResponseEntity<Unit> {
-		val tournament = tournamentRepository.findById(id).orElse(null)
-			?: return ResponseEntity.notFound().build()
+		val tournament = tournamentRepository.findById(id).orNotFound()
 		
 		tournament.approvedState = ApprovedState.APPROVED
 		tournamentRepository.save(tournament)
@@ -132,8 +128,7 @@ class TournamentController(
 		auth: Authentication,
 		@PathVariable id: UUID,
 	): ResponseEntity<Unit> {
-		val tournament = tournamentRepository.findById(id).orElse(null)
-			?: return ResponseEntity.notFound().build()
+		val tournament = tournamentRepository.findById(id).orNotFound()
 		if (!auth.isAdmin() && tournament.creator.nickname != auth.name) {
 			throw AccessDeniedException("Requires being tournament creator or ADMIN")
 		}
