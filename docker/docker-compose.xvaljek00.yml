@@ -1,0 +1,55 @@
+# kiko: your RPi's own compose file, mirrors docker-compose.xpruzir00.yml
+# tunnel hostname (Cloudflare dashboard side): BE-xvaljek00.teslaram.me
+services:
+  iis-db:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: iis_db
+      POSTGRES_USER: iis_db_username
+      POSTGRES_PASSWORD: viherni_tim
+    ports:
+      - "5432:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U iis_db_username -d iis_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - iis-net
+
+  iis-be:
+    build:
+      context: ../backend
+      dockerfile: ../docker/Dockerfile_BE
+    restart: unless-stopped
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://iis-db:5432/iis_db
+      SPRING_DATASOURCE_USERNAME: iis_db_username
+      SPRING_DATASOURCE_PASSWORD: viherni_tim
+    ports:
+      - "8080:8080"
+    depends_on:
+      iis-db:
+        condition: service_healthy
+    networks:
+      - iis-net
+
+  be-cloudflared:
+    container_name: iis-be-cloudflared-xvaljek00
+    restart: unless-stopped
+    image: cloudflare/cloudflared:latest
+    command: tunnel --no-autoupdate run --token ${TOKEN_XVALJEK00}
+    networks:
+      - iis-net
+
+# TODO: iis-fe service once frontend/ has a Dockerfile_FE (npm create vite@latest frontend -- --template vue-ts)
+
+volumes:
+  db-data:
+
+networks:
+  iis-net:
+    name: iis-net-xvaljek00
