@@ -3,6 +3,7 @@ package vut.iis.xpruzir00.config
 import jakarta.servlet.http.HttpServletResponse
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
+import org.springframework.http.HttpMethod
 import org.springframework.security.authentication.AuthenticationManager
 import org.springframework.security.authorization.AuthorizationDecision
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration
@@ -19,14 +20,13 @@ import org.springframework.security.web.context.SecurityContextRepository
 class SecurityConfig {
 	@Bean
 	fun passwordEncoder(): PasswordEncoder = BCryptPasswordEncoder()
-	
+
 	@Bean
 	fun authenticationManager(config: AuthenticationConfiguration): AuthenticationManager =
 		config.authenticationManager
-	
+
 	@Bean
-	fun securityContextRepository(): SecurityContextRepository =
-		HttpSessionSecurityContextRepository()
+	fun securityContextRepository(): SecurityContextRepository = HttpSessionSecurityContextRepository()
 	
 	// TODO: configure CORS for the Vue frontend origin once it exists
 	@Bean
@@ -41,15 +41,40 @@ class SecurityConfig {
 			req
 				/** ADMIN only */
 				.requestMatchers(
-					"...",
+					ApiUrls.UserAsAdmin.GET_ALL,
+					ApiUrls.UserAsAdmin.ACTIVATE,
+					ApiUrls.UserAsAdmin.DEACTIVATE,
+					ApiUrls.UserAsAdmin.MAKE_ADMIN,
+					ApiUrls.UserAsAdmin.REMOVE_ADMIN,
+					ApiUrls.Tournament.APPROVE,
 				).access { auth, _ -> AuthorizationDecision(auth.get().isAdmin()) }
+				/** Explicitly AUTHENTICATED - would match public endpoints */
+				.requestMatchers(
+					HttpMethod.GET,
+					ApiUrls.User.ME,
+					ApiUrls.Match.MINE,
+				).authenticated()
 				/** PUBLIC */
 				.requestMatchers(
 					ApiUrls.Miscs.PING,
 					ApiUrls.User.LOGIN,
 					ApiUrls.User.REGISTER,
 				).permitAll()
-				/** Required logged in user */
+				.requestMatchers(
+					HttpMethod.GET,
+					ApiUrls.User.GET_BY_ID,
+					ApiUrls.Tournament.GET_ALL,
+					ApiUrls.Tournament.GET_BY_ID,
+					ApiUrls.Tournament.MATCHES,
+					ApiUrls.Participant.GET_ALL,
+					ApiUrls.Team.GET_ALL,
+					ApiUrls.Team.GET_BY_ID,
+					ApiUrls.TeamMember.LIST,
+					ApiUrls.Match.GET_BY_ID,
+					ApiUrls.Match.PARTICIPANTS,
+					ApiUrls.Point.LIST,
+				).permitAll()
+				/** Others - required logged in user */
 				.anyRequest().authenticated()
 		}
 		.build()
