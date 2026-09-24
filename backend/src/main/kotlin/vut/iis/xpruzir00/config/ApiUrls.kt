@@ -64,7 +64,7 @@ object ApiUrls {
 	object TeamMember {
 		private const val BASE = "/team/{id}/members"
 		
-		const val LIST = BASE
+		const val GET_ALL_TEAM_MEMBERS = BASE
 		const val ADD = BASE
 		const val DEACTIVATE = "$BASE/{userId}/deactivate"
 	}

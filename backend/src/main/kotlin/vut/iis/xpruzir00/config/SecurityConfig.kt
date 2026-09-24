@@ -85,7 +85,7 @@ class SecurityConfig(
 					ApiUrls.Participant.GET_ALL,
 					ApiUrls.Team.GET_ALL,
 					ApiUrls.Team.GET_BY_ID,
-					ApiUrls.TeamMember.LIST,
+					ApiUrls.TeamMember.GET_ALL_TEAM_MEMBERS,
 					ApiUrls.Match.GET_BY_ID,
 					ApiUrls.Match.PARTICIPANTS,
 					ApiUrls.Point.ALL_POINTS,
