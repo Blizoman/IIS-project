@@ -9,11 +9,10 @@ object ApiUrls {
 		const val MATCHES = "$BASE/{id}/matches"
 		const val CREATE = "$BASE/create"
 		const val GENERATE_MATCHES = "$BASE/{id}/generateMatches"
-		const val DESCRIPTION = "$BASE/{id}/description"
-		const val PRIZE = "$BASE/{id}/prize"
-		const val SCHEDULE = "$BASE/{id}/schedule"
+		const val CHANGE_DESCRIPTION = "$BASE/{id}/description"
+		const val CHANGE_PRIZE = "$BASE/{id}/prize"
+		const val CHANGE_SCHEDULE = "$BASE/{id}/schedule"
 		const val APPROVE = "$BASE/{id}/approve"
-		const val START = "$BASE/{id}/start"
 		const val DELETE = "$BASE/{id}"
 	}
 	

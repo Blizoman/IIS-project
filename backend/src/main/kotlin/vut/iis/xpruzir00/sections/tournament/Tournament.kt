@@ -10,6 +10,7 @@ import jakarta.persistence.Id
 import jakarta.persistence.JoinColumn
 import jakarta.persistence.ManyToOne
 import jakarta.persistence.Table
+import vut.iis.xpruzir00.config.ApprovedState
 import vut.iis.xpruzir00.config.ColumnMaxSize
 import vut.iis.xpruzir00.sections.user.User
 import java.time.LocalDateTime
@@ -38,10 +39,14 @@ class Tournament(
 	@Column(nullable = false)
 	var endDate: LocalDateTime,
 	
-	@Column(length = ColumnMaxSize.Tournament.PRIZE)
-	val prize: String? = null,
+	@Column(nullable = false, length = ColumnMaxSize.Tournament.PRIZE)
+	var prize: String,
 	
 	@ManyToOne(optional = false)
 	@JoinColumn(name = "id_creator", nullable = false)
 	val creator: User,
+	
+	@Enumerated(EnumType.STRING)
+	@Column(nullable = false)
+	var approvedState: ApprovedState = ApprovedState.PENDING,
 )
