@@ -40,8 +40,8 @@ object ApiUrls {
 	}
 	
 	object UserAsAdmin {
-		private const val BASE = "/user"
-		
+		const val BASE = "/userAsAdmin"
+
 		const val GET_ALL = "$BASE/getAll"
 		const val ACTIVATE = "$BASE/{id}/activate"
 		const val DEACTIVATE = "$BASE/{id}/deactivate"
