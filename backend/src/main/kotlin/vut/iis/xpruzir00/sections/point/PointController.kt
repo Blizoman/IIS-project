@@ -54,13 +54,11 @@ class PointController(
 	fun delete(
 		auth: Authentication,
 		@PathVariable id: UUID,
-	): ResponseEntity<Unit> {
+	) {
 		val point = pointRepository.findById(id).orNotFound()
 		requireTournamentCreator(auth, point.matchParticipant.match.tournament)
-		
+
 		pointRepository.delete(point)
-		
-		return ResponseEntity.ok().build()
 	}
 	
 	private fun requireTournamentCreator(

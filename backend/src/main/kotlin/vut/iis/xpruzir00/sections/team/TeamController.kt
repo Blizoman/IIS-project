@@ -49,14 +49,12 @@ class TeamController(
 		auth: Authentication,
 		@PathVariable id: UUID,
 		@RequestBody request: UpdateNameRequest,
-	): ResponseEntity<Unit> {
+	) {
 		val team = teamRepository.findById(id).orNotFound()
 		requireTeamAdmin(auth, id)
 		
 		team.name = request.name
 		teamRepository.save(team)
-		
-		return ResponseEntity.ok().build()
 	}
 	
 	@PutMapping(ApiUrls.Team.LOGO)
@@ -64,28 +62,24 @@ class TeamController(
 		auth: Authentication,
 		@PathVariable id: UUID,
 		@RequestBody request: UpdateLogoRequest,
-	): ResponseEntity<Unit> {
+	) {
 		val team = teamRepository.findById(id).orNotFound()
 		requireTeamAdmin(auth, id)
 		
 		team.logo = request.logo
 		teamRepository.save(team)
-		
-		return ResponseEntity.ok().build()
 	}
 	
 	@PutMapping(ApiUrls.Team.ACTIVATE)
 	fun activate(
 		auth: Authentication,
 		@PathVariable id: UUID,
-	): ResponseEntity<Unit> {
+	) {
 		val team = teamRepository.findById(id).orNotFound()
 		requireTeamAdmin(auth, id)
 		
 		team.isActive = true
 		teamRepository.save(team)
-		
-		return ResponseEntity.ok().build()
 	}
 	//TODO: i added activate, validate
 	
@@ -93,14 +87,12 @@ class TeamController(
 	fun deactivate(
 		auth: Authentication,
 		@PathVariable id: UUID,
-	): ResponseEntity<Unit> {
+	) {
 		val team = teamRepository.findById(id).orNotFound()
 		requireTeamAdmin(auth, id)
 		
 		team.isActive = false
 		teamRepository.save(team)
-		
-		return ResponseEntity.ok().build()
 	}
 	
 	private fun requireTeamAdmin(

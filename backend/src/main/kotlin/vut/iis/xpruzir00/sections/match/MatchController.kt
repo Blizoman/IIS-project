@@ -67,14 +67,12 @@ class MatchController(
 		auth: Authentication,
 		@PathVariable id: UUID,
 		@RequestBody request: UpdateMatchStateRequest,
-	): ResponseEntity<Unit> {
+	) {
 		val match = matchRepository.findById(id).orNotFound()
 		requireTournamentCreator(auth, match)
-		
+
 		match.state = request.state
 		matchRepository.save(match)
-		
-		return ResponseEntity.ok().build()
 	}
 	
 	@PutMapping(ApiUrls.Match.SCHEDULE)
@@ -82,15 +80,13 @@ class MatchController(
 		auth: Authentication,
 		@PathVariable id: UUID,
 		@RequestBody request: UpdateMatchScheduleRequest,
-	): ResponseEntity<Unit> {
+	) {
 		val match = matchRepository.findById(id).orNotFound()
 		requireTournamentCreator(auth, match)
-		
+
 		match.startDate = request.startDate
 		match.endDate = request.endDate
 		matchRepository.save(match)
-		
-		return ResponseEntity.ok().build()
 	}
 	
 	private fun requireTournamentCreator(

@@ -72,28 +72,24 @@ class ParticipantController(
 	fun approve(
 		auth: Authentication,
 		@PathVariable id: UUID,
-	): ResponseEntity<Unit> {
+	) {
 		val participant = participantRepository.findById(id).orNotFound()
 		requireTournamentCreator(auth, participant)
-		
+
 		participant.approvedState = ApprovedState.APPROVED
 		participantRepository.save(participant)
-		
-		return ResponseEntity.ok().build()
 	}
-	
+
 	@PutMapping(ApiUrls.Participant.REJECT)
 	fun reject(
 		auth: Authentication,
 		@PathVariable id: UUID,
-	): ResponseEntity<Unit> {
+	) {
 		val participant = participantRepository.findById(id).orNotFound()
 		requireTournamentCreator(auth, participant)
 
 		participant.approvedState = ApprovedState.REJECTED
 		participantRepository.save(participant)
-
-		return ResponseEntity.ok().build()
 	}
 
 	private fun requireTournamentCreator(

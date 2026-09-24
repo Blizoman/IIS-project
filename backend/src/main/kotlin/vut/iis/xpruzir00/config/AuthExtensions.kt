@@ -14,5 +14,3 @@ fun Authentication.requiresAdmin() {
 fun PasswordEncoder.getHashFrom(password: String): String = encode(password)!!
 
 fun <T : Any> Optional<T>.orNotFound(): T = orElseThrow { NotFoundException() }
-
-//TODO: same with success?

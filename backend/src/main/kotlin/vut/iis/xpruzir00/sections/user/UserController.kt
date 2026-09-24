@@ -96,14 +96,12 @@ class UserController(
 	fun updatePassword(
 		auth: Authentication,
 		@RequestBody request: UpdatePasswordRequest,
-	): ResponseEntity<Unit> {
+	) {
 		val user = userRepository.findByNickname(auth.name)!!
 		if (!passwordEncoder.matches(request.oldPassword, user.password))
 			throw AccessDeniedException("Incorrect current password")
-		
+
 		user.password = passwordEncoder.getHashFrom(request.password)
 		userRepository.save(user)
-		
-		return ResponseEntity.ok().build()
 	}
 }

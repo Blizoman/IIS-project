@@ -59,15 +59,13 @@ class TeamMemberController(
 		auth: Authentication,
 		@PathVariable id: UUID,
 		@PathVariable userId: UUID,
-	): ResponseEntity<Unit> {
+	) {
 		requireTeamAdmin(auth, id)
 		val member = teamMemberRepository.findByTeamIdAndUserId(id, userId)
 			?: throw NotFoundException()
-		
+
 		member.isActive = false
 		teamMemberRepository.save(member)
-		
-		return ResponseEntity.ok().build()
 	}
 	
 	private fun requireTeamAdmin(

@@ -71,14 +71,12 @@ class TournamentController(
 		auth: Authentication,
 		@PathVariable tournamentId: UUID,
 		@RequestBody request: UpdateDescriptionRequest,
-	): ResponseEntity<Unit> {
+	) {
 		val tournament = tournamentRepository.findById(tournamentId).orNotFound()
 		requireCreator(auth, tournament)
-		
+
 		tournament.description = request.description
 		tournamentRepository.save(tournament)
-		
-		return ResponseEntity.ok().build()
 	}
 	
 	@PutMapping(ApiUrls.Tournament.CHANGE_PRIZE)
@@ -86,14 +84,12 @@ class TournamentController(
 		auth: Authentication,
 		@PathVariable tournamentId: UUID,
 		@RequestBody request: UpdatePrizeRequest,
-	): ResponseEntity<Unit> {
+	) {
 		val tournament = tournamentRepository.findById(tournamentId).orNotFound()
 		requireCreator(auth, tournament)
-		
+
 		tournament.prize = request.prize
 		tournamentRepository.save(tournament)
-		
-		return ResponseEntity.ok().build()
 	}
 	
 	@PutMapping(ApiUrls.Tournament.CHANGE_SCHEDULE)
@@ -101,25 +97,21 @@ class TournamentController(
 		auth: Authentication,
 		@PathVariable id: UUID,
 		@RequestBody request: UpdateScheduleRequest,
-	): ResponseEntity<Unit> {
+	) {
 		val tournament = tournamentRepository.findById(id).orNotFound()
 		requireCreator(auth, tournament)
 		
 		tournament.startDate = request.startDate
 		tournament.endDate = request.endDate
 		tournamentRepository.save(tournament)
-		
-		return ResponseEntity.ok().build()
 	}
 	
 	@PutMapping(ApiUrls.Tournament.APPROVE)
-	fun approve(@PathVariable id: UUID): ResponseEntity<Unit> {
+	fun approve(@PathVariable id: UUID) {
 		val tournament = tournamentRepository.findById(id).orNotFound()
 		
 		tournament.approvedState = ApprovedState.APPROVED
 		tournamentRepository.save(tournament)
-		
-		return ResponseEntity.ok().build()
 	}
 	//TODO: also reject
 	
@@ -127,7 +119,7 @@ class TournamentController(
 	fun delete(
 		auth: Authentication,
 		@PathVariable id: UUID,
-	): ResponseEntity<Unit> {
+	) {
 		val tournament = tournamentRepository.findById(id).orNotFound()
 		if (!auth.isAdmin() && tournament.creator.nickname != auth.name) {
 			throw AccessDeniedException("Requires being tournament creator or ADMIN")
@@ -135,8 +127,6 @@ class TournamentController(
 		
 		tournamentRepository.delete(tournament)
 		//TODO: cascading? also delete its matches, points, etc. ; i would even remove this endpoint as not needed
-		
-		return ResponseEntity.ok().build()
 	}
 	
 	private fun requireCreator(
