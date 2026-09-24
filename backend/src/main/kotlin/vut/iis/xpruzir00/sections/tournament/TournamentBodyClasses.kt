@@ -36,7 +36,6 @@ data class TournamentResponse(
 	val prize: String,
 	val creatorId: UUID,
 	val creatorNickname: String,
-	//TODO: send also creatorNickname or require fetch by ID for data consistency - also check in other files
 	val approvedState: ApprovedState,
 )
 

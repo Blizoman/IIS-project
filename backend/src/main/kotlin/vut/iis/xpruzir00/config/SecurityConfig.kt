@@ -63,6 +63,7 @@ class SecurityConfig(
 				.requestMatchers(
 					"${ApiUrls.UserAsAdmin.BASE}/**",
 					ApiUrls.Tournament.APPROVE,
+					ApiUrls.Tournament.REJECT,
 				).access { auth, _ -> AuthorizationDecision(auth.get().isAdmin()) }
 				/** Explicitly AUTHENTICATED - would match public endpoints */
 				.requestMatchers(

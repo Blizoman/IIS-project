@@ -13,6 +13,7 @@ object ApiUrls {
 		const val CHANGE_PRIZE = "$BASE/{id}/prize"
 		const val CHANGE_SCHEDULE = "$BASE/{id}/schedule"
 		const val APPROVE = "$BASE/{id}/approve"
+		const val REJECT = "$BASE/{id}/reject"
 		const val DELETE = "$BASE/{id}"
 	}
 	

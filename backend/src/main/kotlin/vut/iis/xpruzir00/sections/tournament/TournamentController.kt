@@ -109,12 +109,19 @@ class TournamentController(
 	@PutMapping(ApiUrls.Tournament.APPROVE)
 	fun approve(@PathVariable id: UUID) {
 		val tournament = tournamentRepository.findById(id).orNotFound()
-		
+
 		tournament.approvedState = ApprovedState.APPROVED
 		tournamentRepository.save(tournament)
 	}
-	//TODO: also reject
 	
+	@PutMapping(ApiUrls.Tournament.REJECT)
+	fun reject(@PathVariable id: UUID) {
+		val tournament = tournamentRepository.findById(id).orNotFound()
+		
+		tournament.approvedState = ApprovedState.REJECTED
+		tournamentRepository.save(tournament)
+	}
+
 	@DeleteMapping(ApiUrls.Tournament.DELETE)
 	fun delete(
 		auth: Authentication,
@@ -137,5 +144,3 @@ class TournamentController(
 			throw AccessDeniedException("Requires being tournament creator")
 	}
 }
-
-//TODO: getAllOngoing

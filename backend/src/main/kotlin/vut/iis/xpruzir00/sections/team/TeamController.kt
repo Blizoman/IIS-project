@@ -3,6 +3,7 @@ package vut.iis.xpruzir00.sections.team
 import org.springframework.http.ResponseEntity
 import org.springframework.security.access.AccessDeniedException
 import org.springframework.security.core.Authentication
+import org.springframework.transaction.annotation.Transactional
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
@@ -33,6 +34,7 @@ class TeamController(
 	}
 	
 	@PostMapping(ApiUrls.Team.CREATE)
+	@Transactional
 	fun create(
 		auth: Authentication,
 		@RequestBody request: CreateTeamRequest,
@@ -40,7 +42,6 @@ class TeamController(
 		val creator = userRepository.findByNickname(auth.name)!!
 		val team = teamRepository.save(Team(name = request.name, logo = request.logo))
 		teamMemberRepository.save(TeamMember(user = creator, team = team, isLeader = true))
-		//TODO: dont have to be @Transaction? For assignment's: cannot cause data inconsistency - also for others?
 		return team.toResponse()
 	}
 	
@@ -81,7 +82,6 @@ class TeamController(
 		team.isActive = true
 		teamRepository.save(team)
 	}
-	//TODO: i added activate, validate
 	
 	@PutMapping(ApiUrls.Team.DEACTIVATE)
 	fun deactivate(

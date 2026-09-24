@@ -14,5 +14,4 @@ fun main(args: Array<String>) {
 	//TODO: Určenie víťaza zápasu - nedotiahnuté. MatchController.updateState len nastaví stav zápasu, nič nepočíta z Point záznamov. Chýba logika, ktorá z bodov určí víťaza a posunie ho do ďalšieho kola (nadväzuje na bod 1).
 	//TODO: Diskvalifikácia participanta - TODO. ParticipantController.kt:110 - komentár "disqualify -> change last match's points to be 3-0" nie je implementovaný.
 	//TODO: Žiadna vstupná validácia. V celom sections/ nie je ani jedna @NotBlank/@Size/@Valid anotácia (overené grepom). Zadanie striktne vyžaduje ošetrenie vstupov ("Ošetření všech uživatelských vstupů tak, aby nebylo možno zadat nesmyslná nebo nekonzistentní data") - napr. startDate/endDate poradie, sport/nickname prázdny reťazec, dĺžky reťazcov nad rámec DB constraintu atď. Momentálne to padne až na DB constraint alebo vôbec.
-	//TODO: Menšie TODO v kóde - TournamentController.kt:170 - getAllOngoing (filter podľa stavu, spomínané aj v ENDPOINTS ako "browse/filter state/date", momentálne getAll nič nefiltruje)
 }
