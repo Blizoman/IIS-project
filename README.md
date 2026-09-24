@@ -4,12 +4,20 @@
 
 `make firstSetup`: run this right after you clone repo, it will install formatting precommit
 
-use `make docker-up` and `make docker-down` for quick docker setups
+### Development
+
+> need to have `JAVA` in `PATH` (`sudo apt install openjdk-21-jdk`)
+>
+> need `node`/`npm` installed
+
+Run `make dev-be` to start DB+BE and keep terminal running. When you close terminal or stop it, BE+DB will shut down too.
+
+Run (in other terminal) `make dev-fe` for hot reload, keep it running same as _dev-be_
 
 ## Structure
 
 | folder   | explanation                         | used technology                     |
-|----------|-------------------------------------|-------------------------------------|
+| -------- | ----------------------------------- | ----------------------------------- |
 | backend  | API + DB                            | Kotlin, SpringBoot, PostgreSQL      |
 | docker   | Docker compose + dockerfiles        | Docker, yml                         |
 | docs     | diagrams, assignment, documentation | Mermaid or something, markdown, ... |
