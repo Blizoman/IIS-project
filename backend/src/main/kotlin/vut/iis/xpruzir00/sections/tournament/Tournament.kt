@@ -1,5 +1,6 @@
 package vut.iis.xpruzir00.sections.tournament
 
+import jakarta.persistence.CheckConstraint
 import jakarta.persistence.Column
 import jakarta.persistence.Entity
 import jakarta.persistence.EnumType
@@ -12,27 +13,45 @@ import jakarta.persistence.ManyToOne
 import jakarta.persistence.Table
 import vut.iis.xpruzir00.config.ApprovedState
 import vut.iis.xpruzir00.config.ColumnMaxSize
+import vut.iis.xpruzir00.config.ColumnMinSize
+import vut.iis.xpruzir00.config.EventState
 import vut.iis.xpruzir00.sections.user.User
 import java.time.LocalDateTime
 import java.util.UUID
 
 @Entity
-@Table(name = "tournament")
+@Table(
+	name = "tournament",
+	check = [
+		CheckConstraint(
+			constraint = "(participant_type = 'SOLO' AND people_in_team IS NULL) OR " +
+				"(participant_type = 'TEAM' AND people_in_team BETWEEN " +
+				"${ColumnMinSize.Tournament.PEOPLE_IN_TEAM_MIN} AND " +
+				"${ColumnMaxSize.Tournament.PEOPLE_IN_TEAM_MAX})",
+		),
+	],
+)
 class Tournament(
 	@Id
 	@GeneratedValue(strategy = GenerationType.UUID)
 	val id: UUID? = null,
 	
+	@Column(nullable = false, length = ColumnMaxSize.Tournament.TITLE)
+	var title: String,
+
 	@Column(nullable = false, length = ColumnMaxSize.Tournament.SPORT)
 	val sport: String,
-	
+
 	@Column(length = ColumnMaxSize.Tournament.DESCRIPTION)
 	var description: String?,
-	
+
 	@Enumerated(EnumType.STRING)
 	@Column(nullable = false)
 	val participantType: ParticipantType,
 	
+	@Column
+	val peopleInTeam: Int? = null,
+
 	@Column(nullable = false)
 	var startDate: LocalDateTime,
 	
@@ -49,4 +68,8 @@ class Tournament(
 	@Enumerated(EnumType.STRING)
 	@Column(nullable = false)
 	var approvedState: ApprovedState = ApprovedState.PENDING,
+	
+	@Enumerated(EnumType.STRING)
+	@Column(nullable = false)
+	var state: EventState = EventState.NOT_STARTED,
 )
