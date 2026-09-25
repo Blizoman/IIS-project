@@ -17,3 +17,11 @@ object ColumnMaxSize {
 		const val NAME = 16
 	}
 }
+
+/** How many chars are required at least in specific column */
+object ColumnMinSize {
+	object User {
+		const val NICKNAME = 4
+		const val PASSWORD = 8
+	}
+}

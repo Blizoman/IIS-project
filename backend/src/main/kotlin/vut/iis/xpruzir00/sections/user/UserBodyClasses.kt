@@ -1,5 +1,12 @@
 package vut.iis.xpruzir00.sections.user
 
+import jakarta.validation.constraints.Past
+import jakarta.validation.constraints.Pattern
+import jakarta.validation.constraints.Size
+import vut.iis.xpruzir00.config.ColumnMaxSize
+import vut.iis.xpruzir00.config.ColumnMinSize
+import vut.iis.xpruzir00.config.NoSpaces
+import vut.iis.xpruzir00.config.NotBlankEdges
 import java.time.LocalDateTime
 import java.util.UUID
 
@@ -9,17 +16,30 @@ data class LoginRequest(
 )
 
 data class RegisterUserRequest(
+	@field:Size(min = ColumnMinSize.User.NICKNAME, max = ColumnMaxSize.User.NICKNAME)
+	@field:Pattern(regexp = NotBlankEdges.REGEX, message = NotBlankEdges.MESSAGE)
 	val nickname: String,
+
+	@field:Size(min = ColumnMinSize.User.PASSWORD, max = ColumnMaxSize.User.PASSWORD)
+	@field:Pattern(regexp = NoSpaces.REGEX, message = NoSpaces.MESSAGE)
 	val password: String,
+	
+	@field:Past
 	val dateOfBirth: LocalDateTime,
 )
 
 data class UpdateNicknameRequest(
+	@field:Size(min = ColumnMinSize.User.NICKNAME, max = ColumnMaxSize.User.NICKNAME)
+	@field:Pattern(regexp = NotBlankEdges.REGEX, message = NotBlankEdges.MESSAGE)
 	val nickname: String,
 )
 
 data class UpdatePasswordRequest(
+	@field:Size(max = ColumnMaxSize.User.PASSWORD)
 	val oldPassword: String,
+	
+	@field:Size(min = ColumnMinSize.User.PASSWORD, max = ColumnMaxSize.User.PASSWORD)
+	@field:Pattern(regexp = NoSpaces.REGEX, message = NoSpaces.MESSAGE)
 	val password: String,
 )
 

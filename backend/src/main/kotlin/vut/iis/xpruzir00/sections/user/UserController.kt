@@ -2,6 +2,7 @@ package vut.iis.xpruzir00.sections.user
 
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse
+import jakarta.validation.Valid
 import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
@@ -32,7 +33,7 @@ class UserController(
 ) {
 	@PostMapping(ApiUrls.User.REGISTER)
 	fun register(
-		@RequestBody request: RegisterUserRequest,
+		@Valid @RequestBody request: RegisterUserRequest,
 		httpRequest: HttpServletRequest,
 		httpResponse: HttpServletResponse,
 	): ResponseEntity<Unit> {
@@ -68,7 +69,7 @@ class UserController(
 	@PutMapping(ApiUrls.User.NICKNAME)
 	fun updateNickname(
 		auth: Authentication,
-		@RequestBody request: UpdateNicknameRequest,
+		@Valid @RequestBody request: UpdateNicknameRequest,
 		httpRequest: HttpServletRequest,
 		httpResponse: HttpServletResponse,
 	): ResponseEntity<Unit> {
@@ -95,7 +96,7 @@ class UserController(
 	@PutMapping(ApiUrls.User.PASSWORD)
 	fun updatePassword(
 		auth: Authentication,
-		@RequestBody request: UpdatePasswordRequest,
+		@Valid @RequestBody request: UpdatePasswordRequest,
 	) {
 		val user = userRepository.findByNickname(auth.name)!!
 		if (!passwordEncoder.matches(request.oldPassword, user.password))
