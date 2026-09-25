@@ -1,104 +1,123 @@
 # API design
 
-TODO: document better
-
 ---
 
 ## User
 
-| Method | Endpoint            | Role   | Purpose                |
-| ------ | ------------------- | ------ | ---------------------- |
-| GET    | `/user/me`          | auth   | own profile            |
-| GET    | `/user/{id}`        | anyone | public profile + stats |
-| POST   | `/user/register`    | anyone | register - **done**    |
-| POST   | `/user/login`       | anyone | login - **done**       |
-| POST   | `/user/logout`      | auth   | logout - **done**      |
-| PUT    | `/user/me/nickname` | auth   | change own nickname    |
-| PUT    | `/user/me/password` | auth   | change own password    |
+| Method | Endpoint            | Role   | Purpose                | Import                                                                                        | Success code | Success data                                                                                                                           | Error responses                                                         |
+| ------ | ------------------- | ------ | ---------------------- | --------------------------------------------------------------------------------------------- | ------------ | -------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| GET    | `/user/me`          | auth   | own profile            |                                                                                               | 200          | `UserResponse { id: UUID, nickname: String, dateOfBirth: LocalDateTime, isAdmin: Boolean, isActive: Boolean, regDate: LocalDateTime }` |                                                                         |
+| GET    | `/user/{id}`        | anyone | public profile + stats | path `id: UUID`                                                                               | 200          | `UserResponse` (same shape as above)                                                                                                   | 404 NotFound                                                            |
+| POST   | `/user/register`    | anyone | register - **done**    | body `RegisterUserRequest { nickname: String, password: String, dateOfBirth: LocalDateTime }` | 200          | empty                                                                                                                                  | 409 Conflict (duplicate nickname)                                       |
+| POST   | `/user/login`       | anyone | login - **done**       | body `LoginRequest { nickname: String, password: String }`                                    | 200          | empty                                                                                                                                  | 401 Unauthorized (bad credentials), 403 Forbidden (account deactivated) |
+| POST   | `/user/logout`      | auth   | logout - **done**      |                                                                                               | 200          | empty                                                                                                                                  |                                                                         |
+| PUT    | `/user/me/nickname` | auth   | change own nickname    | body `UpdateNicknameRequest { nickname: String }`                                             | 200          | empty                                                                                                                                  | 409 Conflict (nickname taken)                                           |
+| PUT    | `/user/me/password` | auth   | change own password    | body `UpdatePasswordRequest { oldPassword: String, password: String }`                        | 200          | empty                                                                                                                                  | 403 Forbidden (wrong old password)                                      |
 
 ## UserAsAdmin
 
-| Method | Endpoint                  | Role  | Purpose           |
-| ------ | ------------------------- | ----- | ----------------- |
-| GET    | `/user/getAll`            | admin | list users        |
-| PUT    | `/user/{id}/activate`     | admin | activate user     |
-| PUT    | `/user/{id}/deactivate`   | admin | deactivate user   |
-| PUT    | `/user/{id}/make-admin`   | admin | grant admin role  |
-| PUT    | `/user/{id}/remove-admin` | admin | remove admin role |
+| Method | Endpoint                         | Role  | Purpose           | Import          | Success code | Success data         | Error responses |
+| ------ | -------------------------------- | ----- | ----------------- | --------------- | ------------ | -------------------- | --------------- |
+| GET    | `/userAsAdmin/getAll`            | admin | list users        |                 | 200          | `List<UserResponse>` |                 |
+| PUT    | `/userAsAdmin/{id}/activate`     | admin | activate user     | path `id: UUID` | 200          | empty                | 404 NotFound    |
+| PUT    | `/userAsAdmin/{id}/deactivate`   | admin | deactivate user   | path `id: UUID` | 200          | empty                | 404 NotFound    |
+| PUT    | `/userAsAdmin/{id}/make-admin`   | admin | grant admin role  | path `id: UUID` | 200          | empty                | 404 NotFound    |
+| PUT    | `/userAsAdmin/{id}/remove-admin` | admin | remove admin role | path `id: UUID` | 200          | empty                | 404 NotFound    |
 
 ---
 
 ## Tournament
 
-| Method | Endpoint                           | Role          | Purpose                                                   |
-| ------ | ---------------------------------- | ------------- | --------------------------------------------------------- |
-| GET    | `/tournament/getAll`               | anyone        | browse/filter (sport, state, date)                        |
-| GET    | `/tournament/{id}`                 | anyone        | detail incl participants, results                         |
-| GET    | `/tournament/{id}/matches`         | anyone        | bracket/schedule                                          |
-| POST   | `/tournament/create`               | registered    | create - creator becomes tournament admin                 |
-| POST   | `/tournament/{id}/generateMatches` | creator       | draw round 1 randomly, later rounds from previous winners |
-| PUT    | `/tournament/{id}/description`     | creator       | edit description                                          |
-| PUT    | `/tournament/{id}/prize`           | creator       | edit prize                                                |
-| PUT    | `/tournament/{id}/schedule`        | creator       | edit start/end date                                       |
-| PUT    | `/tournament/{id}/approve`         | admin         | approve tournament                                        |
-| PUT    | `/tournament/{id}/start`           | creator       | lock registrations, generate bracket                      |
-| DELETE | `/tournament/{id}`                 | creator/admin | cancel                                                    |
+| Method | Endpoint                           | Role          | Purpose                                                                         | Import                                                                                                                                                                    | Success code | Success data                                                                                                                                                                                                                                      | Error responses                                 |
+| ------ | ---------------------------------- | ------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| GET    | `/tournament/getAll`               | anyone        | browse/filter (sport, state, date)                                              |                                                                                                                                                                           | 200          | `List<TournamentResponse>`                                                                                                                                                                                                                        |                                                 |
+| GET    | `/tournament/{id}`                 | anyone        | detail incl participants, results                                               | path `id: UUID`                                                                                                                                                           | 200          | `TournamentResponse { id: UUID, sport: String, description: String?, participantType: ParticipantType, startDate: LocalDateTime, endDate: LocalDateTime, prize: String, creatorId: UUID, creatorNickname: String, approvedState: ApprovedState }` | 404 NotFound                                    |
+| GET    | `/tournament/{id}/matches`         | anyone        | bracket/schedule                                                                | path `id: UUID`                                                                                                                                                           | 200          | `List<MatchResponse>`                                                                                                                                                                                                                             |                                                 |
+| POST   | `/tournament/create`               | registered    | create - creator becomes tournament admin                                       | body `CreateTournamentRequest { sport: String, description: String?, participantType: ParticipantType, startDate: LocalDateTime, endDate: LocalDateTime, prize: String }` | 200          | `TournamentResponse`                                                                                                                                                                                                                              |                                                 |
+| POST   | `/tournament/{id}/generateMatches` | creator       | **not implemented** - draw round 1 randomly, later rounds from previous winners | path `id: UUID`                                                                                                                                                           | 501          | empty                                                                                                                                                                                                                                             | stub, always 501                                |
+| PUT    | `/tournament/{id}/description`     | creator       | edit description                                                                | path `id: UUID`, body `UpdateDescriptionRequest { description: String? }`                                                                                                 | 200          | empty                                                                                                                                                                                                                                             | 404 NotFound, 403 Forbidden (not creator)       |
+| PUT    | `/tournament/{id}/prize`           | creator       | edit prize                                                                      | path `id: UUID`, body `UpdatePrizeRequest { prize: String }`                                                                                                              | 200          | empty                                                                                                                                                                                                                                             | 404 NotFound, 403 Forbidden (not creator)       |
+| PUT    | `/tournament/{id}/schedule`        | creator       | edit start/end date                                                             | path `id: UUID`, body `UpdateScheduleRequest { startDate: LocalDateTime, endDate: LocalDateTime }`                                                                        | 200          | empty                                                                                                                                                                                                                                             | 404 NotFound, 403 Forbidden (not creator)       |
+| PUT    | `/tournament/{id}/approve`         | admin         | approve tournament                                                              | path `id: UUID`                                                                                                                                                           | 200          | empty                                                                                                                                                                                                                                             | 404 NotFound                                    |
+| PUT    | `/tournament/{id}/reject`          | admin         | reject tournament                                                               | path `id: UUID`                                                                                                                                                           | 200          | empty                                                                                                                                                                                                                                             | 404 NotFound                                    |
+| DELETE | `/tournament/{id}`                 | creator/admin | cancel                                                                          | path `id: UUID`                                                                                                                                                           | 200          | empty                                                                                                                                                                                                                                             | 404 NotFound, 403 Forbidden (not creator/admin) |
 
 _`generateMatches` = the bracket ("spider") generation: round 1 assigned at random among
-approved participants, each following round built from the winners of the previous one_
+approved participants, each following round built from the winners of the previous one - **currently a stub, always returns 501**_
+
+_note: `id`/`tournamentId` path-variable naming mismatch in `generateMatches`, `description`, `prize` handlers - verify at runtime if this breaks binding_
 
 ---
 
 ## Participant
 
-| Method | Endpoint                              | Role                  | Purpose                |
-| ------ | ------------------------------------- | --------------------- | ---------------------- |
-| GET    | `/tournament/{id}/getAllParticipants` | anyone                | list participants      |
-| POST   | `/tournament/{id}/addParticipant`     | registered/team admin | register self or team  |
-| PUT    | `/participant/{id}/approve`           | tournament creator    | approve entrant        |
-| PUT    | `/participant/{id}/deactivate`        | creator/self          | withdraw/reject (soft) |
+| Method | Endpoint                              | Role                  | Purpose                                    | Import                                                                    | Success code | Success data                                                                                                                                                               | Error responses                                                                                                         |
+| ------ | ------------------------------------- | --------------------- | ------------------------------------------ | ------------------------------------------------------------------------- | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/tournament/{id}/getAllParticipants` | anyone                | list participants                          | path `id: UUID`                                                           | 200          | `List<ParticipantResponse>` where `ParticipantResponse { id: UUID, userId: UUID?, userNickname: String?, teamId: UUID?, teamName: String?, approvedState: ApprovedState }` |                                                                                                                         |
+| POST   | `/tournament/{id}/addParticipant`     | registered/team admin | register self or team                      | path `id: UUID`, body (optional) `AddParticipantRequest { teamId: UUID }` | 200          | `ParticipantResponse`                                                                                                                                                      | 404 NotFound (tournament), 400 BadRequest (participant type mismatch), 403 Forbidden (not team member / not team admin) |
+| PUT    | `/participant/{id}/approve`           | tournament creator    | approve entrant                            | path `id: UUID`                                                           | 200          | empty                                                                                                                                                                      | 404 NotFound, 403 Forbidden (not creator)                                                                               |
+| PUT    | `/participant/{id}/reject`            | tournament creator    | reject entrant (was "deactivate/withdraw") | path `id: UUID`                                                           | 200          | empty                                                                                                                                                                      | 404 NotFound, 403 Forbidden (not creator)                                                                               |
+
+_note: previous doc listed `PUT /participant/{id}/deactivate`; source has `reject`, not `deactivate` - synced to match code. A "disqualify" endpoint is TODO in source, not implemented yet._
 
 ---
 
 ## Team
 
-| Method | Endpoint                | Role       | Purpose                             |
-| ------ | ----------------------- | ---------- | ----------------------------------- |
-| GET    | `/team/getAll`          | anyone     | browse teams                        |
-| GET    | `/team/{id}`            | anyone     | detail + roster                     |
-| POST   | `/team/create`          | registered | create - creator becomes team admin |
-| PUT    | `/team/{id}/name`       | team admin | rename                              |
-| PUT    | `/team/{id}/logo`       | team admin | change logo                         |
-| PUT    | `/team/{id}/deactivate` | team admin | deactivate team (soft, was delete)  |
+| Method | Endpoint                | Role       | Purpose                              | Import                                                      | Success code | Success data                                                                | Error responses                              |
+| ------ | ----------------------- | ---------- | ------------------------------------ | ----------------------------------------------------------- | ------------ | --------------------------------------------------------------------------- | -------------------------------------------- |
+| GET    | `/team/getAll`          | anyone     | browse teams                         |                                                             | 200          | `List<TeamResponse>`                                                        |                                              |
+| GET    | `/team/{id}`            | anyone     | detail + roster                      | path `id: UUID`                                             | 200          | `TeamResponse { id: UUID, name: String, logo: String?, isActive: Boolean }` | 404 NotFound                                 |
+| POST   | `/team/create`          | registered | create - creator becomes team admin  | body `CreateTeamRequest { name: String, logo: String? }`    | 200          | `TeamResponse`                                                              |                                              |
+| PUT    | `/team/{id}/name`       | team admin | rename                               | path `id: UUID`, body `UpdateNameRequest { name: String }`  | 200          | empty                                                                       | 404 NotFound, 403 Forbidden (not team admin) |
+| PUT    | `/team/{id}/logo`       | team admin | change logo                          | path `id: UUID`, body `UpdateLogoRequest { logo: String? }` | 200          | empty                                                                       | 404 NotFound, 403 Forbidden (not team admin) |
+| PUT    | `/team/{id}/activate`   | team admin | activate team (was missing from doc) | path `id: UUID`                                             | 200          | empty                                                                       | 404 NotFound, 403 Forbidden (not team admin) |
+| PUT    | `/team/{id}/deactivate` | team admin | deactivate team (soft, was delete)   | path `id: UUID`                                             | 200          | empty                                                                       | 404 NotFound, 403 Forbidden (not team admin) |
+
+_note: `PUT /team/{id}/activate` added - exists in code but was missing from doc._
 
 ---
 
 ## TeamMember
 
-| Method | Endpoint                                 | Role       | Purpose                          |
-| ------ | ---------------------------------------- | ---------- | -------------------------------- |
-| GET    | `/team/{id}/members`                     | anyone     | list roster                      |
-| POST   | `/team/{id}/members`                     | team admin | add member                       |
-| PUT    | `/team/{id}/members/{userId}/deactivate` | team admin | remove member (soft, was delete) |
+| Method | Endpoint                                 | Role       | Purpose                                          | Import                                                        | Success code | Success data                                                                                                                   | Error responses                                                                                   |
+| ------ | ---------------------------------------- | ---------- | ------------------------------------------------ | ------------------------------------------------------------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------- |
+| GET    | `/team/{id}/members`                     | anyone     | list roster                                      | path `id: UUID`                                               | 200          | `List<TeamMemberResponse>` where `TeamMemberResponse { userId: UUID, nickname: String, isLeader: Boolean, isActive: Boolean }` |                                                                                                   |
+| POST   | `/team/{id}/members`                     | team admin | add member (or reactivate if previously removed) | path `id: UUID`, body `AddTeamMemberRequest { userId: UUID }` | 200          | `TeamMemberResponse`                                                                                                           | 403 Forbidden (not team admin), 404 NotFound (team/user), 409 Conflict (already an active member) |
+| PUT    | `/team/{id}/members/{userId}/deactivate` | team admin | remove member (soft, was delete)                 | path `id: UUID`, path `userId: UUID`                          | 200          | empty                                                                                                                          | 403 Forbidden (not team admin), 404 NotFound (no such membership)                                 |
+
+_note: path variable naming mismatch in `add` handler (`teamId` param vs `{id}` template) - verify at runtime._
 
 ---
 
 ## Match
 
-| Method | Endpoint                   | Role               | Purpose                                             |
-| ------ | -------------------------- | ------------------ | --------------------------------------------------- |
-| GET    | `/match/{id}`              | anyone             | match detail                                        |
-| GET    | `/match/{id}/participants` | anyone             | the two competing sides                             |
-| GET    | `/match/mine`              | player             | matches for logged-in user's own participants/teams |
-| PUT    | `/match/{id}/state`        | tournament creator | set match state                                     |
-| PUT    | `/match/{id}/schedule`     | tournament creator | set start/end date                                  |
+| Method | Endpoint                   | Role               | Purpose                                             | Import                                                                                                    | Success code | Success data                                                                                                            | Error responses                                      |
+| ------ | -------------------------- | ------------------ | --------------------------------------------------- | --------------------------------------------------------------------------------------------------------- | ------------ | ----------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| GET    | `/match/{id}`              | anyone             | match detail                                        | path `id: UUID`                                                                                           | 200          | `MatchResponse { id: UUID, state: MatchState, startDate: LocalDateTime?, endDate: LocalDateTime?, tournamentId: UUID }` | 404 NotFound                                         |
+| GET    | `/match/{id}/participants` | anyone             | the two competing sides                             | path `id: UUID`                                                                                           | 200          | `List<MatchParticipantResponse>` where `MatchParticipantResponse { participantId: UUID, displayName: String }`          |                                                      |
+| GET    | `/match/mine`              | player             | matches for logged-in user's own participants/teams |                                                                                                           | 200          | `List<MatchResponse>`                                                                                                   |                                                      |
+| PUT    | `/match/{id}/state`        | tournament creator | set match state                                     | path `id: UUID`, body `UpdateMatchStateRequest { state: MatchState }`                                     | 200          | empty                                                                                                                   | 404 NotFound, 403 Forbidden (not tournament creator) |
+| PUT    | `/match/{id}/schedule`     | tournament creator | set start/end date                                  | path `id: UUID`, body `UpdateMatchScheduleRequest { startDate: LocalDateTime?, endDate: LocalDateTime? }` | 200          | empty                                                                                                                   | 404 NotFound, 403 Forbidden (not tournament creator) |
+
+`MatchState` enum: `NOT_STARTED`, `PLAYING`, `FINISHED`
 
 ---
 
 ## Point
 
-| Method | Endpoint             | Role               | Purpose                  |
-| ------ | -------------------- | ------------------ | ------------------------ |
-| GET    | `/match/{id}/points` | anyone             | view result              |
-| POST   | `/match/{id}/point`  | tournament creator | submit one score entry   |
-| DELETE | `/point/{id}`        | tournament creator | remove wrong score entry |
+| Method | Endpoint                | Role               | Purpose                  | Import                                                                                         | Success code | Success data                                                                                                                                                       | Error responses                                                                  |
+| ------ | ----------------------- | ------------------ | ------------------------ | ---------------------------------------------------------------------------------------------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------- |
+| GET    | `/match/{id}/allPoints` | anyone             | view result              | path `id: UUID`                                                                                | 200          | `List<PointResponse>` where `PointResponse { id: UUID, dateTime: LocalDateTime, value: Int, participantId: UUID, scoredByUserId: UUID, scoredByNickname: String }` |                                                                                  |
+| POST   | `/match/{id}/point`     | tournament creator | submit one score entry   | path `id: UUID`, body `CreatePointRequest { participantId: UUID, value: Int, scorerId: UUID }` | 200          | `PointResponse`                                                                                                                                                    | 404 NotFound (match/participant, scorer), 403 Forbidden (not tournament creator) |
+| DELETE | `/point/{id}`           | tournament creator | remove wrong score entry | path `id: UUID`                                                                                | 200          | empty                                                                                                                                                              | 404 NotFound, 403 Forbidden (not tournament creator)                             |
+
+_note: previous doc had `GET /match/{id}/points` - actual path is `/match/{id}/allPoints`, synced to match code. Path variable naming mismatch in `create` handler (`matchId` param vs `{id}` template) - verify at runtime._
+
+---
+
+## Misc
+
+| Method | Endpoint | Role   | Purpose      | Import | Success code | Success data         | Error responses |
+| ------ | -------- | ------ | ------------ | ------ | ------------ | -------------------- | --------------- |
+| GET    | `/ping`  | anyone | health check |        | 200          | bare string `"pong"` |                 |
