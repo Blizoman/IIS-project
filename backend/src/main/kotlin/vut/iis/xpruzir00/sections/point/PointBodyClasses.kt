@@ -1,10 +1,16 @@
 package vut.iis.xpruzir00.sections.point
 
+import jakarta.validation.constraints.Max
+import jakarta.validation.constraints.Min
+import vut.iis.xpruzir00.config.ColumnMaxSize
+import vut.iis.xpruzir00.config.ColumnMinSize
 import java.time.LocalDateTime
 import java.util.UUID
 
 data class CreatePointRequest(
 	val participantId: UUID,
+	@field:Min(ColumnMinSize.Point.VALUE.toLong())
+	@field:Max(ColumnMaxSize.Point.VALUE.toLong())
 	val value: Int,
 	val scorerId: UUID,
 )

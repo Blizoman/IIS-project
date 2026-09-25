@@ -16,6 +16,10 @@ object ColumnMaxSize {
 	object Team {
 		const val NAME = 16
 	}
+
+	object Point {
+		const val VALUE = 2048
+	}
 }
 
 /** How many chars are required at least in specific column */
@@ -27,5 +31,9 @@ object ColumnMinSize {
 
 	object Team {
 		const val NAME = 4
+	}
+
+	object Point {
+		const val VALUE = 0
 	}
 }

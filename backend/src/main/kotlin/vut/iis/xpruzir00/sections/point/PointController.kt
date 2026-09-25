@@ -1,5 +1,6 @@
 package vut.iis.xpruzir00.sections.point
 
+import jakarta.validation.Valid
 import org.springframework.http.ResponseEntity
 import org.springframework.security.access.AccessDeniedException
 import org.springframework.security.core.Authentication
@@ -33,7 +34,7 @@ class PointController(
 	fun create(
 		auth: Authentication,
 		@PathVariable matchId: UUID,
-		@RequestBody request: CreatePointRequest,
+		@Valid @RequestBody request: CreatePointRequest,
 	): ResponseEntity<PointResponse> {
 		val matchParticipant = matchParticipantRepository
 			.findById(MatchParticipantId(matchId = matchId, participantId = request.participantId))
