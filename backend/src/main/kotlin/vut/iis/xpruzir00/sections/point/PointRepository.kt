@@ -7,4 +7,6 @@ interface PointRepository : JpaRepository<Point, UUID> {
 	fun findByMatchParticipantMatchId(matchId: UUID): List<Point>
 
 	fun findByMatchParticipantMatchIdIn(matchIds: List<UUID>): List<Point>
+
+	fun existsByMatchParticipantMatchId(matchId: UUID): Boolean
 }

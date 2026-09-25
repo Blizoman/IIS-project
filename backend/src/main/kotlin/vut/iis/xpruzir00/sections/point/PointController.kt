@@ -10,7 +10,9 @@ import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RestController
 import vut.iis.xpruzir00.config.ApiUrls
+import vut.iis.xpruzir00.config.BadRequestException
 import vut.iis.xpruzir00.config.orNotFound
+import vut.iis.xpruzir00.sections.match.MatchState
 import vut.iis.xpruzir00.sections.matchparticipant.MatchParticipantId
 import vut.iis.xpruzir00.sections.matchparticipant.MatchParticipantRepository
 import vut.iis.xpruzir00.sections.tournament.Tournament
@@ -37,6 +39,8 @@ class PointController(
 			.findById(MatchParticipantId(matchId = matchId, participantId = request.participantId))
 			.orNotFound()
 		requireTournamentCreator(auth, matchParticipant.match.tournament)
+		if (matchParticipant.match.state != MatchState.PLAYING)
+			throw BadRequestException("Can only score points while match is ongoing")
 
 		val scoredBy = userRepository.findById(request.scorerId).orNotFound()
 		val point = pointRepository.save(
