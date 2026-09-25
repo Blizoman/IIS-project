@@ -1,5 +1,6 @@
 package vut.iis.xpruzir00.sections.participant
 
+import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.security.access.AccessDeniedException
@@ -53,7 +54,7 @@ class ParticipantController(
 						?: throw AccessDeniedException("Not member of registering team")
 				
 				if (!membership.isLeader) throw AccessDeniedException("Requires being team admin of registering team")
-				
+
 				Participant(tournament = tournament, team = membership.team)
 			} else {
 				if (tournament.participantType != ParticipantType.SOLO)
@@ -61,11 +62,15 @@ class ParticipantController(
 						HttpStatus.BAD_REQUEST,
 						"Cannot register solo to team tournament",
 					)
-				
+
 				Participant(tournament = tournament, user = user)
 			}
-		
-		return ResponseEntity.ok(participantRepository.save(participant).toResponse())
+
+		return try {
+			ResponseEntity.ok(participantRepository.save(participant).toResponse())
+		} catch (_: DataIntegrityViolationException) {
+			ResponseEntity.status(HttpStatus.CONFLICT).build()
+		}
 	}
 	
 	@PutMapping(ApiUrls.Participant.APPROVE)

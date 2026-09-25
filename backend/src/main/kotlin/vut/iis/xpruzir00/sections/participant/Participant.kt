@@ -11,6 +11,7 @@ import jakarta.persistence.Id
 import jakarta.persistence.JoinColumn
 import jakarta.persistence.ManyToOne
 import jakarta.persistence.Table
+import jakarta.persistence.UniqueConstraint
 import vut.iis.xpruzir00.config.ApprovedState
 import vut.iis.xpruzir00.sections.team.Team
 import vut.iis.xpruzir00.sections.tournament.Tournament
@@ -21,6 +22,10 @@ import java.util.UUID
 @Table(
 	name = "participant",
 	check = [CheckConstraint(constraint = "(id_user IS NULL) <> (id_team IS NULL)")],
+	uniqueConstraints = [
+		UniqueConstraint(columnNames = ["id_tournament", "id_user"]),
+		UniqueConstraint(columnNames = ["id_tournament", "id_team"]),
+	],
 )
 class Participant(
 	@Id
