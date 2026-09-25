@@ -80,7 +80,8 @@ object ApiUrls {
 		const val GET_BY_ID = "$BASE/{id}"
 		const val PARTICIPANTS = "$BASE/{id}/participants"
 		const val MINE = "$BASE/mine"
-		const val STATE = "$BASE/{id}/state"
+		const val START = "$BASE/{id}/start"
+		const val END = "$BASE/{id}/end"
 		const val SCHEDULE = "$BASE/{id}/schedule"
 	}
 	

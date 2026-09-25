@@ -1,11 +1,8 @@
 package vut.iis.xpruzir00.sections.match
 
+import vut.iis.xpruzir00.config.EventState
 import java.time.LocalDateTime
 import java.util.UUID
-
-data class UpdateMatchStateRequest(
-	val state: MatchState,
-)
 
 data class UpdateMatchScheduleRequest(
 	val startDate: LocalDateTime?,
@@ -14,7 +11,9 @@ data class UpdateMatchScheduleRequest(
 
 data class MatchResponse(
 	val id: UUID,
-	val state: MatchState,
+	val state: EventState,
+	val round: Int,
+	val orderInRound: Int,
 	val startDate: LocalDateTime?,
 	val endDate: LocalDateTime?,
 	val tournamentId: UUID,
@@ -23,6 +22,8 @@ data class MatchResponse(
 fun Match.toResponse() = MatchResponse(
 	id = id!!,
 	state = state,
+	round = round,
+	orderInRound = orderInRound,
 	startDate = startDate,
 	endDate = endDate,
 	tournamentId = tournament.id!!,
@@ -31,4 +32,5 @@ fun Match.toResponse() = MatchResponse(
 data class MatchParticipantResponse(
 	val participantId: UUID,
 	val displayName: String,
+	val logo: String?,
 )
