@@ -9,6 +9,4 @@ class Xpruzir00Application
 fun main(args: Array<String>) {
 	runApplication<Xpruzir00Application>(*args)
 	println("\n\tREADY :)\n")
-	//TODO: Podmienky účasti na turnaji - chýbajú v modeli. Tournament.kt nemá polia typu max počet tímov/hráčov, min/max veľkosť tímu. Zadanie explicitne žiada "stanovuje podmínky, za jakých podmínek se mohou turnajů účastnit... počet týmů, počet hráčů týmu apod." - treba pridať a validovať pri registrácii participanta.
-	//TODO: Určenie víťaza zápasu - nedotiahnuté. MatchController.updateState len nastaví stav zápasu, nič nepočíta z Point záznamov. Chýba logika, ktorá z bodov určí víťaza a posunie ho do ďalšieho kola (nadväzuje na bod 1).
 }
