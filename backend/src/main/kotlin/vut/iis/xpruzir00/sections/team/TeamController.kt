@@ -1,5 +1,6 @@
 package vut.iis.xpruzir00.sections.team
 
+import jakarta.validation.Valid
 import org.springframework.http.ResponseEntity
 import org.springframework.security.access.AccessDeniedException
 import org.springframework.security.core.Authentication
@@ -37,7 +38,7 @@ class TeamController(
 	@Transactional
 	fun create(
 		auth: Authentication,
-		@RequestBody request: CreateTeamRequest,
+		@Valid @RequestBody request: CreateTeamRequest,
 	): TeamResponse {
 		val creator = userRepository.findByNickname(auth.name)!!
 		val team = teamRepository.save(Team(name = request.name, logo = request.logo))
@@ -49,7 +50,7 @@ class TeamController(
 	fun updateName(
 		auth: Authentication,
 		@PathVariable id: UUID,
-		@RequestBody request: UpdateNameRequest,
+		@Valid @RequestBody request: UpdateNameRequest,
 	) {
 		val team = teamRepository.findById(id).orNotFound()
 		requireTeamAdmin(auth, id)
@@ -62,7 +63,7 @@ class TeamController(
 	fun updateLogo(
 		auth: Authentication,
 		@PathVariable id: UUID,
-		@RequestBody request: UpdateLogoRequest,
+		@Valid @RequestBody request: UpdateLogoRequest,
 	) {
 		val team = teamRepository.findById(id).orNotFound()
 		requireTeamAdmin(auth, id)

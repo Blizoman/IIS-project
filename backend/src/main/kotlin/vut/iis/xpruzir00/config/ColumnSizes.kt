@@ -24,4 +24,8 @@ object ColumnMinSize {
 		const val NICKNAME = 4
 		const val PASSWORD = 8
 	}
+
+	object Team {
+		const val NAME = 4
+	}
 }
