@@ -24,8 +24,7 @@ class User(
 	var password: String,
 	
 	@Column(nullable = false)
-	var dateOfBirth: LocalDateTime,
-	//TODO(boys): allow changing this too?
+	val dateOfBirth: LocalDateTime,
 	
 	@Column(nullable = false)
 	var isAdmin: Boolean = false,
@@ -36,5 +35,3 @@ class User(
 	@Column(nullable = false)
 	val regDate: LocalDateTime = LocalDateTime.now(),
 )
-
-//TODO(boys): forgot password?

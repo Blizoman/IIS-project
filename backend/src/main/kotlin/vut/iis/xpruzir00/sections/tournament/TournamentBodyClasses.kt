@@ -1,23 +1,36 @@
 package vut.iis.xpruzir00.sections.tournament
 
+import jakarta.validation.constraints.Pattern
+import jakarta.validation.constraints.Size
 import vut.iis.xpruzir00.config.ApprovedState
+import vut.iis.xpruzir00.config.ColumnMaxSize
+import vut.iis.xpruzir00.config.ColumnMinSize
+import vut.iis.xpruzir00.config.NotBlankEdges
 import java.time.LocalDateTime
 import java.util.UUID
 
 data class CreateTournamentRequest(
+	@field:Size(min = ColumnMinSize.Tournament.SPORT, max = ColumnMaxSize.Tournament.SPORT)
+	@field:Pattern(regexp = NotBlankEdges.REGEX, message = NotBlankEdges.MESSAGE)
 	val sport: String,
+	@field:Size(max = ColumnMaxSize.Tournament.DESCRIPTION)
 	val description: String?,
 	val participantType: ParticipantType,
 	val startDate: LocalDateTime,
 	val endDate: LocalDateTime,
+	@field:Size(min = ColumnMinSize.Tournament.PRIZE, max = ColumnMaxSize.Tournament.PRIZE)
+	@field:Pattern(regexp = NotBlankEdges.REGEX, message = NotBlankEdges.MESSAGE)
 	val prize: String,
 )
 
 data class UpdateDescriptionRequest(
+	@field:Size(max = ColumnMaxSize.Tournament.DESCRIPTION)
 	val description: String?,
 )
 
 data class UpdatePrizeRequest(
+	@field:Size(min = ColumnMinSize.Tournament.PRIZE, max = ColumnMaxSize.Tournament.PRIZE)
+	@field:Pattern(regexp = NotBlankEdges.REGEX, message = NotBlankEdges.MESSAGE)
 	val prize: String,
 )
 

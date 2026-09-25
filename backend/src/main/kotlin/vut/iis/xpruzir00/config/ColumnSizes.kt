@@ -33,6 +33,11 @@ object ColumnMinSize {
 		const val NAME = 4
 	}
 
+	object Tournament {
+		const val SPORT = 4
+		const val PRIZE = 4
+	}
+
 	object Point {
 		const val VALUE = 0
 	}

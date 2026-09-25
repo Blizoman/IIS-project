@@ -1,5 +1,6 @@
 package vut.iis.xpruzir00.sections.tournament
 
+import jakarta.validation.Valid
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.security.access.AccessDeniedException
@@ -14,6 +15,7 @@ import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RestController
 import vut.iis.xpruzir00.config.ApiUrls
 import vut.iis.xpruzir00.config.ApprovedState
+import vut.iis.xpruzir00.config.BadRequestException
 import vut.iis.xpruzir00.config.isAdmin
 import vut.iis.xpruzir00.config.orNotFound
 import vut.iis.xpruzir00.sections.match.MatchRepository
@@ -50,12 +52,15 @@ class TournamentController(
 	@PostMapping(ApiUrls.Tournament.CREATE)
 	fun create(
 		auth: Authentication,
-		@RequestBody request: CreateTournamentRequest,
+		@Valid @RequestBody request: CreateTournamentRequest,
 	): TournamentResponse {
+		if (request.startDate.isAfter(request.endDate))
+			throw BadRequestException("startDate must be before endDate")
+
 		val creator = userRepository.findByNickname(auth.name)!!
 		val tournament = Tournament(
 			sport = request.sport,
-			description = request.description,
+			description = request.description?.trim()?.ifBlank { null },
 			participantType = request.participantType,
 			startDate = request.startDate,
 			endDate = request.endDate,
@@ -68,7 +73,7 @@ class TournamentController(
 	
 	@PostMapping(ApiUrls.Tournament.GENERATE_MATCHES)
 	fun generateMatches(@PathVariable tournamentId: UUID): ResponseEntity<Unit> {
-		// TODO: bracket generation - round 1 drawn at random among approved participants, later rounds built from previous round's winners
+		// TODO: bracket generation
 		return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build()
 	}
 	
@@ -76,12 +81,12 @@ class TournamentController(
 	fun updateDescription(
 		auth: Authentication,
 		@PathVariable tournamentId: UUID,
-		@RequestBody request: UpdateDescriptionRequest,
+		@Valid @RequestBody request: UpdateDescriptionRequest,
 	) {
 		val tournament = tournamentRepository.findById(tournamentId).orNotFound()
 		requireCreator(auth, tournament)
-
-		tournament.description = request.description
+		
+		tournament.description = request.description?.trim()?.ifBlank { null }
 		tournamentRepository.save(tournament)
 	}
 	
@@ -89,7 +94,7 @@ class TournamentController(
 	fun updatePrize(
 		auth: Authentication,
 		@PathVariable tournamentId: UUID,
-		@RequestBody request: UpdatePrizeRequest,
+		@Valid @RequestBody request: UpdatePrizeRequest,
 	) {
 		val tournament = tournamentRepository.findById(tournamentId).orNotFound()
 		requireCreator(auth, tournament)
@@ -106,7 +111,9 @@ class TournamentController(
 	) {
 		val tournament = tournamentRepository.findById(id).orNotFound()
 		requireCreator(auth, tournament)
-		
+		if (request.startDate.isAfter(request.endDate))
+			throw BadRequestException("startDate must be before endDate")
+
 		tournament.startDate = request.startDate
 		tournament.endDate = request.endDate
 		tournamentRepository.save(tournament)
@@ -128,7 +135,6 @@ class TournamentController(
 		tournamentRepository.save(tournament)
 	}
 	
-	//TODO(boys): is this even needed?
 	@DeleteMapping(ApiUrls.Tournament.DELETE)
 	@Transactional
 	fun delete(
@@ -136,9 +142,8 @@ class TournamentController(
 		@PathVariable id: UUID,
 	) {
 		val tournament = tournamentRepository.findById(id).orNotFound()
-		if (!auth.isAdmin() && tournament.creator.nickname != auth.name) {
+		if (!auth.isAdmin() && tournament.creator.nickname != auth.name) 
 			throw AccessDeniedException("Requires being tournament creator or ADMIN")
-		}
 		
 		val matches = matchRepository.findByTournamentId(id)
 		val matchIds = matches.map { it.id!! }
