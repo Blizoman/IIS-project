@@ -1,0 +1,102 @@
+package vut.iis.xpruzir00.sections.team
+
+import jakarta.validation.Valid
+import org.springframework.http.ResponseEntity
+import org.springframework.security.access.AccessDeniedException
+import org.springframework.security.core.Authentication
+import org.springframework.transaction.annotation.Transactional
+import org.springframework.web.bind.annotation.DeleteMapping
+import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.PathVariable
+import org.springframework.web.bind.annotation.PostMapping
+import org.springframework.web.bind.annotation.PutMapping
+import org.springframework.web.bind.annotation.RequestBody
+import org.springframework.web.bind.annotation.RestController
+import vut.iis.xpruzir00.endpointsConfig.ApiUrls
+import vut.iis.xpruzir00.erroring.BadRequestException
+import vut.iis.xpruzir00.sections.participant.ParticipantRepository
+import vut.iis.xpruzir00.sections.teammember.TeamMember
+import vut.iis.xpruzir00.sections.teammember.TeamMemberRepository
+import vut.iis.xpruzir00.sections.user.UserRepository
+import vut.iis.xpruzir00.security.orNotFound
+import java.util.UUID
+
+@RestController
+class TeamController(
+	private val teamRepository: TeamRepository,
+	private val teamMemberRepository: TeamMemberRepository,
+	private val userRepository: UserRepository,
+	private val participantRepository: ParticipantRepository,
+) {
+	@GetMapping(ApiUrls.Team.GET_ALL)
+	fun getAll(): List<TeamResponse> = teamRepository.findAll().map { it.toResponse() }
+	
+	@GetMapping(ApiUrls.Team.GET_BY_ID)
+	fun getById(@PathVariable id: UUID): ResponseEntity<TeamResponse> {
+		val team = teamRepository.findById(id).orNotFound()
+		
+		return ResponseEntity.ok(team.toResponse())
+	}
+	
+	@PostMapping(ApiUrls.Team.CREATE)
+	@Transactional
+	fun create(
+		auth: Authentication,
+		@Valid @RequestBody request: CreateTeamRequest,
+	): TeamResponse {
+		val creator = userRepository.findByNickname(auth.name)!!
+		val team = teamRepository.save(Team(name = request.name, logo = request.logo))
+		teamMemberRepository.save(TeamMember(user = creator, team = team, isLeader = true))
+		return team.toResponse()
+	}
+	
+	@PutMapping(ApiUrls.Team.NAME)
+	fun updateName(
+		auth: Authentication,
+		@PathVariable id: UUID,
+		@Valid @RequestBody request: UpdateNameRequest,
+	) {
+		val team = teamRepository.findById(id).orNotFound()
+		requireTeamAdmin(auth, id)
+		
+		team.name = request.name
+		teamRepository.save(team)
+	}
+	
+	@PutMapping(ApiUrls.Team.LOGO)
+	fun updateLogo(
+		auth: Authentication,
+		@PathVariable id: UUID,
+		@Valid @RequestBody request: UpdateLogoRequest,
+	) {
+		val team = teamRepository.findById(id).orNotFound()
+		requireTeamAdmin(auth, id)
+		
+		team.logo = request.logo
+		teamRepository.save(team)
+	}
+	
+	@DeleteMapping(ApiUrls.Team.DELETE)
+	@Transactional
+	fun delete(
+		auth: Authentication,
+		@PathVariable id: UUID,
+	) {
+		val team = teamRepository.findById(id).orNotFound()
+		requireTeamAdmin(auth, id)
+		if (participantRepository.existsByTeamId(id))
+			throw BadRequestException("Cannot delete team that is already registered to tournament")
+
+		teamMemberRepository.deleteAll(teamMemberRepository.findByTeamId(id))
+		teamRepository.delete(team)
+	}
+
+	private fun requireTeamAdmin(
+		auth: Authentication,
+		teamId: UUID,
+	) {
+		val user = userRepository.findByNickname(auth.name)!!
+		val membership = teamMemberRepository.findByTeamIdAndUserId(teamId, user.id!!)
+		if (membership?.isLeader != true) throw AccessDeniedException("Requires being team admin")
+	}
+}
