@@ -41,36 +41,23 @@ Run (in other terminal) `make dev-fe` for hot reload, keep it running same as _d
 
 ### UI
 
-- setup VUE + add to docker etc idk how it works
-- setup editorconfig
-- setup readme files to it
-- setup makefile
-- setup gitignore
+- write into frontend/src/
 - VUE login: `axios.post(url, {nickname, password}, { withCredentials: true })`
 - use `credentials: 'include'` everywhere
-- update app.cors.allowed-origin=http://localhost:5173 i application.properties
-
-- write into frontend/src/
 
 ### BE
 
-- User management
-- spring security
-- public endpoints
-- controllers
-- seed
-
-### Kiko
-
-- `scripts/deployRpi_xvaljek00.sh` is plain file - fill in your RPi host/dir, inspire by `deployRpi_xpruzir00.sh`
-- `make docker-up LOGIN=xvaljek00` to run your own stack locally
+- setup `application-prod.properties` with prod `app.cors.allowed-origin` + activate via
+  `SPRING_PROFILES_ACTIVE=prod` in RPI compose files
+- update app.cors.allowed-origin=http://localhost:5173 in application.properties
 
 ### miscs
 
 - ERD
 - USE-CASE
-- in which program we did it previously?
 - kiko setup for RPI
+- docs, README
+- zip
 
 ---
 
