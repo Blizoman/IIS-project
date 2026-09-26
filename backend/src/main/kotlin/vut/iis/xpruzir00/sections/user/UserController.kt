@@ -89,7 +89,7 @@ class UserController(
 	
 	@GetMapping(ApiUrls.User.TEAMS)
 	fun teams(
-		@PathVariable userId: UUID,
+		@PathVariable("id") userId: UUID,
 		@RequestParam(required = false) wantActive: Boolean?,
 	): List<TeamResponse> = teamMemberRepository.findByUserId(userId)
 		.map { it.team }
@@ -99,7 +99,7 @@ class UserController(
 	
 	@GetMapping(ApiUrls.User.TOURNAMENTS_AS_PLAYER)
 	fun tournamentsAsPlayer(
-		@PathVariable userId: UUID,
+		@PathVariable("id") userId: UUID,
 		@RequestParam(required = false) wantedState: EventState?,
 		pageable: Pageable,
 	): Page<TournamentResponse> {
@@ -116,7 +116,7 @@ class UserController(
 
 	@GetMapping(ApiUrls.User.TOURNAMENTS_CREATED)
 	fun tournamentsCreated(
-		@PathVariable userId: UUID,
+		@PathVariable("id") userId: UUID,
 		@RequestParam(required = false) wantedState: EventState?,
 		pageable: Pageable,
 	): Page<TournamentResponse> =
@@ -127,7 +127,7 @@ class UserController(
 	
 	@GetMapping(ApiUrls.User.MATCHES)
 	fun matches(
-		@PathVariable userId: UUID,
+		@PathVariable("id") userId: UUID,
 		@RequestParam(required = false) state: EventState?,
 		pageable: Pageable,
 	): Page<MatchResponse> {
@@ -153,6 +153,9 @@ class UserController(
 		httpResponse: HttpServletResponse,
 	): ResponseEntity<Unit> {
 		val user = userRepository.findByNickname(auth.name)!!
+		if (!passwordEncoder.matches(request.password, user.password))
+			throw AccessDeniedException("Incorrect current password")
+
 		user.nickname = request.nickname
 		
 		return try {

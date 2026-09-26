@@ -32,10 +32,15 @@ data class UpdateNicknameRequest(
 	@field:Size(min = ColumnMinSize.User.NICKNAME, max = ColumnMaxSize.User.NICKNAME)
 	@field:Pattern(regexp = NotBlankEdges.REGEX, message = NotBlankEdges.MESSAGE)
 	val nickname: String,
+	
+	@field:Size(min = ColumnMinSize.User.PASSWORD, max = ColumnMaxSize.User.PASSWORD)
+	@field:Pattern(regexp = NoSpaces.REGEX, message = NoSpaces.MESSAGE)
+	val password: String,
 )
 
 data class UpdatePasswordRequest(
-	@field:Size(max = ColumnMaxSize.User.PASSWORD)
+	@field:Size(min = ColumnMinSize.User.PASSWORD, max = ColumnMaxSize.User.PASSWORD)
+	@field:Pattern(regexp = NoSpaces.REGEX, message = NoSpaces.MESSAGE)
 	val oldPassword: String,
 	
 	@field:Size(min = ColumnMinSize.User.PASSWORD, max = ColumnMaxSize.User.PASSWORD)

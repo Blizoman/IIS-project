@@ -28,13 +28,13 @@ class PointController(
 	private val userRepository: UserRepository,
 ) {
 	@GetMapping(ApiUrls.Point.ALL_POINTS)
-	fun getAllPoints(@PathVariable matchId: UUID): List<PointResponse> =
+	fun getAllPoints(@PathVariable("id") matchId: UUID): List<PointResponse> =
 		pointRepository.findByMatchParticipantMatchId(matchId).map { it.toResponse() }
 	
 	@PostMapping(ApiUrls.Point.CREATE)
 	fun create(
 		auth: Authentication,
-		@PathVariable matchId: UUID,
+		@PathVariable("id") matchId: UUID,
 		@Valid @RequestBody request: CreatePointRequest,
 	): ResponseEntity<PointResponse> {
 		val matchParticipant = matchParticipantRepository

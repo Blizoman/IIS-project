@@ -79,7 +79,7 @@ class TournamentController(
 	}
 
 	@GetMapping(ApiUrls.Tournament.GET_BY_ID)
-	fun getById(@PathVariable tournamentId: UUID): ResponseEntity<TournamentResponse> {
+	fun getById(@PathVariable("id") tournamentId: UUID): ResponseEntity<TournamentResponse> {
 		val tournament = tournamentRepository.findById(tournamentId).orNotFound()
 		
 		return ResponseEntity.ok(tournament.toResponse())
@@ -118,7 +118,7 @@ class TournamentController(
 	@PutMapping(ApiUrls.Tournament.START)
 	fun start(
 		auth: Authentication,
-		@PathVariable tournamentId: UUID,
+		@PathVariable("id") tournamentId: UUID,
 	): ResponseEntity<Unit> {
 		val tournament = tournamentRepository.findById(tournamentId).orNotFound()
 		requireCreator(auth, tournament)
@@ -191,7 +191,7 @@ class TournamentController(
 	@PutMapping(ApiUrls.Tournament.CHANGE_DESCRIPTION)
 	fun updateDescription(
 		auth: Authentication,
-		@PathVariable tournamentId: UUID,
+		@PathVariable("id") tournamentId: UUID,
 		@Valid @RequestBody request: UpdateDescriptionRequest,
 	) {
 		val tournament = tournamentRepository.findById(tournamentId).orNotFound()
@@ -204,7 +204,7 @@ class TournamentController(
 	@PutMapping(ApiUrls.Tournament.CHANGE_PRIZE)
 	fun updatePrize(
 		auth: Authentication,
-		@PathVariable tournamentId: UUID,
+		@PathVariable("id") tournamentId: UUID,
 		@Valid @RequestBody request: UpdatePrizeRequest,
 	) {
 		val tournament = tournamentRepository.findById(tournamentId).orNotFound()

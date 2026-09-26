@@ -51,6 +51,7 @@ class SecurityConfig(
 	@Bean
 	fun securityFilterChain(http: HttpSecurity): SecurityFilterChain = http
 		.cors { it.configurationSource(corsConfigurationSource()) }
+		.csrf { it.disable() }
 		.logout { logout ->
 			logout
 				.logoutUrl(ApiUrls.User.LOGOUT)

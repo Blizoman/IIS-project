@@ -33,7 +33,7 @@ class TeamMemberController(
 	@PostMapping(ApiUrls.TeamMember.ADD)
 	fun add(
 		auth: Authentication,
-		@PathVariable teamId: UUID,
+		@PathVariable("id") teamId: UUID,
 		@RequestBody request: AddTeamMemberRequest,
 	): ResponseEntity<TeamMemberResponse> {
 		requireTeamAdmin(auth, teamId)
