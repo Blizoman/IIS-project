@@ -13,7 +13,7 @@ import org.springframework.security.web.context.SecurityContextRepository
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RestController
-import vut.iis.xpruzir00.config.ApiUrls
+import vut.iis.xpruzir00.endpointsConfig.ApiUrls
 
 @RestController
 class AuthController(

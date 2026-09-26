@@ -13,16 +13,16 @@ import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RestController
 import org.springframework.web.server.ResponseStatusException
-import vut.iis.xpruzir00.config.ApiUrls
-import vut.iis.xpruzir00.config.ApprovedState
-import vut.iis.xpruzir00.config.BadRequestException
-import vut.iis.xpruzir00.config.orNotFound
+import vut.iis.xpruzir00.endpointsConfig.ApiUrls
+import vut.iis.xpruzir00.erroring.BadRequestException
 import vut.iis.xpruzir00.sections.match.MatchFinisher
 import vut.iis.xpruzir00.sections.teammember.TeamMemberRepository
 import vut.iis.xpruzir00.sections.tournament.ParticipantType
 import vut.iis.xpruzir00.sections.tournament.Tournament
 import vut.iis.xpruzir00.sections.tournament.TournamentRepository
 import vut.iis.xpruzir00.sections.user.UserRepository
+import vut.iis.xpruzir00.security.orNotFound
+import vut.iis.xpruzir00.states.ApprovedState
 import java.time.LocalDateTime
 import java.util.UUID
 

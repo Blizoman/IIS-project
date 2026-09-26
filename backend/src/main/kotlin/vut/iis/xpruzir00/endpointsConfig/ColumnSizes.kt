@@ -1,4 +1,4 @@
-package vut.iis.xpruzir00.config
+package vut.iis.xpruzir00.endpointsConfig
 
 /** How many chars are allowed to be in specific column */
 object ColumnMaxSize {

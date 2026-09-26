@@ -21,11 +21,8 @@ import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
-import vut.iis.xpruzir00.config.ApiUrls
-import vut.iis.xpruzir00.config.EventState
-import vut.iis.xpruzir00.config.getHashFrom
-import vut.iis.xpruzir00.config.orNotFound
-import vut.iis.xpruzir00.config.toPage
+import vut.iis.xpruzir00.endpointsConfig.ApiUrls
+import vut.iis.xpruzir00.helpers.toPage
 import vut.iis.xpruzir00.sections.match.MatchRepository
 import vut.iis.xpruzir00.sections.match.MatchResponse
 import vut.iis.xpruzir00.sections.match.toResponse
@@ -37,6 +34,9 @@ import vut.iis.xpruzir00.sections.teammember.TeamMemberRepository
 import vut.iis.xpruzir00.sections.tournament.TournamentRepository
 import vut.iis.xpruzir00.sections.tournament.TournamentResponse
 import vut.iis.xpruzir00.sections.tournament.toResponse
+import vut.iis.xpruzir00.security.getHashFrom
+import vut.iis.xpruzir00.security.orNotFound
+import vut.iis.xpruzir00.states.EventState
 import java.util.UUID
 
 @RestController

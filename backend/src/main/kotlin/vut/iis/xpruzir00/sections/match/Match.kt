@@ -11,8 +11,8 @@ import jakarta.persistence.Index
 import jakarta.persistence.JoinColumn
 import jakarta.persistence.ManyToOne
 import jakarta.persistence.Table
-import vut.iis.xpruzir00.config.EventState
 import vut.iis.xpruzir00.sections.tournament.Tournament
+import vut.iis.xpruzir00.states.EventState
 import java.time.LocalDateTime
 import java.util.UUID
 

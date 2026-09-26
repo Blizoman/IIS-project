@@ -1,8 +1,7 @@
 package vut.iis.xpruzir00.sections.match
 
 import org.springframework.stereotype.Component
-import vut.iis.xpruzir00.config.BadRequestException
-import vut.iis.xpruzir00.config.EventState
+import vut.iis.xpruzir00.erroring.BadRequestException
 import vut.iis.xpruzir00.sections.matchparticipant.MatchParticipant
 import vut.iis.xpruzir00.sections.matchparticipant.MatchParticipantRepository
 import vut.iis.xpruzir00.sections.participant.Participant
@@ -12,6 +11,7 @@ import vut.iis.xpruzir00.sections.teammember.TeamMemberRepository
 import vut.iis.xpruzir00.sections.tournament.ParticipantType
 import vut.iis.xpruzir00.sections.tournament.TournamentRepository
 import vut.iis.xpruzir00.sections.user.User
+import vut.iis.xpruzir00.states.EventState
 import java.time.LocalDateTime
 
 @Component

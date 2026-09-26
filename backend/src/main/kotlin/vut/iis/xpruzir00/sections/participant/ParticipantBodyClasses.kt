@@ -1,6 +1,6 @@
 package vut.iis.xpruzir00.sections.participant
 
-import vut.iis.xpruzir00.config.ApprovedState
+import vut.iis.xpruzir00.states.ApprovedState
 import java.util.UUID
 
 data class AddParticipantRequest(

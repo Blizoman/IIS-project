@@ -7,7 +7,7 @@ import jakarta.persistence.GenerationType
 import jakarta.persistence.Id
 import jakarta.persistence.Index
 import jakarta.persistence.Table
-import vut.iis.xpruzir00.config.ColumnMaxSize
+import vut.iis.xpruzir00.endpointsConfig.ColumnMaxSize
 import java.time.LocalDateTime
 import java.util.UUID
 

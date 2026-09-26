@@ -1,4 +1,4 @@
-package vut.iis.xpruzir00.config
+package vut.iis.xpruzir00.erroring
 
 
 /** Whole string must consist of non-white space chars */

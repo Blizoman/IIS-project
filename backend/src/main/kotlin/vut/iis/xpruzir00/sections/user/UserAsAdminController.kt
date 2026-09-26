@@ -6,8 +6,8 @@ import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RestController
-import vut.iis.xpruzir00.config.ApiUrls
-import vut.iis.xpruzir00.config.orNotFound
+import vut.iis.xpruzir00.endpointsConfig.ApiUrls
+import vut.iis.xpruzir00.security.orNotFound
 import java.util.UUID
 
 @RestController

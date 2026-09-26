@@ -12,13 +12,13 @@ import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RestController
-import vut.iis.xpruzir00.config.ApiUrls
-import vut.iis.xpruzir00.config.BadRequestException
-import vut.iis.xpruzir00.config.orNotFound
+import vut.iis.xpruzir00.endpointsConfig.ApiUrls
+import vut.iis.xpruzir00.erroring.BadRequestException
 import vut.iis.xpruzir00.sections.participant.ParticipantRepository
 import vut.iis.xpruzir00.sections.teammember.TeamMember
 import vut.iis.xpruzir00.sections.teammember.TeamMemberRepository
 import vut.iis.xpruzir00.sections.user.UserRepository
+import vut.iis.xpruzir00.security.orNotFound
 import java.util.UUID
 
 @RestController

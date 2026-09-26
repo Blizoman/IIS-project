@@ -1,8 +1,9 @@
-package vut.iis.xpruzir00.config
+package vut.iis.xpruzir00.security
 
 import org.springframework.security.access.AccessDeniedException
 import org.springframework.security.core.Authentication
 import org.springframework.security.crypto.password.PasswordEncoder
+import vut.iis.xpruzir00.erroring.NotFoundException
 import java.util.Optional
 
 fun Authentication.isAdmin(): Boolean = authorities.any { it.authority == "ROLE_ADMIN" }

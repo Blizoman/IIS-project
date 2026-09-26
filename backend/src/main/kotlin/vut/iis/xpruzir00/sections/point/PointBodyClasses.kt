@@ -2,8 +2,8 @@ package vut.iis.xpruzir00.sections.point
 
 import jakarta.validation.constraints.Max
 import jakarta.validation.constraints.Min
-import vut.iis.xpruzir00.config.ColumnMaxSize
-import vut.iis.xpruzir00.config.ColumnMinSize
+import vut.iis.xpruzir00.endpointsConfig.ColumnMaxSize
+import vut.iis.xpruzir00.endpointsConfig.ColumnMinSize
 import java.time.LocalDateTime
 import java.util.UUID
 

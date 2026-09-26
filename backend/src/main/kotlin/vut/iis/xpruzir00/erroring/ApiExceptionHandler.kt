@@ -1,4 +1,4 @@
-package vut.iis.xpruzir00.config
+package vut.iis.xpruzir00.erroring
 
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity

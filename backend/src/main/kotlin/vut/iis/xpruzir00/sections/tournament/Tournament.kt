@@ -12,11 +12,11 @@ import jakarta.persistence.Index
 import jakarta.persistence.JoinColumn
 import jakarta.persistence.ManyToOne
 import jakarta.persistence.Table
-import vut.iis.xpruzir00.config.ApprovedState
-import vut.iis.xpruzir00.config.ColumnMaxSize
-import vut.iis.xpruzir00.config.ColumnMinSize
-import vut.iis.xpruzir00.config.EventState
+import vut.iis.xpruzir00.endpointsConfig.ColumnMaxSize
+import vut.iis.xpruzir00.endpointsConfig.ColumnMinSize
 import vut.iis.xpruzir00.sections.user.User
+import vut.iis.xpruzir00.states.ApprovedState
+import vut.iis.xpruzir00.states.EventState
 import java.time.LocalDateTime
 import java.util.UUID
 

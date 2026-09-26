@@ -1,6 +1,6 @@
 package vut.iis.xpruzir00.sections.match
 
-import vut.iis.xpruzir00.config.EventState
+import vut.iis.xpruzir00.states.EventState
 import java.time.LocalDateTime
 import java.util.UUID
 

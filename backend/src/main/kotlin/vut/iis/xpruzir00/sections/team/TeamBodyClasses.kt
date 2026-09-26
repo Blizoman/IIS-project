@@ -2,10 +2,10 @@ package vut.iis.xpruzir00.sections.team
 
 import jakarta.validation.constraints.Pattern
 import jakarta.validation.constraints.Size
-import vut.iis.xpruzir00.config.ColumnMaxSize
-import vut.iis.xpruzir00.config.ColumnMinSize
-import vut.iis.xpruzir00.config.ImageMax2MBBase64
-import vut.iis.xpruzir00.config.NotBlankEdges
+import vut.iis.xpruzir00.endpointsConfig.ColumnMaxSize
+import vut.iis.xpruzir00.endpointsConfig.ColumnMinSize
+import vut.iis.xpruzir00.erroring.NotBlankEdges
+import vut.iis.xpruzir00.helpers.ImageMax2MBBase64
 import java.util.UUID
 
 data class CreateTeamRequest(

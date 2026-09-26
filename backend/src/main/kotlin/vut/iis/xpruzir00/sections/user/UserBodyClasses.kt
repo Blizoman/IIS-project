@@ -3,10 +3,10 @@ package vut.iis.xpruzir00.sections.user
 import jakarta.validation.constraints.Past
 import jakarta.validation.constraints.Pattern
 import jakarta.validation.constraints.Size
-import vut.iis.xpruzir00.config.ColumnMaxSize
-import vut.iis.xpruzir00.config.ColumnMinSize
-import vut.iis.xpruzir00.config.NoSpaces
-import vut.iis.xpruzir00.config.NotBlankEdges
+import vut.iis.xpruzir00.endpointsConfig.ColumnMaxSize
+import vut.iis.xpruzir00.endpointsConfig.ColumnMinSize
+import vut.iis.xpruzir00.erroring.NoSpaces
+import vut.iis.xpruzir00.erroring.NotBlankEdges
 import java.time.LocalDateTime
 import java.util.UUID
 

@@ -1,4 +1,4 @@
-package vut.iis.xpruzir00.config
+package vut.iis.xpruzir00.helpers
 
 import java.text.Normalizer
 

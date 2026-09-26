@@ -12,10 +12,10 @@ import jakarta.persistence.JoinColumn
 import jakarta.persistence.ManyToOne
 import jakarta.persistence.Table
 import jakarta.persistence.UniqueConstraint
-import vut.iis.xpruzir00.config.ApprovedState
 import vut.iis.xpruzir00.sections.team.Team
 import vut.iis.xpruzir00.sections.tournament.Tournament
 import vut.iis.xpruzir00.sections.user.User
+import vut.iis.xpruzir00.states.ApprovedState
 import java.util.UUID
 
 @Entity
