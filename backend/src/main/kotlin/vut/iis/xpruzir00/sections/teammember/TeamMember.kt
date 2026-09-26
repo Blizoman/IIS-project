@@ -32,7 +32,4 @@ class TeamMember(
 	
 	@Column(nullable = false)
 	val joinedDate: LocalDateTime = LocalDateTime.now(),
-	
-	@Column(nullable = false)
-	var isActive: Boolean = true,
 )

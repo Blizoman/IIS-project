@@ -5,6 +5,7 @@ import org.springframework.http.ResponseEntity
 import org.springframework.security.access.AccessDeniedException
 import org.springframework.security.core.Authentication
 import org.springframework.transaction.annotation.Transactional
+import org.springframework.web.bind.annotation.DeleteMapping
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
@@ -12,7 +13,9 @@ import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RestController
 import vut.iis.xpruzir00.config.ApiUrls
+import vut.iis.xpruzir00.config.BadRequestException
 import vut.iis.xpruzir00.config.orNotFound
+import vut.iis.xpruzir00.sections.participant.ParticipantRepository
 import vut.iis.xpruzir00.sections.teammember.TeamMember
 import vut.iis.xpruzir00.sections.teammember.TeamMemberRepository
 import vut.iis.xpruzir00.sections.user.UserRepository
@@ -23,6 +26,7 @@ class TeamController(
 	private val teamRepository: TeamRepository,
 	private val teamMemberRepository: TeamMemberRepository,
 	private val userRepository: UserRepository,
+	private val participantRepository: ParticipantRepository,
 ) {
 	@GetMapping(ApiUrls.Team.GET_ALL)
 	fun getAll(): List<TeamResponse> = teamRepository.findAll().map { it.toResponse() }
@@ -72,30 +76,21 @@ class TeamController(
 		teamRepository.save(team)
 	}
 	
-	@PutMapping(ApiUrls.Team.ACTIVATE)
-	fun activate(
+	@DeleteMapping(ApiUrls.Team.DELETE)
+	@Transactional
+	fun delete(
 		auth: Authentication,
 		@PathVariable id: UUID,
 	) {
 		val team = teamRepository.findById(id).orNotFound()
 		requireTeamAdmin(auth, id)
-		
-		team.isActive = true
-		teamRepository.save(team)
+		if (participantRepository.existsByTeamId(id))
+			throw BadRequestException("Cannot delete team that is already registered to tournament")
+
+		teamMemberRepository.deleteAll(teamMemberRepository.findByTeamId(id))
+		teamRepository.delete(team)
 	}
-	
-	@PutMapping(ApiUrls.Team.DEACTIVATE)
-	fun deactivate(
-		auth: Authentication,
-		@PathVariable id: UUID,
-	) {
-		val team = teamRepository.findById(id).orNotFound()
-		requireTeamAdmin(auth, id)
-		
-		team.isActive = false
-		teamRepository.save(team)
-	}
-	
+
 	private fun requireTeamAdmin(
 		auth: Authentication,
 		teamId: UUID,

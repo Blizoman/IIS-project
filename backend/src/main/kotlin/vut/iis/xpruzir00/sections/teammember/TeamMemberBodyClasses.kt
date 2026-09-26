@@ -10,12 +10,10 @@ data class TeamMemberResponse(
 	val userId: UUID,
 	val nickname: String,
 	val isLeader: Boolean,
-	val isActive: Boolean,
 )
 
 fun TeamMember.toResponse() = TeamMemberResponse(
 	userId = user.id!!,
 	nickname = user.nickname,
 	isLeader = isLeader,
-	isActive = isActive,
 )
