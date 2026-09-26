@@ -61,25 +61,28 @@ class SecurityConfig(
 			req
 				/** ADMIN only */
 				.requestMatchers(
-					"${ApiUrls.UserAsAdmin.BASE}/**",
+					/* ...patterns = */ "${ApiUrls.UserAsAdmin.BASE}/**",
 					ApiUrls.Tournament.APPROVE,
 					ApiUrls.Tournament.REJECT,
 				).access { auth, _ -> AuthorizationDecision(auth.get().isAdmin()) }
 				/** Explicitly AUTHENTICATED - would match public endpoints */
 				.requestMatchers(
-					HttpMethod.GET,
-					ApiUrls.User.ME,
+					/* method = */ HttpMethod.GET,
+					/* ...patterns = */ ApiUrls.User.ME,
 					ApiUrls.Match.MINE,
 				).authenticated()
 				/** PUBLIC */
 				.requestMatchers(
-					ApiUrls.Miscs.PING,
+					/* ...patterns = */ ApiUrls.Miscs.PING,
 					ApiUrls.User.LOGIN,
 					ApiUrls.User.REGISTER,
 				).permitAll()
 				.requestMatchers(
-					HttpMethod.GET,
-					ApiUrls.User.GET_BY_ID,
+					/* method = */ HttpMethod.GET,
+					/* ...patterns = */ ApiUrls.User.GET_BY_ID,
+					ApiUrls.User.TEAMS,
+					ApiUrls.User.TOURNAMENTS,
+					ApiUrls.User.MATCHES,
 					ApiUrls.Tournament.GET_ALL,
 					ApiUrls.Tournament.GET_BY_ID,
 					ApiUrls.Tournament.MATCHES,
@@ -87,9 +90,12 @@ class SecurityConfig(
 					ApiUrls.Team.GET_ALL,
 					ApiUrls.Team.GET_BY_ID,
 					ApiUrls.TeamMember.GET_ALL_TEAM_MEMBERS,
+					ApiUrls.Match.GET_ALL,
 					ApiUrls.Match.GET_BY_ID,
 					ApiUrls.Match.PARTICIPANTS,
 					ApiUrls.Point.ALL_POINTS,
+					ApiUrls.Point.TEAM_SCORE,
+					ApiUrls.Point.USER_RECORDED,
 				).permitAll()
 				/** Others - required logged in user */
 				.anyRequest().authenticated()
