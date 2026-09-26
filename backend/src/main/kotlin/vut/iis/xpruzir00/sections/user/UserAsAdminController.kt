@@ -16,12 +16,12 @@ class UserAsAdminController(
 ) {
 	@GetMapping(ApiUrls.UserAsAdmin.GET_ALL)
 	fun getAll(): List<UserResponse> = userRepository.findAll().map { it.toResponse() }
-
+	
 	@PutMapping(ApiUrls.UserAsAdmin.ACTIVATE)
-	fun activate(@PathVariable id: UUID) = setActive(id, true)
+	fun activate(@PathVariable id: UUID) = setUserActive(id, true)
 
 	@PutMapping(ApiUrls.UserAsAdmin.DEACTIVATE)
-	fun deactivate(@PathVariable id: UUID) = setActive(id, false)
+	fun deactivate(@PathVariable id: UUID) = setUserActive(id, false)
 
 	@PutMapping(ApiUrls.UserAsAdmin.MAKE_ADMIN)
 	fun makeAdmin(
@@ -34,8 +34,8 @@ class UserAsAdminController(
 		auth: Authentication,
 		@PathVariable id: UUID,
 	) = setAdmin(auth, id, false)
-
-	private fun setActive(
+	
+	private fun setUserActive(
 		id: UUID,
 		isActive: Boolean,
 	) {
