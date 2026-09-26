@@ -20,15 +20,18 @@ defineEmits<{
           :class="{ 'navbar__tab--active': active === tab.id }"
           @click="$emit('navigate', tab.id)"
         > 
-          <!-- TODO: swap for a real home icon (Figma) -->
-          <span v-if="tab.id === 'home'" class="icon-placeholder">🏠</span>
+          <img
+            v-if="tab.id === 'home'"
+            src="../assets/01_home_plain.png"
+            alt="Home"
+            class="navbar__icon navbar__icon--home"
+          />
           <span v-else>{{ tab.label }}</span>
         </button>
       </li>
     </ul>
 
     <div class="navbar__right">
-      <!-- TODO: swap for a real profile icon (Figma) -->
       <button
         type="button"
         class="navbar__tab navbar__profile"
@@ -37,7 +40,11 @@ defineEmits<{
         aria-label="Profile"
         @click="$emit('navigate', 'profile')"
       >
-        <span class="icon-placeholder">👤</span>
+        <img
+          src="../assets/02_avatar_head.png"
+          alt="Profile"
+          class="navbar__icon navbar__icon--profile"
+        />
       </button>
     </div>
   </nav>
@@ -93,12 +100,21 @@ defineEmits<{
 }
 
 .navbar__profile {
-  width: 70px;
-  padding: 0; 
+  width: 90px;
+  padding: 0;
 }
 
-.icon-placeholder {
-  font-size: 24px;
-  line-height: 1;
+.navbar__icon {
+  object-fit: contain;
+}
+
+.navbar__icon--home {
+  width: 32px;
+  height: 32px;
+}
+
+.navbar__icon--profile {
+  width: 56px;
+  height: 56px;
 }
 </style>

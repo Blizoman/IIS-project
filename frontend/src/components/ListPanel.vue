@@ -7,13 +7,15 @@ const props = defineProps<{
   classify: (item: T) => ListFilter
   compare: (a: T, b: T, filter: ListFilter) => number
   defaultFilter?: ListFilter
+  title?: string
 }>()
 
 const emit = defineEmits<{
   seeMore: [filter: ListFilter]
 }>()
 
-const MAX_ROWS = 15
+// keep in sync with the backend's page size, so "see more" lands on a full first page
+const MAX_ROWS = 20
 const selected = ref<ListFilter>(props.defaultFilter ?? 'LIVE')
 
 const visibleItems = computed(() => {
@@ -31,6 +33,11 @@ const rows = computed<(T | null)[]>(() => {
 
 <template>
   <section class="panel">
+    <div v-if="title" class="panel__header">
+      <span class="panel__header-accent" />
+      <h2 class="panel__title">{{ title }}</h2>
+    </div>
+
     <div class="panel__toggle">
       <button
         v-for="f in LIST_FILTERS"
@@ -73,6 +80,31 @@ const rows = computed<(T | null)[]>(() => {
   flex-direction: column;
 }
 
+.panel__header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px;
+  background: var(--color-nav-bg);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.panel__header-accent {
+  width: 4px;
+  height: 16px;
+  border-radius: 2px;
+  background: var(--color-primary);
+}
+
+.panel__title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text);
+}
+
 .panel__toggle {
   display: flex;
   background: var(--color-primary);
@@ -99,6 +131,7 @@ const rows = computed<(T | null)[]>(() => {
   width: 100%;
   border-collapse: collapse;
   font-size: 14px;
+  flex: 1;
 }
 
 .panel__table th {
@@ -106,12 +139,14 @@ const rows = computed<(T | null)[]>(() => {
   padding: 8px 16px;
   color: var(--color-text-muted);
   border-bottom: 1px solid var(--color-border);
+  height: 20px;
 }
 
 .panel__row td {
-  padding: 8px 16px;
+  /* no explicit height: rows are left "auto" so the table's native row-height
+     algorithm splits the flex-grown table height evenly across all 20 of them */
+  padding: 12px 16px;
   border-bottom: 1px solid var(--color-border);
-  height: 20px;
 }
 
 .panel__see-more {

@@ -24,6 +24,57 @@ changelog - pouzi ju ked chces nieco rucne prepisat sam.
 | Vyska LIVE/RECENT/FUTURE prepinacej listy, farba/padding riadkov tabulky, "see more" | `src/components/ListPanel.vue` - `<style scoped>` (spolocne pre oba panely, lebo je to jeden znovupouzity komponent) |
 | Mock data zapasov (kolko live/recent/future, timy, casy) | `src/data/mockMatches.ts` |
 | Mock data turnajov (sporty, ceny, datumy) | `src/data/mockTournaments.ts` |
+| Nadpis panelu ("Hot Matches"/"Hot Tournaments"), kolko riadkov (teraz 20) | `src/components/HomePage.vue` - prop `title` na `<ListPanel>`; pocet riadkov je `MAX_ROWS` v `src/components/ListPanel.vue` |
+| Ako sa raduju zapasy/turnaje v LIVE/RECENT/FUTURE | `src/data/filters.ts` - funkcia `compareByStartDate` (spolocna pre vsetky entity) |
+
+---
+
+## 2026-09-27 - vyssi panel (20 riadkov), nadpis nad prepinacom, see-more dole
+
+### Co bolo zle a co som opravil
+- **"see more" bolo v strede panelu** - dovod: `.home__panels` je grid a
+  jediny riadok sa natiahne (`align-content` default) na celu vysku
+  `<main>`, takze panel bol vyssi ako jeho obsah a "see more" viselo
+  hned pod tabulkou, nie na spodku boxu. Oprava: `.panel__see-more` ma
+  teraz `margin-top: auto` (panel je uz `display:flex; flex-direction:
+  column`), takze sa vzdy pritlaci uplne dole, nech je panel akokolvek
+  vysoky - subor `src/components/ListPanel.vue`.
+- **15 riadkov -> 20** - `MAX_ROWS` v `ListPanel.vue` zmenene na 20, aby to
+  sedelo s paging po 20 na backende. S vacsim poctom riadkov aj ta
+  "prazdna diera" nad see-more prirodzene zmizla, plus je tam este ten
+  `margin-top: auto` fix pre istotu.
+- **Nadpis nad LIVE/RECENT/FUTURE prepinacom** - pridany `title` prop do
+  `ListPanel.vue` (nadpis `<h2 class="panel__title">`), na homepage
+  nastaveny na "Hot Matches" a "Hot Tournaments" (nazov je len navrh -
+  je to len string prop, prepis v `HomePage.vue` ak chces ine meno).
+  "Hot" som pouzil zamerne - homepage ukazuje len top 20 najcerstvejsich,
+  zatial co buduca samostatna stranka Matches/Tournaments (viz nizsie)
+  bude ukazovat uplny zoznam so strankovanim, tak by nemala byt "Hot".
+- **Zjednotene radenie** - LIVE aj RECENT aj FUTURE sa teraz radia vzdy
+  podla `startDate` (LIVE/FUTURE vzostupne = najblizsi zaciatok prvy,
+  RECENT zostupne = najnovsie zacaty prvy), presne ako si popisal. Predtym
+  RECENT radilo podla `endDate`, co uz nikde nepouzivam na radenie (len
+  na zobrazenie datumu turnaja). Spolocna funkcia `compareByStartDate` je
+  v `src/data/filters.ts`, pouzivaju ju oba panely - odpadli
+  `compareMatch`/`compareTournament` z `HomePage.vue`.
+
+### Poznamka - nevymazal som, len upozornujem
+- V `src/data/nav.ts` mas label `'Turnaments'` (asi preklep, myslel si
+  "Tournaments"?) - nechavam ako je, powedz ci to prepisat.
+
+### Zapisujem si na neskor (nerobil som teraz, len poznamka k tvojmu planu)
+- Ked sa klikne v navbare rovno na "Tournaments"/"Matches", ma sa otvorit
+  **cela nova stranka** (nie homepage), tiez s `NavBar.vue` hore, ale uz
+  **len jedna tabulka** (Tournaments alebo Matches), rozdelenie stranky
+  cca 20-30 % zlava filter (spravime neskor, este nie teraz) + 60-70 %
+  sprava detailnejsia tabulka s viac informaciami ako na homepage.
+  Potrebuje to routing (Vue Router este nie je v projekte) - ozvi sa ked
+  na to bude cas, zatial nav taby okrem "profile" nic nerobia
+  (`console.log` v `handleSeeMore`/`@navigate`).
+- Overene: `vue-tsc -b --noEmit` bez chyb, `npm run dev` renderuje.
+
+### Tvoj feedback
+- [ ]
 
 ---
 

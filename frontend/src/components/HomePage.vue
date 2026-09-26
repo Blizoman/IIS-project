@@ -3,7 +3,7 @@ import NavBar from './NavBar.vue'
 import ListPanel from './ListPanel.vue'
 import { mockMatches, FILTER_BY_STATE, type MatchRow } from '../data/mockMatches'
 import { mockTournaments, type TournamentRow } from '../data/mockTournaments'
-import type { ListFilter } from '../data/filters'
+import { compareByStartDate, type ListFilter } from '../data/filters'
 import type { NavTab } from '../data/nav'
 
 const activeTab: NavTab = 'home'
@@ -12,21 +12,8 @@ function classifyMatch(match: MatchRow): ListFilter {
   return FILTER_BY_STATE[match.state]
 }
 
-function compareMatch(a: MatchRow, b: MatchRow, filter: ListFilter): number {
-  // RECENT: most recently finished first. LIVE/FUTURE: soonest start first.
-  return filter === 'RECENT'
-    ? (b.endDate ?? b.startDate).localeCompare(a.endDate ?? a.startDate)
-    : a.startDate.localeCompare(b.startDate)
-}
-
 function classifyTournament(tournament: TournamentRow): ListFilter {
   return tournament.filter
-}
-
-function compareTournament(a: TournamentRow, b: TournamentRow, filter: ListFilter): number {
-  return filter === 'RECENT'
-    ? b.endDate.localeCompare(a.endDate)
-    : a.startDate.localeCompare(b.startDate)
 }
 
 function handleSeeMore(filter: ListFilter) {
@@ -41,9 +28,10 @@ function handleSeeMore(filter: ListFilter) {
 
     <main class="home__panels">
       <ListPanel
+        title="Hot Matches"
         :items="mockMatches"
         :classify="classifyMatch"
-        :compare="compareMatch"
+        :compare="compareByStartDate"
         default-filter="LIVE"
         @see-more="handleSeeMore"
       >
@@ -67,9 +55,10 @@ function handleSeeMore(filter: ListFilter) {
       </ListPanel>
 
       <ListPanel
+        title="Hot Tournaments"
         :items="mockTournaments"
         :classify="classifyTournament"
-        :compare="compareTournament"
+        :compare="compareByStartDate"
         default-filter="LIVE"
         @see-more="handleSeeMore"
       >
@@ -106,6 +95,7 @@ function handleSeeMore(filter: ListFilter) {
   flex: 1;
   display: grid;
   grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr;
   gap: 24px;
   padding: 32px 100px;
 }
