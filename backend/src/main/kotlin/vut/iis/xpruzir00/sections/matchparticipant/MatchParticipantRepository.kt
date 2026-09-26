@@ -9,4 +9,6 @@ interface MatchParticipantRepository : JpaRepository<MatchParticipant, MatchPart
 	fun findByMatchIdIn(matchIds: List<UUID>): List<MatchParticipant>
 
 	fun findByParticipantIdIn(participantIds: List<UUID>): List<MatchParticipant>
+
+	fun findByParticipantId(participantId: UUID): List<MatchParticipant>
 }

@@ -5,8 +5,10 @@ import java.util.UUID
 
 interface ParticipantRepository : JpaRepository<Participant, UUID> {
 	fun findByTournamentId(tournamentId: UUID): List<Participant>
-	
+
 	fun findByUserId(userId: UUID): List<Participant>
-	
+
 	fun findByTeamIdIn(teamIds: List<UUID>): List<Participant>
+
+	fun existsByTeamId(teamId: UUID): Boolean
 }
