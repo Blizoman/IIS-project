@@ -4,6 +4,8 @@ import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse
 import jakarta.validation.Valid
 import org.springframework.dao.DataIntegrityViolationException
+import org.springframework.data.domain.Page
+import org.springframework.data.domain.Pageable
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.security.access.AccessDeniedException
@@ -17,10 +19,24 @@ import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RequestBody
+import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
 import vut.iis.xpruzir00.config.ApiUrls
+import vut.iis.xpruzir00.config.EventState
 import vut.iis.xpruzir00.config.getHashFrom
 import vut.iis.xpruzir00.config.orNotFound
+import vut.iis.xpruzir00.config.toPage
+import vut.iis.xpruzir00.sections.match.MatchRepository
+import vut.iis.xpruzir00.sections.match.MatchResponse
+import vut.iis.xpruzir00.sections.match.toResponse
+import vut.iis.xpruzir00.sections.matchparticipant.MatchParticipantRepository
+import vut.iis.xpruzir00.sections.participant.ParticipantRepository
+import vut.iis.xpruzir00.sections.team.TeamResponse
+import vut.iis.xpruzir00.sections.team.toResponse
+import vut.iis.xpruzir00.sections.teammember.TeamMemberRepository
+import vut.iis.xpruzir00.sections.tournament.TournamentRepository
+import vut.iis.xpruzir00.sections.tournament.TournamentResponse
+import vut.iis.xpruzir00.sections.tournament.toResponse
 import java.util.UUID
 
 @RestController
@@ -30,6 +46,11 @@ class UserController(
 	private val authController: AuthController,
 	private val userAuther: UserAuther,
 	private val securityContextRepository: SecurityContextRepository,
+	private val teamMemberRepository: TeamMemberRepository,
+	private val participantRepository: ParticipantRepository,
+	private val tournamentRepository: TournamentRepository,
+	private val matchRepository: MatchRepository,
+	private val matchParticipantRepository: MatchParticipantRepository,
 ) {
 	@PostMapping(ApiUrls.User.REGISTER)
 	fun register(
@@ -62,10 +83,68 @@ class UserController(
 	@GetMapping(ApiUrls.User.GET_BY_ID)
 	fun getById(@PathVariable id: UUID): ResponseEntity<UserResponse> {
 		val user = userRepository.findById(id).orNotFound()
-		
+
 		return ResponseEntity.ok(user.toResponse())
 	}
 	
+	@GetMapping(ApiUrls.User.TEAMS)
+	fun teams(
+		@PathVariable userId: UUID,
+		@RequestParam(required = false) wantActive: Boolean?,
+	): List<TeamResponse> = teamMemberRepository.findByUserId(userId)
+		.map { it.team }
+		.distinct()
+		.filter { wantActive == null || it.isActive == wantActive }
+		.map { it.toResponse() }
+	
+	@GetMapping(ApiUrls.User.TOURNAMENTS_AS_PLAYER)
+	fun tournamentsAsPlayer(
+		@PathVariable userId: UUID,
+		@RequestParam(required = false) wantedState: EventState?,
+		pageable: Pageable,
+	): Page<TournamentResponse> {
+		val teamIds = teamMemberRepository.findByUserId(userId).map { it.team.id!! }
+		val participatingIds = (
+			participantRepository.findByUserId(userId) + participantRepository.findByTeamIdIn(teamIds)
+			).map { it.tournament.id!! }
+
+		return tournamentRepository.findAllById(participatingIds)
+			.filter { wantedState == null || it.state == wantedState }
+			.map { it.toResponse() }
+			.toPage(pageable)
+	}
+
+	@GetMapping(ApiUrls.User.TOURNAMENTS_CREATED)
+	fun tournamentsCreated(
+		@PathVariable userId: UUID,
+		@RequestParam(required = false) wantedState: EventState?,
+		pageable: Pageable,
+	): Page<TournamentResponse> =
+		tournamentRepository.findByCreatorId(userId)
+			.filter { wantedState == null || it.state == wantedState }
+			.map { it.toResponse() }
+			.toPage(pageable)
+	
+	@GetMapping(ApiUrls.User.MATCHES)
+	fun matches(
+		@PathVariable userId: UUID,
+		@RequestParam(required = false) state: EventState?,
+		pageable: Pageable,
+	): Page<MatchResponse> {
+		val teamIds = teamMemberRepository.findByUserId(userId).map { it.team.id!! }
+		val participantIds = (
+			participantRepository.findByUserId(userId) + participantRepository.findByTeamIdIn(teamIds)
+			).map { it.id!! }
+		val matchIds = matchParticipantRepository.findByParticipantIdIn(participantIds)
+			.map { it.match.id!! }
+			.distinct()
+		
+		return matchRepository.findAllById(matchIds)
+			.filter { state == null || it.state == state }
+			.map { it.toResponse() }
+			.toPage(pageable)
+	}
+
 	@PutMapping(ApiUrls.User.NICKNAME)
 	fun updateNickname(
 		auth: Authentication,
