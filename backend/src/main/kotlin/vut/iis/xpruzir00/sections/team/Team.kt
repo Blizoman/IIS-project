@@ -5,13 +5,14 @@ import jakarta.persistence.Entity
 import jakarta.persistence.GeneratedValue
 import jakarta.persistence.GenerationType
 import jakarta.persistence.Id
+import jakarta.persistence.Index
 import jakarta.persistence.Table
 import vut.iis.xpruzir00.config.ColumnMaxSize
 import java.time.LocalDateTime
 import java.util.UUID
 
 @Entity
-@Table(name = "team")
+@Table(name = "team", indexes = [Index(columnList = "is_active")])
 class Team(
 	@Id
 	@GeneratedValue(strategy = GenerationType.UUID)

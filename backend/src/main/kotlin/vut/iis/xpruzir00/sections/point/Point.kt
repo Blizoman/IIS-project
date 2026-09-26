@@ -5,6 +5,7 @@ import jakarta.persistence.Entity
 import jakarta.persistence.GeneratedValue
 import jakarta.persistence.GenerationType
 import jakarta.persistence.Id
+import jakarta.persistence.Index
 import jakarta.persistence.JoinColumn
 import jakarta.persistence.JoinColumns
 import jakarta.persistence.ManyToOne
@@ -15,7 +16,13 @@ import java.time.LocalDateTime
 import java.util.UUID
 
 @Entity
-@Table(name = "point")
+@Table(
+	name = "point",
+	indexes = [
+		Index(columnList = "scored_by"),
+		Index(columnList = "id_match, id_participant"),
+	],
+)
 class Point(
 	@Id
 	@GeneratedValue(strategy = GenerationType.UUID)

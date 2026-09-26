@@ -8,6 +8,7 @@ import jakarta.persistence.Enumerated
 import jakarta.persistence.GeneratedValue
 import jakarta.persistence.GenerationType
 import jakarta.persistence.Id
+import jakarta.persistence.Index
 import jakarta.persistence.JoinColumn
 import jakarta.persistence.ManyToOne
 import jakarta.persistence.Table
@@ -22,6 +23,7 @@ import java.util.UUID
 @Entity
 @Table(
 	name = "tournament",
+	indexes = [Index(columnList = "id_creator"), Index(columnList = "state")],
 	check = [
 		CheckConstraint(
 			constraint = "(participant_type = 'SOLO' AND people_in_team IS NULL) OR " +
