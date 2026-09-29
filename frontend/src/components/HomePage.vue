@@ -1,0 +1,109 @@
+<script setup lang="ts">
+import NavBar from './NavBar.vue'
+import ListPanel from './ListPanel.vue'
+import { mockMatches, FILTER_BY_STATE, type MatchRow } from '../data/mockMatches'
+import { mockTournaments, type TournamentRow } from '../data/mockTournaments'
+import { compareByStartDate, type ListFilter } from '../data/filters'
+import type { NavTab } from '../data/nav'
+
+const activeTab: NavTab = 'home'
+
+function classifyMatch(match: MatchRow): ListFilter {
+  return FILTER_BY_STATE[match.state]
+}
+
+function classifyTournament(tournament: TournamentRow): ListFilter {
+  return tournament.filter
+}
+
+function handleSeeMore(filter: ListFilter) {
+  // TODO: navigate to the full list page once that page/route exists
+  console.log('see more clicked for', filter)
+}
+</script>
+
+<template>
+  <div class="home">
+    <NavBar :active="activeTab" />
+
+    <main class="home__panels">
+      <ListPanel
+        title="Hot Matches"
+        :items="mockMatches"
+        :classify="classifyMatch"
+        :compare="compareByStartDate"
+        default-filter="LIVE"
+        @see-more="handleSeeMore"
+      >
+        <template #head>
+          <th>Time</th>
+          <th>Date</th>
+          <th>Match</th>
+          <th>Tournament</th>
+        </template>
+        <template #row="{ item }">
+          <template v-if="item">
+            <td>{{ item.time }}</td>
+            <td>{{ item.date }}</td>
+            <td>{{ item.team1 }} - {{ item.team2 }}</td>
+            <td>{{ item.tournament }}</td>
+          </template>
+          <template v-else>
+            <td colspan="4">&nbsp;</td>
+          </template>
+        </template>
+      </ListPanel>
+
+      <ListPanel
+        title="Hot Tournaments"
+        :items="mockTournaments"
+        :classify="classifyTournament"
+        :compare="compareByStartDate"
+        default-filter="LIVE"
+        @see-more="handleSeeMore"
+      >
+        <template #head>
+          <th>Sport</th>
+          <th>Name</th>
+          <th>Dates</th>
+          <th>Prize</th>
+        </template>
+        <template #row="{ item }">
+          <template v-if="item">
+            <td>{{ item.sport }}</td>
+            <td>{{ item.description }}</td>
+            <td>{{ item.dateRange }}</td>
+            <td>{{ item.prize }}</td>
+          </template>
+          <template v-else>
+            <td colspan="4">&nbsp;</td>
+          </template>
+        </template>
+      </ListPanel>
+    </main>
+  </div>
+</template>
+
+<style scoped>
+.home {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.home__panels {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr;
+  gap: 24px;
+  padding: 32px 100px;
+}
+
+@media (max-width: 900px) {
+  .home__panels {
+    grid-template-columns: 1fr;
+    padding: 24px;
+  }
+}
+</style>

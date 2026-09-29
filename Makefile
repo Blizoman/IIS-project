@@ -40,9 +40,9 @@ deploy-rpi-xvaljek00:
 ##################################################
 ###################### DEV #######################
 
-dev-be:
+dev-be: dev-stop
 	docker compose --env-file docker/.env -f docker/docker-compose.xpruzir00.yml up -d --wait iis-db
-	trap 'docker compose --env-file docker/.env -f docker/docker-compose.xpruzir00.yml stop iis-db' EXIT; \
+	trap '$(MAKE) dev-stop' EXIT INT TERM; \
 	SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:5432/iis_db \
 	SPRING_DATASOURCE_USERNAME=iis_db_username \
 	SPRING_DATASOURCE_PASSWORD=viherni_tim \
@@ -50,6 +50,9 @@ dev-be:
 
 dev-fe:
 	cd frontend && npm install && npm run dev
+
+dev-stop:
+	docker compose --env-file docker/.env -f docker/docker-compose.xpruzir00.yml down iis-be iis-db
 
 ###################### DEV #######################
 ##################################################
