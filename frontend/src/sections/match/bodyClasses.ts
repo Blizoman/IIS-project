@@ -1,22 +1,22 @@
 import type { EventState } from '../../states/eventState'
 
 export interface UpdateMatchScheduleRequest {
-  startDate: string | null
-  endDate: string | null
+	startDate: string | null
+	endDate: string | null
 }
 
 export interface MatchResponse {
-  id: string
-  state: EventState
-  round: number
-  orderInRound: number
-  startDate: string | null
-  endDate: string | null
-  tournamentId: string
+	id: string
+	state: EventState
+	round: number
+	orderInRound: number
+	startDate: string | null
+	endDate: string | null
+	tournamentId: string
 }
 
 export interface MatchParticipantResponse {
-  participantId: string
-  displayName: string
-  logo: string | null
+	participantId: string
+	displayName: string
+	logo: string | null
 }

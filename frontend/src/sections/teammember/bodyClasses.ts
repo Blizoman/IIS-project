@@ -1,9 +1,9 @@
 export interface AddTeamMemberRequest {
-  userId: string
+	userId: string
 }
 
 export interface TeamMemberResponse {
-  userId: string
-  nickname: string
-  isLeader: boolean
+	userId: string
+	nickname: string
+	isLeader: boolean
 }
