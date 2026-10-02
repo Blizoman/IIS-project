@@ -9,6 +9,7 @@ import type { NavTab } from '../data/nav'
 import { matchesQuery } from '../helpers/search'
 import { SORT_DEFAULT_DIR, defaultTeamFilter, type TeamSortField } from '../data/teamFilter'
 import { toggleSortField } from '../data/sortCycle'
+import { teamLogoSrc } from '../helpers/teamIcons'
 
 const activeTab: NavTab = 'teams'
 
@@ -50,13 +51,6 @@ onMounted(async () => {
     console.error('failed to load teams', e)
   }
 })
-
-// backend currently returns bare base64 (no `data:` prefix) for seeded logos -
-// wrap it so <img> can actually render it; real uploads that already include
-// the prefix are left untouched
-function logoSrc(logo: string): string {
-  return logo.startsWith('data:') ? logo : `data:image/png;base64,${logo}`
-}
 
 // always render MAX_ROWS slots so the panel height stays stable - same trick as
 // ListPanel - real paging (not just a 20-row cap) is a later step
@@ -106,8 +100,7 @@ const rows = computed<(TeamRow | null)[]>(() => {
             <tr v-for="(team, i) in rows" :key="team?.id ?? i" class="teams__row">
               <template v-if="team">
                 <td>
-                  <img v-if="team.logo" :src="logoSrc(team.logo)" alt="" class="teams__logo" />
-                  <span v-else class="teams__logo teams__logo--placeholder" />
+                  <img :src="teamLogoSrc(team.logo, team.id)" alt="" class="teams__logo" />
                 </td>
                 <td>{{ team.name }}</td>
                 <td>{{ team.captain }}</td>
@@ -267,14 +260,6 @@ const rows = computed<(TeamRow | null)[]>(() => {
   height: 32px;
   border-radius: 50%;
   object-fit: cover;
-  display: block;
-}
-
-.teams__logo--placeholder {
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  background: var(--color-border);
   display: block;
 }
 
