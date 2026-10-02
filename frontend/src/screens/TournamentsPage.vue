@@ -1,6 +1,10 @@
 <script setup lang="ts">
 import NavBar from '../components/NavBar.vue'
 import ListPanel from '../components/ListPanel.vue'
+import FilterPanel from '../components/FilterPanel.vue'
+import SearchBar from '../components/SearchBar.vue'
+import PillButton from '../components/PillButton.vue'
+import AddButton from '../components/AddButton.vue'
 import { onMounted, ref } from 'vue'
 import { getTournaments, type TournamentRow } from '../data/tournaments'
 import { compareByStartDate, type ListFilter } from '../data/filters'
@@ -44,27 +48,13 @@ const stateLabel: Record<TournamentRow['state'], string> = {
     <NavBar :active="activeTab" />
 
     <main class="tournaments__body">
-      <!-- Left filter panel: layout only for now, not wired to any filtering yet -->
-      <aside class="tournaments__filters">
-        <div class="tournaments__filter-group">
-          <span class="tournaments__filter-label">Date</span>
-        </div>
-        <div class="tournaments__filter-group">
-          <span class="tournaments__filter-label">Solo / Team</span>
-        </div>
-        <div class="tournaments__filter-group">
-          <span class="tournaments__filter-label">Search</span>
-        </div>
-        <div class="tournaments__filter-group">
-          <span class="tournaments__filter-label">Sort</span>
-        </div>
-      </aside>
+      <FilterPanel />
 
       <section class="tournaments__list">
         <div class="tournaments__toolbar">
-          <input class="tournaments__search" type="text" placeholder="Search tournaments" disabled />
-          <button type="button" class="tournaments__btn" disabled>My Tournaments</button>
-          <button type="button" class="tournaments__btn tournaments__btn--add" disabled>+</button>
+          <SearchBar placeholder="Search tournaments" />
+          <PillButton label="My Tournaments" />
+          <AddButton />
         </div>
 
         <ListPanel
@@ -114,26 +104,9 @@ const stateLabel: Record<TournamentRow['state'], string> = {
   flex: 1;
   display: grid;
   grid-template-columns: 220px 1fr;
+  grid-template-rows: 1fr;
   gap: 24px;
   padding: 32px 100px;
-}
-
-.tournaments__filters {
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  padding: 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  align-self: start;
-}
-
-.tournaments__filter-label {
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  color: var(--color-text-muted);
 }
 
 .tournaments__list {
@@ -146,30 +119,6 @@ const stateLabel: Record<TournamentRow['state'], string> = {
 .tournaments__toolbar {
   display: flex;
   gap: 12px;
-}
-
-.tournaments__search {
-  flex: 1;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: var(--color-surface);
-  color: var(--color-text);
-  padding: 10px 14px;
-  font: inherit;
-}
-
-.tournaments__btn {
-  border: none;
-  border-radius: var(--radius);
-  background: var(--color-primary);
-  color: var(--color-primary-text);
-  font-weight: 700;
-  padding: 10px 18px;
-  cursor: pointer;
-}
-
-.tournaments__btn--add {
-  padding: 10px 16px;
 }
 
 @media (max-width: 900px) {

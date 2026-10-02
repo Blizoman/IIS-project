@@ -80,6 +80,10 @@ const rows = computed<(T | null)[]>(() => {
   overflow: hidden;
   display: flex;
   flex-direction: column;
+  /* fills the full height handed down by the page (matches Home's 2-panel layout) -
+     no-op on a grid parent that already stretches via align-items: stretch */
+  flex: 1;
+  min-height: 0;
 }
 
 .panel__header {
@@ -132,7 +136,7 @@ const rows = computed<(T | null)[]>(() => {
 .panel__table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 14px;
+  font-size: 16px;
   flex: 1;
 }
 

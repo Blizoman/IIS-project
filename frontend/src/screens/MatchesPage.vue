@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import NavBar from '../components/NavBar.vue'
 import ListPanel from '../components/ListPanel.vue'
+import SearchBar from '../components/SearchBar.vue'
+import PillButton from '../components/PillButton.vue'
 import { onMounted, ref } from 'vue'
 import { getMatches, type MatchRow } from '../data/matches'
 import { compareByStartDate, type ListFilter } from '../data/filters'
@@ -33,10 +35,9 @@ function seeMore() {
     <NavBar :active="activeTab" />
 
     <main class="matches__body">
-      <!-- layout only for now, not wired to any filtering/auth yet -->
       <div class="matches__toolbar">
-        <input class="matches__search" type="text" placeholder="Search matches" disabled />
-        <button type="button" class="matches__btn" disabled>My Matches</button>
+        <SearchBar placeholder="Search matches" />
+        <PillButton label="My Matches" />
       </div>
 
       <ListPanel
@@ -88,26 +89,6 @@ function seeMore() {
 .matches__toolbar {
   display: flex;
   gap: 12px;
-}
-
-.matches__search {
-  flex: 1;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: var(--color-surface);
-  color: var(--color-text);
-  padding: 10px 14px;
-  font: inherit;
-}
-
-.matches__btn {
-  border: none;
-  border-radius: var(--radius);
-  background: var(--color-primary);
-  color: var(--color-primary-text);
-  font-weight: 700;
-  padding: 10px 18px;
-  cursor: pointer;
 }
 
 @media (max-width: 900px) {
