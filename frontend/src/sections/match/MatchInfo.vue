@@ -12,6 +12,7 @@
     import type { TournamentResponse } from '../tournament/bodyClasses';
     import avatarHead from '../../assets/02_avatar_head.png';
     import AddPointForm from '../point/AddPointForm.vue';
+    import DisqualifyParticipant from '../participant/DisqualifyParticipant.vue';
 
     // define prop to which match to show
     // userId is the user looking at the page, the tournament manager can add points
@@ -74,8 +75,8 @@
         return participant?.logo ? `data:image/png;base64,${participant.logo}` : avatarHead
     }
 
-    // reload everything whenever matchId changes
-    watch(() => props.matchId, async (matchId) => {
+    // load match, its sides, points and tournament
+    async function loadMatch(matchId: string) {
         error.value = null
         try {
             [match.value, participants.value, points.value] = await Promise.all([
@@ -88,7 +89,14 @@
             console.error('failed to load match', e)
             error.value = 'Failed to load match'
         }
-    }, { immediate: true })
+    }
+
+    // disqualification ends the match on backend, so load the new state
+    function onDisqualified() {
+        loadMatch(props.matchId)
+    }
+
+    watch(() => props.matchId, loadMatch, { immediate: true })
 </script>
 
 <template>
@@ -130,6 +138,13 @@
                     :tournament-id="tournament.id"
                     :participants="participants"
                     @added="onPointAdded"
+                />
+
+                <!-- DISQUALIFY, tournament manager only -->
+                <DisqualifyParticipant
+                    v-if="canAddPoints"
+                    :participants="participants"
+                    @disqualified="onDisqualified"
                 />
             </div>
 
