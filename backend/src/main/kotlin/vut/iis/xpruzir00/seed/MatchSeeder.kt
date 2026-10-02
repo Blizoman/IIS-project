@@ -19,8 +19,11 @@ class MatchSeeder(
 	private val matchParticipantRepository: MatchParticipantRepository,
 ) {
 	/** First participant (of [candidateIds]) whose current match already has a real opponent */
-	fun findDisqualifiable(candidateIds: List<UUID>): UUID? = candidateIds.firstOrNull { participantId ->
-		val latest = matchParticipantRepository.findByParticipantId(participantId).maxByOrNull { it.match.round }
+	fun findDisqualifiable(candidateIds: List<UUID>): UUID? =
+		candidateIds.firstOrNull { participantId ->
+		val latest = matchParticipantRepository.findByParticipantId(participantId).maxByOrNull {
+			it.match.round
+		}
 		latest != null && matchParticipantRepository.findByMatchId(latest.match.id!!).size == 2
 	}
 

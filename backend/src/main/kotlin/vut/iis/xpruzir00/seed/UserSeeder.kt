@@ -32,10 +32,15 @@ class UserSeeder(
 	}
 	
 	private fun randomBirthDate(): LocalDateTime = LocalDateTime.of(
-		/* year = */ seedRandom.nextInt(1956, 2008),
-		/* month = */ seedRandom.nextInt(1, 13),
-		/* dayOfMonth = */ seedRandom.nextInt(1, 28),
-		/* hour = */ 0,
-		/* minute = */ 0,
+		/* year = */
+		seedRandom.nextInt(1956, 2008),
+		/* month = */
+		seedRandom.nextInt(1, 13),
+		/* dayOfMonth = */
+		seedRandom.nextInt(1, 28),
+		/* hour = */
+		0,
+		/* minute = */
+		0,
 	)
 }

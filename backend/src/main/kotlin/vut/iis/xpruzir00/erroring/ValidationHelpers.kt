@@ -1,6 +1,5 @@
 package vut.iis.xpruzir00.erroring
 
-
 /** Whole string must consist of non-white space chars */
 object NoSpaces {
 	const val REGEX = "^\\S*$"

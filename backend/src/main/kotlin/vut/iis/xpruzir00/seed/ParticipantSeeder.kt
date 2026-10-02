@@ -15,7 +15,8 @@ class ParticipantSeeder(
 	fun registerSolo(
 		tournamentId: UUID,
 		user: User,
-	): ParticipantResponse = participantController.add(authAs(user.nickname), tournamentId, null).body!!
+	): ParticipantResponse =
+		participantController.add(authAs(user.nickname), tournamentId, null).body!!
 
 	fun registerTeam(
 		tournamentId: UUID,

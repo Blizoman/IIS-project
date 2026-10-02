@@ -63,25 +63,31 @@ class SecurityConfig(
 			req
 				/** ADMIN only */
 				.requestMatchers(
-					/* ...patterns = */ "${ApiUrls.UserAsAdmin.BASE}/**",
+					/* ...patterns = */
+					"${ApiUrls.UserAsAdmin.BASE}/**",
 					ApiUrls.Tournament.APPROVE,
 					ApiUrls.Tournament.REJECT,
 				).access { auth, _ -> AuthorizationDecision(auth.get().isAdmin()) }
 				/** Explicitly AUTHENTICATED - would match public endpoints */
 				.requestMatchers(
-					/* method = */ HttpMethod.GET,
-					/* ...patterns = */ ApiUrls.User.ME,
+					/* method = */
+					HttpMethod.GET,
+					/* ...patterns = */
+					ApiUrls.User.ME,
 					ApiUrls.Match.MINE,
 				).authenticated()
 				/** PUBLIC */
 				.requestMatchers(
-					/* ...patterns = */ ApiUrls.Miscs.PING,
+					/* ...patterns = */
+					ApiUrls.Miscs.PING,
 					ApiUrls.User.LOGIN,
 					ApiUrls.User.REGISTER,
 				).permitAll()
 				.requestMatchers(
-					/* method = */ HttpMethod.GET,
-					/* ...patterns = */ ApiUrls.User.GET_BY_ID,
+					/* method = */
+					HttpMethod.GET,
+					/* ...patterns = */
+					ApiUrls.User.GET_BY_ID,
 					ApiUrls.User.TEAMS,
 					ApiUrls.User.TOURNAMENTS_AS_PLAYER,
 					ApiUrls.User.TOURNAMENTS_CREATED,

@@ -20,7 +20,10 @@ annotation class ImageMax2MBBase64(
 )
 
 class ImageMax2MBBase64Validator : ConstraintValidator<ImageMax2MBBase64, String?> {
-	override fun isValid(value: String?, context: ConstraintValidatorContext): Boolean {
+	override fun isValid(
+		value: String?,
+		context: ConstraintValidatorContext,
+	): Boolean {
 		if (value == null) return true
 
 		return try {

@@ -112,7 +112,9 @@ class SeedRunner(
 				tournamentSeeder.start(creator.nickname, tournament.id)
 				val rounds = ceil(log2(approvedCount.toDouble())).toInt()
 				matchSeeder.playPartially(
-					tournament.id, creator.nickname, users,
+					tournament.id,
+					creator.nickname,
+					users,
 					wavesToFinish = (rounds - 1).coerceAtLeast(1),
 				)
 			}

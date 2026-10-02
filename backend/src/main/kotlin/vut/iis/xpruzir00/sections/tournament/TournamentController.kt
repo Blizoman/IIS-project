@@ -68,11 +68,14 @@ class TournamentController(
 		
 		return tournaments
 			.filter {
-				(normalizedSportQuery == null ||
-					it.sport.normalizedForSearch().contains(normalizedSportQuery))
-					&&
-					(normalizedTitleQuery == null ||
-						it.title.normalizedForSearch().contains(normalizedTitleQuery))
+				(
+					normalizedSportQuery == null ||
+					it.sport.normalizedForSearch().contains(normalizedSportQuery)
+				) &&
+					(
+						normalizedTitleQuery == null ||
+						it.title.normalizedForSearch().contains(normalizedTitleQuery)
+					)
 			}
 			.map { it.toResponse() }
 			.toPage(pageable)

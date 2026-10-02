@@ -119,8 +119,7 @@ class UserController(
 		@PathVariable("id") userId: UUID,
 		@RequestParam(required = false) wantedState: EventState?,
 		pageable: Pageable,
-	): Page<TournamentResponse> =
-		tournamentRepository.findByCreatorId(userId)
+	): Page<TournamentResponse> = tournamentRepository.findByCreatorId(userId)
 			.filter { wantedState == null || it.state == wantedState }
 			.map { it.toResponse() }
 			.toPage(pageable)
@@ -162,7 +161,9 @@ class UserController(
 			userRepository.save(user)
 			
 			val newAuth = UsernamePasswordAuthenticationToken(
-				userAuther.loadUserByUsername(user.nickname), null, auth.authorities,
+				userAuther.loadUserByUsername(user.nickname),
+				null,
+				auth.authorities,
 			)
 			val context = SecurityContextHolder.createEmptyContext()
 			context.authentication = newAuth

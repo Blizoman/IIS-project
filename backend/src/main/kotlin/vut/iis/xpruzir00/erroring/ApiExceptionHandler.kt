@@ -8,7 +8,9 @@ import org.springframework.web.bind.annotation.RestControllerAdvice
 
 class NotFoundException : RuntimeException()
 
-class BadRequestException(message: String) : RuntimeException(message)
+class BadRequestException(
+	message: String,
+) : RuntimeException(message)
 
 @RestControllerAdvice
 class ApiExceptionHandler {
