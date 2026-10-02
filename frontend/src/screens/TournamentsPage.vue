@@ -100,7 +100,12 @@ const filteredTournaments = computed(() =>
               <td>{{ stateLabel[item.state] }}</td>
             </template>
             <template v-else>
-              <td colspan="6">&nbsp;</td>
+              <td>&nbsp;</td>
+              <td>&nbsp;</td>
+              <td>&nbsp;</td>
+              <td>&nbsp;</td>
+              <td>&nbsp;</td>
+              <td>&nbsp;</td>
             </template>
           </template>
         </ListPanel>
@@ -111,13 +116,15 @@ const filteredTournaments = computed(() =>
 
 <style scoped>
 .tournaments {
-  min-height: 100vh;
+  height: 100vh;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
 }
 
 .tournaments__body {
   flex: 1;
+  min-height: 0;
   display: grid;
   grid-template-columns: 220px 1fr;
   grid-template-rows: 1fr;
@@ -130,6 +137,7 @@ const filteredTournaments = computed(() =>
   flex-direction: column;
   gap: 16px;
   min-width: 0;
+  min-height: 0;
 }
 
 .tournaments__toolbar {

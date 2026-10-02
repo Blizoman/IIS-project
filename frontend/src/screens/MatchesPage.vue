@@ -71,7 +71,10 @@ function seeMore() {
             <td>{{ item.tournament }}</td>
           </template>
           <template v-else>
-            <td colspan="4">&nbsp;</td>
+            <td>&nbsp;</td>
+            <td>&nbsp;</td>
+            <td>&nbsp;</td>
+            <td>&nbsp;</td>
           </template>
         </template>
       </ListPanel>
@@ -81,13 +84,15 @@ function seeMore() {
 
 <style scoped>
 .matches {
-  min-height: 100vh;
+  height: 100vh;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
 }
 
 .matches__body {
   flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   gap: 16px;

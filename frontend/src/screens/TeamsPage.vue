@@ -83,13 +83,15 @@ const rows = computed<(TeamResponse | null)[]>(() => {
 
 <style scoped>
 .teams {
-  min-height: 100vh;
+  height: 100vh;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
 }
 
 .teams__body {
   flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   gap: 16px;

@@ -58,10 +58,13 @@ const rows = computed<(T | null)[]>(() => {
       </button>
     </div>
 
-    <table class="panel__table">
-      <colgroup v-if="colWidths">
-        <col v-for="(w, i) in colWidths" :key="i" :style="w ? { width: w } : undefined" />
-      </colgroup>
+    <table
+      class="panel__table"
+      :style="{
+        gridTemplateColumns: (colWidths ?? []).map((w) => `minmax(0, ${w || '1fr'})`).join(' '),
+        gridTemplateRows: `auto repeat(${maxRows ?? 20}, minmax(0, 1fr))`,
+      }"
+    >
       <thead>
         <tr class="panel__head-row">
           <slot name="head" />
@@ -142,11 +145,25 @@ const rows = computed<(T | null)[]>(() => {
 }
 
 .panel__table {
+  /* table-layout's row/column algorithm can't be forced to a fixed container
+     height (rows just grow with their content) - CSS grid can: thead/tbody/tr
+     below are unwrapped (display: contents) so every th/td becomes a direct
+     grid item, placed by grid-template-columns/-rows set inline from
+     colWidths/maxRows. The header row is "auto"; all maxRows body rows are
+     minmax(0, 1fr), so they always divide whatever height .panel has to give,
+     never force the panel taller than its container. */
   width: 100%;
-  border-collapse: collapse;
-  table-layout: fixed;
-  font-size: 18px;
+  display: grid;
+  align-items: center;
   flex: 1;
+  min-height: 0;
+  font-size: 18px;
+}
+
+.panel__table thead,
+.panel__table tbody,
+.panel__table tr {
+  display: contents;
 }
 
 /* th/td come from the #head/#row slots, so they carry the PARENT page's scope
@@ -158,17 +175,14 @@ const rows = computed<(T | null)[]>(() => {
   padding: 8px 20px;
   color: var(--color-text-muted);
   border-bottom: 1px solid var(--color-border);
-  height: 20px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .panel__row :slotted(td) {
-  /* no explicit height: rows are left "auto" so the table's native row-height
-     algorithm splits the flex-grown table height evenly across all 20 of them */
   text-align: center;
-  padding: 12px 20px;
+  padding: 6px 20px;
   border-bottom: 1px solid var(--color-border);
   overflow: hidden;
   text-overflow: ellipsis;

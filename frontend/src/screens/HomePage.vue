@@ -67,7 +67,10 @@ function seeMoreTournaments(_filter: ListFilter) {
             <td>{{ item.tournament }}</td>
           </template>
           <template v-else>
-            <td colspan="4">&nbsp;</td>
+            <td>&nbsp;</td>
+            <td>&nbsp;</td>
+            <td>&nbsp;</td>
+            <td>&nbsp;</td>
           </template>
         </template>
       </ListPanel>
@@ -95,7 +98,10 @@ function seeMoreTournaments(_filter: ListFilter) {
             <td>{{ item.prize }}</td>
           </template>
           <template v-else>
-            <td colspan="4">&nbsp;</td>
+            <td>&nbsp;</td>
+            <td>&nbsp;</td>
+            <td>&nbsp;</td>
+            <td>&nbsp;</td>
           </template>
         </template>
       </ListPanel>
@@ -105,13 +111,15 @@ function seeMoreTournaments(_filter: ListFilter) {
 
 <style scoped>
 .home {
-  min-height: 100vh;
+  height: 100vh;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
 }
 
 .home__panels {
   flex: 1;
+  min-height: 0;
   display: grid;
   grid-template-columns: 1fr 1fr;
   grid-template-rows: 1fr;
