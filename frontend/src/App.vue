@@ -5,9 +5,9 @@ import TournamentsPage from './screens/TournamentsPage.vue'
 import MatchesPage from './screens/MatchesPage.vue'
 import TeamsPage from './screens/TeamsPage.vue'
 import ProfilePage from './screens/ProfilePage.vue'
-import { currentTab } from './state/navigation'
+import { currentTab } from './helpers/navigation'
 
-// TEMPORARY: see state/navigation.ts - swap for vue-router <RouterView/> later.
+// TEMPORARY: see helpers/navigation.ts - swap for vue-router <RouterView/> later.
 const pages = {
   home: HomePage,
   tournaments: TournamentsPage,

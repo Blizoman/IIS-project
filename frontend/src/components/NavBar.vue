@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { navTabs, type NavTab } from '../data/nav'
-import { currentTab } from '../state/navigation'
+import { currentTab } from '../helpers/navigation'
 
 defineProps<{
   active: NavTab
@@ -10,7 +10,7 @@ const emit = defineEmits<{
   navigate: [tab: NavTab]
 }>()
 
-// TEMPORARY: direct tab switch, see state/navigation.ts
+// TEMPORARY: direct tab switch, see helpers/navigation.ts
 function go(tab: NavTab) {
   currentTab.value = tab
   emit('navigate', tab)

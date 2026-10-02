@@ -6,7 +6,7 @@ import { getMatches, type MatchRow } from '../data/matches'
 import { getTournaments, type TournamentRow } from '../data/tournaments'
 import { compareByStartDate, type ListFilter } from '../data/filters'
 import type { NavTab } from '../data/nav'
-import { currentTab } from '../state/navigation'
+import { currentTab } from '../helpers/navigation'
 
 const activeTab: NavTab = 'home'
 
