@@ -16,6 +16,7 @@ import {
   parsePrizeValue,
   type TournamentSortField,
 } from '../data/tournamentFilter'
+import { toggleSortField } from '../data/sortCycle'
 import type { ParticipantType } from '../sections/tournament/participantType'
 
 const activeTab: NavTab = 'tournaments'
@@ -34,16 +35,8 @@ const SORT_OPTIONS: { field: TournamentSortField; label: string }[] = [
   { field: 'prize', label: 'Prize' },
 ]
 
-// cycle: off -> default direction -> flipped direction -> off
 function toggleSort(field: TournamentSortField) {
-  if (filter.sortBy !== field) {
-    filter.sortBy = field
-    filter.sortDir = SORT_DEFAULT_DIR[field]
-  } else if (filter.sortDir === SORT_DEFAULT_DIR[field]) {
-    filter.sortDir = filter.sortDir === 'asc' ? 'desc' : 'asc'
-  } else {
-    filter.sortBy = null
-  }
+  toggleSortField(filter, field, SORT_DEFAULT_DIR)
 }
 
 function toggleType(type: ParticipantType) {

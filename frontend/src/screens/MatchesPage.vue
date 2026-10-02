@@ -3,11 +3,14 @@ import NavBar from '../components/NavBar.vue'
 import ListPanel from '../components/ListPanel.vue'
 import SearchBar from '../components/SearchBar.vue'
 import PillButton from '../components/PillButton.vue'
-import { computed, onMounted, ref } from 'vue'
+import SortButton from '../components/SortButton.vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { getMatches, type MatchRow } from '../data/matches'
 import { compareByStartDate, type ListFilter } from '../data/filters'
 import type { NavTab } from '../data/nav'
 import { matchesQuery } from '../helpers/search'
+import { SORT_DEFAULT_DIR, defaultMatchFilter, type MatchSortField } from '../data/matchFilter'
+import { toggleSortField } from '../data/sortCycle'
 
 const activeTab: NavTab = 'matches'
 
@@ -15,10 +18,34 @@ const matches = ref<MatchRow[]>([])
 const visibleRows = ref(20)
 const searchQuery = ref('')
 
+// reactive, not staged behind an "Apply" button - same pattern as TournamentsPage
+const filter = reactive(defaultMatchFilter())
+
+const SORT_OPTIONS: { field: MatchSortField; label: string }[] = [
+  { field: 'date', label: 'Date' },
+  { field: 'tournament', label: 'Name' },
+]
+
+function toggleSort(field: MatchSortField) {
+  toggleSortField(filter, field, SORT_DEFAULT_DIR)
+}
+
 // search by either team's name or the tournament name
 const filteredMatches = computed(() =>
   matches.value.filter((m) => matchesQuery(searchQuery.value, m.team1, m.team2, m.tournament)),
 )
+
+// Date/Name sort buttons override the default LIVE/RECENT/FUTURE date order.
+// "Name" sorts by tournament, since a match has no single name of its own
+// (Team1 vs Team2 is two names, not one) - user's call, see conversation.
+function compareMatches(a: MatchRow, b: MatchRow, listFilter: ListFilter): number {
+  const dir = filter.sortDir === 'asc' ? 1 : -1
+
+  if (filter.sortBy === 'date') return dir * a.startDate.localeCompare(b.startDate)
+  if (filter.sortBy === 'tournament') return dir * a.tournament.localeCompare(b.tournament)
+
+  return compareByStartDate(a, b, listFilter)
+}
 
 onMounted(async () => {
   try {
@@ -43,17 +70,28 @@ function seeMore() {
 
     <main class="matches__body">
       <div class="matches__toolbar">
-        <SearchBar v-model="searchQuery" placeholder="Search matches" />
-        <PillButton label="My Matches" active disabled />
+        <SearchBar v-model="searchQuery" placeholder="Search matches" :grow="2" />
+
+        <SortButton
+          v-for="opt in SORT_OPTIONS"
+          :key="opt.field"
+          :label="opt.label"
+          :active="filter.sortBy === opt.field"
+          :dir="filter.sortDir"
+          style="flex: 0.5 1 0; min-width: 160px"
+          @click="toggleSort(opt.field)"
+        />
+
+        <PillButton label="My Matches" active disabled style="flex: 0.5 1 0; min-width: 160px" />
       </div>
 
       <ListPanel
         title="Matches"
         :items="filteredMatches"
         :classify="classify"
-        :compare="compareByStartDate"
+        :compare="compareMatches"
         :max-rows="visibleRows"
-        :col-widths="['110px', '140px', '', '']"
+        :col-widths="['17%', '17%', '33%', '33%']"
         default-filter="LIVE"
         @see-more="seeMore"
       >
@@ -101,6 +139,7 @@ function seeMore() {
 
 .matches__toolbar {
   display: flex;
+  flex-wrap: wrap;
   gap: 12px;
 }
 

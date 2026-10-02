@@ -1,7 +1,8 @@
 import type { ParticipantType } from '../sections/tournament/participantType'
+import type { SortDir } from './sortCycle'
 
+export type { SortDir }
 export type TournamentSortField = 'date' | 'name' | 'prize'
-export type SortDir = 'asc' | 'desc'
 
 export interface TournamentFilterState {
 	sortBy: TournamentSortField | null
