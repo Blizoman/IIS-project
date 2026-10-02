@@ -1,17 +1,21 @@
 import type { TournamentResponse } from '../sections/tournament/bodyClasses'
+import type { ParticipantType } from '../sections/tournament/participantType'
 import { tournamentApi } from '../sections/tournament/tournamentApi'
 import { ALL_PAGE_SIZE } from '../helpers/apiClient'
+import type { EventState } from '../states/eventState'
 import type { ListFilter } from './filters'
 import { FILTER_BY_STATE, formatDate } from './filters'
 
 export interface TournamentRow {
 	id: string
+	title: string
 	sport: string
-	description: string
+	participantType: ParticipantType
 	dateRange: string
 	prize: string
 	startDate: string
 	endDate: string
+	state: EventState
 	filter: ListFilter
 }
 
@@ -23,12 +27,14 @@ export interface TournamentRow {
 function toRow(t: TournamentResponse): TournamentRow {
 	return {
 		id: t.id,
+		title: t.title,
 		sport: t.sport,
-		description: t.title,
+		participantType: t.participantType,
 		dateRange: `${formatDate(t.startDate)} - ${formatDate(t.endDate)}`,
 		prize: t.prize,
 		startDate: t.startDate,
 		endDate: t.endDate,
+		state: t.state,
 		filter: FILTER_BY_STATE[t.state],
 	}
 }

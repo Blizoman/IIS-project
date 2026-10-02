@@ -1,0 +1,31 @@
+<script setup lang="ts">
+import NavBar from '../components/NavBar.vue'
+import type { NavTab } from '../data/nav'
+
+const activeTab: NavTab = 'profile'
+</script>
+
+<template>
+  <div class="placeholder">
+    <NavBar :active="activeTab" />
+    <main class="placeholder__body">
+      <p>Profile page - coming soon.</p>
+    </main>
+  </div>
+</template>
+
+<style scoped>
+.placeholder {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.placeholder__body {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-text-muted);
+}
+</style>

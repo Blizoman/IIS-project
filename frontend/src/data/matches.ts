@@ -27,7 +27,7 @@ export async function getMatches(): Promise<MatchRow[]> {
 		matchApi.getAll({ size: ALL_PAGE_SIZE }),
 		getTournaments(),
 	])
-	const titles = new Map(tournaments.map((t) => [t.id, t.description]))
+	const titles = new Map(tournaments.map((t) => [t.id, t.title]))
 
 	return Promise.all(
 		matches.content.map(async (m) => {

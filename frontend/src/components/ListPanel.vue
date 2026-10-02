@@ -8,26 +8,28 @@ const props = defineProps<{
   compare: (a: T, b: T, filter: ListFilter) => number
   defaultFilter?: ListFilter
   title?: string
+  // how many rows to show/pad to - keep in sync with the backend's page size by default,
+  // so "see more" lands on a full first page. Pages showing one full-width panel (instead of
+  // two side by side) can pass a bigger number and grow it on @see-more.
+  maxRows?: number
 }>()
 
 const emit = defineEmits<{
   seeMore: [filter: ListFilter]
 }>()
 
-// keep in sync with the backend's page size, so "see more" lands on a full first page
-const MAX_ROWS = 20
 const selected = ref<ListFilter>(props.defaultFilter ?? 'LIVE')
 
 const visibleItems = computed(() => {
   const matching = props.items.filter((item) => props.classify(item) === selected.value)
   matching.sort((a, b) => props.compare(a, b, selected.value))
-  return matching.slice(0, MAX_ROWS)
+  return matching.slice(0, props.maxRows ?? 20)
 })
 
-// always render MAX_ROWS slots so the panel height never shifts - empty ones stay blank
+// always render maxRows slots so the panel height never shifts - empty ones stay blank
 const rows = computed<(T | null)[]>(() => {
   const list = visibleItems.value
-  return Array.from({ length: MAX_ROWS }, (_, i) => list[i] ?? null)
+  return Array.from({ length: props.maxRows ?? 20 }, (_, i) => list[i] ?? null)
 })
 </script>
 

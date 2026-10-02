@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import NavBar from './NavBar.vue'
-import ListPanel from './ListPanel.vue'
+import NavBar from '../components/NavBar.vue'
+import ListPanel from '../components/ListPanel.vue'
 import { onMounted, ref } from 'vue'
 import { getMatches, type MatchRow } from '../data/matches'
 import { getTournaments, type TournamentRow } from '../data/tournaments'
 import { compareByStartDate, type ListFilter } from '../data/filters'
 import type { NavTab } from '../data/nav'
+import { currentTab } from '../state/navigation'
 
 const activeTab: NavTab = 'home'
 
@@ -29,9 +30,12 @@ function classifyTournament(tournament: TournamentRow): ListFilter {
   return tournament.filter
 }
 
-function handleSeeMore(filter: ListFilter) {
-  // TODO: navigate to the full list page once that page/route exists
-  console.log('see more clicked for', filter)
+function seeMoreMatches(_filter: ListFilter) {
+  currentTab.value = 'matches'
+}
+
+function seeMoreTournaments(_filter: ListFilter) {
+  currentTab.value = 'tournaments'
 }
 </script>
 
@@ -46,7 +50,7 @@ function handleSeeMore(filter: ListFilter) {
         :classify="classifyMatch"
         :compare="compareByStartDate"
         default-filter="LIVE"
-        @see-more="handleSeeMore"
+        @see-more="seeMoreMatches"
       >
         <template #head>
           <th>Time</th>
@@ -73,7 +77,7 @@ function handleSeeMore(filter: ListFilter) {
         :classify="classifyTournament"
         :compare="compareByStartDate"
         default-filter="LIVE"
-        @see-more="handleSeeMore"
+        @see-more="seeMoreTournaments"
       >
         <template #head>
           <th>Sport</th>
@@ -84,7 +88,7 @@ function handleSeeMore(filter: ListFilter) {
         <template #row="{ item }">
           <template v-if="item">
             <td>{{ item.sport }}</td>
-            <td>{{ item.description }}</td>
+            <td>{{ item.title }}</td>
             <td>{{ item.dateRange }}</td>
             <td>{{ item.prize }}</td>
           </template>
