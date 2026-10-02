@@ -5,17 +5,17 @@ import SearchBar from '../components/SearchBar.vue'
 import PillButton from '../components/PillButton.vue'
 import SortButton from '../components/SortButton.vue'
 import { computed, onMounted, reactive, ref } from 'vue'
-import { getMatches, type MatchRow } from '../data/matches'
+import { getMatchesPage, type MatchRow } from '../data/matches'
 import { compareByStartDate, type ListFilter } from '../data/filters'
 import type { NavTab } from '../data/nav'
 import { matchesQuery } from '../helpers/search'
 import { SORT_DEFAULT_DIR, defaultMatchFilter, type MatchSortField } from '../data/matchFilter'
 import { toggleSortField } from '../data/sortCycle'
+import { useStatePaging } from '../helpers/useStatePaging'
 
 const activeTab: NavTab = 'matches'
 
-const matches = ref<MatchRow[]>([])
-const visibleRows = ref(20)
+const { items: matches, visibleRows, loadInitial, seeMore } = useStatePaging(getMatchesPage)
 const searchQuery = ref('')
 
 // reactive, not staged behind an "Apply" button - same pattern as TournamentsPage
@@ -49,7 +49,7 @@ function compareMatches(a: MatchRow, b: MatchRow, listFilter: ListFilter): numbe
 
 onMounted(async () => {
   try {
-    matches.value = await getMatches()
+    await loadInitial()
   } catch (e) {
     console.error('failed to load matches', e)
   }
@@ -57,10 +57,6 @@ onMounted(async () => {
 
 function classify(match: MatchRow): ListFilter {
   return match.filter
-}
-
-function seeMore() {
-  visibleRows.value = Math.min(visibleRows.value + 20, Math.max(matches.value.length, 20))
 }
 </script>
 

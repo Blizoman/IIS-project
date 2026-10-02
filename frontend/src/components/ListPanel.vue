@@ -1,5 +1,5 @@
 <script setup lang="ts" generic="T">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { LIST_FILTERS, type ListFilter } from '../data/filters'
 
 const props = defineProps<{
@@ -8,9 +8,10 @@ const props = defineProps<{
   compare: (a: T, b: T, filter: ListFilter) => number
   defaultFilter?: ListFilter
   title?: string
-  // how many rows to show/pad to - keep in sync with the backend's page size by default,
-  // so "see more" lands on a full first page. Pages showing one full-width panel (instead of
-  // two side by side) can pass a bigger number and grow it on @see-more.
+  // fixed row count AND page size - "see more" pages through `items` maxRows at a
+  // time (page 2, 3, ...), it never grows this number. Keeps the panel's height
+  // fixed/legible no matter how many pages have been loaded. Keep in sync with the
+  // backend's page size so a "see more" page is always full.
   maxRows?: number
   // fixed width per column, same order as the #head/#row slots - keeps header/cell
   // alignment stable across LIVE/RECENT/FUTURE instead of the browser re-measuring
@@ -24,11 +25,24 @@ const emit = defineEmits<{
 }>()
 
 const selected = ref<ListFilter>(props.defaultFilter ?? 'LIVE')
+const pageIndex = ref(0)
+
+// switching tabs always starts back at that tab's first page
+watch(selected, () => {
+  pageIndex.value = 0
+})
+
+function seeMore() {
+  pageIndex.value++
+  emit('seeMore', selected.value)
+}
 
 const visibleItems = computed(() => {
   const matching = props.items.filter((item) => props.classify(item) === selected.value)
   matching.sort((a, b) => props.compare(a, b, selected.value))
-  return matching.slice(0, props.maxRows ?? 20)
+  const size = props.maxRows ?? 20
+  const start = pageIndex.value * size
+  return matching.slice(start, start + size)
 })
 
 // always render maxRows slots so the panel height never shifts - empty ones stay blank
@@ -77,7 +91,7 @@ const rows = computed<(T | null)[]>(() => {
       </tbody>
     </table>
 
-    <button type="button" class="panel__see-more" @click="emit('seeMore', selected)">
+    <button type="button" class="panel__see-more" @click="seeMore">
       see more
     </button>
   </section>

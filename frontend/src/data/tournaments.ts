@@ -2,6 +2,7 @@ import type { TournamentResponse } from '../sections/tournament/bodyClasses'
 import type { ParticipantType } from '../sections/tournament/participantType'
 import { tournamentApi } from '../sections/tournament/tournamentApi'
 import { ALL_PAGE_SIZE } from '../helpers/apiClient'
+import { PAGE_SIZE, type StatePage } from '../helpers/useStatePaging'
 import type { EventState } from '../states/eventState'
 import type { ListFilter } from './filters'
 import { FILTER_BY_STATE, formatDate } from './filters'
@@ -40,7 +41,8 @@ function toRow(t: TournamentResponse): TournamentRow {
 }
 
 /**
- * Loads all approved tournaments as list rows
+ * Loads a batch of approved tournaments as list rows - used by HomePage's small
+ * preview panel, which doesn't paginate itself
  * @returns `TournamentRow[]` - 200
  *
  * Errors: rejects when request fails (no codes expected, endpoint is public)
@@ -49,4 +51,24 @@ export async function getTournaments(): Promise<TournamentRow[]> {
 	const page = await tournamentApi.getAll({ size: ALL_PAGE_SIZE })
 
 	return page.content.filter((t) => t.approvedState === 'APPROVED').map(toRow)
+}
+
+/**
+ * Loads one real backend page of approved tournaments for a given LIVE/RECENT/
+ * FUTURE tab (`EventState`) - used by TournamentsPage for actual "see more"
+ * pagination instead of `getTournaments()`'s single all-up-front batch
+ * @returns `StatePage<TournamentRow>` - 200
+ *
+ * Errors: rejects when request fails (no codes expected, endpoint is public)
+ */
+export async function getTournamentsPage(
+	state: EventState,
+	page: number,
+): Promise<StatePage<TournamentRow>> {
+	const result = await tournamentApi.getAll({ wantedState: state, page, size: PAGE_SIZE })
+
+	return {
+		rows: result.content.filter((t) => t.approvedState === 'APPROVED').map(toRow),
+		hasMore: result.number + 1 < result.totalPages,
+	}
 }

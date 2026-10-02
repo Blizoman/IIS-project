@@ -6,7 +6,7 @@ import PillButton from '../components/PillButton.vue'
 import SortButton from '../components/SortButton.vue'
 import AddButton from '../components/AddButton.vue'
 import { computed, onMounted, reactive, ref } from 'vue'
-import { getTournaments, type TournamentRow } from '../data/tournaments'
+import { getTournamentsPage, type TournamentRow } from '../data/tournaments'
 import { compareByStartDate, type ListFilter } from '../data/filters'
 import type { NavTab } from '../data/nav'
 import { matchesQuery } from '../helpers/search'
@@ -17,12 +17,12 @@ import {
   type TournamentSortField,
 } from '../data/tournamentFilter'
 import { toggleSortField } from '../data/sortCycle'
+import { useStatePaging } from '../helpers/useStatePaging'
 import type { ParticipantType } from '../sections/tournament/participantType'
 
 const activeTab: NavTab = 'tournaments'
 
-const tournaments = ref<TournamentRow[]>([])
-const visibleRows = ref(20)
+const { items: tournaments, visibleRows, loadInitial, seeMore } = useStatePaging(getTournamentsPage)
 const searchQuery = ref('')
 
 // reactive, not staged behind an "Apply" button - every click below updates the
@@ -50,7 +50,7 @@ function toggleType(type: ParticipantType) {
 
 onMounted(async () => {
   try {
-    tournaments.value = await getTournaments()
+    await loadInitial()
   } catch (e) {
     console.error('failed to load tournaments', e)
   }
@@ -58,10 +58,6 @@ onMounted(async () => {
 
 function classify(tournament: TournamentRow): ListFilter {
   return tournament.filter
-}
-
-function seeMore() {
-  visibleRows.value = Math.min(visibleRows.value + 20, Math.max(tournaments.value.length, 20))
 }
 
 const participantTypeLabel: Record<TournamentRow['participantType'], string> = {
