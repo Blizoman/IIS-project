@@ -11,10 +11,13 @@
     import { tournamentApi } from '../tournament/tournamentApi';
     import type { TournamentResponse } from '../tournament/bodyClasses';
     import avatarHead from '../../assets/02_avatar_head.png';
+    import AddPointForm from '../point/AddPointForm.vue';
 
     // define prop to which match to show
+    // userId is the user looking at the page, the tournament manager can add points
     const props = defineProps<{
         matchId: string
+        userId?: string
     }>()
 
     // mark matches as active tab on navbar
@@ -25,6 +28,17 @@
     const participants = ref<MatchParticipantResponse[]>([])
     const points = ref<PointResponse[]>([])
     const error = ref<string | null>(null)
+
+    // points can be added only by the tournament manager while the match is running
+    const canAddPoints = computed(() =>
+        !!props.userId
+        && tournament.value?.creatorId === props.userId
+        && match.value?.state === 'ONGOING'
+    )
+
+    function onPointAdded(point: PointResponse) {
+        points.value = [...points.value, point]
+    }
 
     // left and right side of the match
     const left = computed(() => participants.value[0] ?? null)
@@ -51,6 +65,8 @@
                 else rightSum += p.value
                 return { ...p, score: `${leftSum}:${rightSum}` }
             })
+            // sums are counted from the oldest point, then flipped so the newest is on top
+            .reverse()
     })
 
     // backend sends raw base64 without the data: prefix, no logo -> avatar head
@@ -83,28 +99,39 @@
         <!-- SITE BODY -->
         <p v-if="error">{{ error }}</p>
         <main v-else class="match-info-main">
-            <!-- SCOREBOARD -->
-            <section class="match-info-board">
-                <div class="match-info-board__header">
-                    <span class="match-info-board__header-accent" />
-                    <h2 class="match-info-board__title">{{ tournament?.title }}</h2>
-                    <span v-if="match" class="match-info-board__round">Round {{ match.round }}</span>
-                </div>
-
-                <div class="match-info-board__body">
-                    <div class="match-info-side">
-                        <img :src="getLogo(left)" :alt="left?.displayName ?? 'TBD'" class="match-info-side__logo" />
-                        <span class="match-info-side__name">{{ left?.displayName ?? 'TBD' }}</span>
+            <div class="match-info-left">
+                <!-- SCOREBOARD -->
+                <section class="match-info-board">
+                    <div class="match-info-board__header">
+                        <span class="match-info-board__header-accent" />
+                        <h2 class="match-info-board__title">{{ tournament?.title }}</h2>
+                        <span v-if="match" class="match-info-board__round">Round {{ match.round }}</span>
                     </div>
 
-                    <div class="match-info-score">{{ leftScore }} : {{ rightScore }}</div>
+                    <div class="match-info-board__body">
+                        <div class="match-info-side">
+                            <img :src="getLogo(left)" :alt="left?.displayName ?? 'TBD'" class="match-info-side__logo" />
+                            <span class="match-info-side__name">{{ left?.displayName ?? 'TBD' }}</span>
+                        </div>
 
-                    <div class="match-info-side">
-                        <img :src="getLogo(right)" :alt="right?.displayName ?? 'TBD'" class="match-info-side__logo" />
-                        <span class="match-info-side__name">{{ right?.displayName ?? 'TBD' }}</span>
+                        <div class="match-info-score">{{ leftScore }} : {{ rightScore }}</div>
+
+                        <div class="match-info-side">
+                            <img :src="getLogo(right)" :alt="right?.displayName ?? 'TBD'" class="match-info-side__logo" />
+                            <span class="match-info-side__name">{{ right?.displayName ?? 'TBD' }}</span>
+                        </div>
                     </div>
-                </div>
-            </section>
+                </section>
+
+                <!-- ADD POINT, tournament manager only -->
+                <AddPointForm
+                    v-if="canAddPoints && tournament"
+                    :match-id="matchId"
+                    :tournament-id="tournament.id"
+                    :participants="participants"
+                    @added="onPointAdded"
+                />
+            </div>
 
             <!-- SCORE HISTORY -->
             <ListPanelGeneric title="Score history" :items="scoreHistory">
@@ -137,6 +164,13 @@
     align-items: start;
     gap: 24px;
     padding: 32px 100px;
+}
+
+/* scoreboard with the add point form under it */
+.match-info-left {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
 }
 
 /* scoreboard looks like the ListPanel panels */
