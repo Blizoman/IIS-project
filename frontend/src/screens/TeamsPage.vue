@@ -2,10 +2,13 @@
 import NavBar from '../components/NavBar.vue'
 import SearchBar from '../components/SearchBar.vue'
 import AddButton from '../components/AddButton.vue'
-import { computed, onMounted, ref } from 'vue'
+import SortButton from '../components/SortButton.vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { getTeams, type TeamRow } from '../data/teams'
 import type { NavTab } from '../data/nav'
 import { matchesQuery } from '../helpers/search'
+import { SORT_DEFAULT_DIR, defaultTeamFilter, type TeamSortField } from '../data/teamFilter'
+import { toggleSortField } from '../data/sortCycle'
 
 const activeTab: NavTab = 'teams'
 
@@ -14,9 +17,31 @@ const MAX_ROWS = 20
 const teams = ref<TeamRow[]>([])
 const searchQuery = ref('')
 
-const filteredTeams = computed(() =>
-  teams.value.filter((t) => matchesQuery(searchQuery.value, t.name, t.captain)),
-)
+// reactive, not staged behind an "Apply" button - same pattern as Tournaments/Matches
+const filter = reactive(defaultTeamFilter())
+
+const SORT_OPTIONS: { field: TeamSortField; label: string }[] = [
+  { field: 'date', label: 'Date' },
+  { field: 'name', label: 'Name' },
+]
+
+function toggleSort(field: TeamSortField) {
+  toggleSortField(filter, field, SORT_DEFAULT_DIR)
+}
+
+const filteredTeams = computed(() => {
+  const list = teams.value.filter((t) => matchesQuery(searchQuery.value, t.name, t.captain))
+  if (!filter.sortBy) return list
+
+  const dir = filter.sortDir === 'asc' ? 1 : -1
+  const field = filter.sortBy
+
+  // "date" sorts by createdAt, which is a placeholder '-' for every team until the
+  // backend exposes Team.creationDate (see data/teams.ts) - harmless no-op until then
+  return [...list].sort((a, b) =>
+    field === 'name' ? dir * a.name.localeCompare(b.name) : dir * a.createdAt.localeCompare(b.createdAt),
+  )
+})
 
 onMounted(async () => {
   try {
@@ -47,7 +72,18 @@ const rows = computed<(TeamRow | null)[]>(() => {
 
     <main class="teams__body">
       <div class="teams__toolbar">
-        <SearchBar v-model="searchQuery" placeholder="Search teams" />
+        <SearchBar v-model="searchQuery" placeholder="Search teams" :grow="2" />
+
+        <SortButton
+          v-for="opt in SORT_OPTIONS"
+          :key="opt.field"
+          :label="opt.label"
+          :active="filter.sortBy === opt.field"
+          :dir="filter.sortDir"
+          style="flex: 0.5 1 0; min-width: 160px"
+          @click="toggleSort(opt.field)"
+        />
+
         <AddButton />
       </div>
 
