@@ -44,7 +44,7 @@ function seeMore() {
     <main class="matches__body">
       <div class="matches__toolbar">
         <SearchBar v-model="searchQuery" placeholder="Search matches" />
-        <PillButton label="My Matches" />
+        <PillButton label="My Matches" active disabled />
       </div>
 
       <ListPanel

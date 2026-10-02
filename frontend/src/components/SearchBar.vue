@@ -1,6 +1,9 @@
 <script setup lang="ts">
 defineProps<{
   placeholder?: string
+  // overrides the default flex-grow:1 (fill all remaining toolbar space) - pass a
+  // smaller value on toolbars with other buttons that should share that space too
+  grow?: number
 }>()
 
 const model = defineModel<string>({ default: '' })
@@ -12,6 +15,7 @@ const model = defineModel<string>({ default: '' })
     class="search-bar"
     type="text"
     :placeholder="placeholder ?? 'Search'"
+    :style="grow !== undefined ? { flexGrow: grow } : undefined"
   />
 </template>
 
