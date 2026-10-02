@@ -15,7 +15,7 @@ import { useStatePaging } from '../helpers/useStatePaging'
 
 const activeTab: NavTab = 'matches'
 
-const { items: matches, visibleRows, loadInitial, seeMore } = useStatePaging(getMatchesPage)
+const { items: matches, visibleRows, hasMore, loadInitial, seeMore } = useStatePaging(getMatchesPage)
 const searchQuery = ref('')
 
 // reactive, not staged behind an "Apply" button - same pattern as TournamentsPage
@@ -87,6 +87,8 @@ function classify(match: MatchRow): ListFilter {
         :classify="classify"
         :compare="compareMatches"
         :max-rows="visibleRows"
+        :has-more="hasMore"
+        pager
         :col-widths="['15%', '15%', '30%', '28%', '12%']"
         default-filter="LIVE"
         @see-more="seeMore"

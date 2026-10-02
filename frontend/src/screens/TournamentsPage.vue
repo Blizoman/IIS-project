@@ -22,7 +22,13 @@ import type { ParticipantType } from '../sections/tournament/participantType'
 
 const activeTab: NavTab = 'tournaments'
 
-const { items: tournaments, visibleRows, loadInitial, seeMore } = useStatePaging(getTournamentsPage)
+const {
+  items: tournaments,
+  visibleRows,
+  hasMore,
+  loadInitial,
+  seeMore,
+} = useStatePaging(getTournamentsPage)
 const searchQuery = ref('')
 
 // reactive, not staged behind an "Apply" button - every click below updates the
@@ -145,6 +151,8 @@ function compareTournaments(a: TournamentRow, b: TournamentRow, listFilter: List
         :classify="classify"
         :compare="compareTournaments"
         :max-rows="visibleRows"
+        :has-more="hasMore"
+        pager
         :col-widths="['12%', '27%', '12%', '22%', '15%', '12%']"
         default-filter="LIVE"
         @see-more="seeMore"

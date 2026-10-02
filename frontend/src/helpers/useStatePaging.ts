@@ -1,4 +1,4 @@
-import { reactive, ref, type Ref } from 'vue'
+import { computed, reactive, ref, type Ref } from 'vue'
 import type { EventState } from '../states/eventState'
 import type { ListFilter } from '../data/filters'
 
@@ -8,6 +8,12 @@ export const LIST_FILTER_TO_STATE: Record<ListFilter, EventState> = {
 	LIVE: 'ONGOING',
 	FUTURE: 'NOT_STARTED',
 	RECENT: 'FINISHED',
+}
+
+const STATE_TO_LIST_FILTER: Record<EventState, ListFilter> = {
+	ONGOING: 'LIVE',
+	NOT_STARTED: 'FUTURE',
+	FINISHED: 'RECENT',
 }
 
 export const PAGE_SIZE = 20
@@ -42,6 +48,15 @@ export function useStatePaging<T extends { id: string }>(
 		ONGOING: true,
 		NOT_STARTED: true,
 		FINISHED: true,
+	})
+	// same thing, keyed the way ListPanel (which speaks ListFilter, not EventState)
+	// expects it - passed straight into its `hasMore` prop
+	const hasMoreByFilter = computed<Record<ListFilter, boolean>>(() => {
+		const result = {} as Record<ListFilter, boolean>
+		STATES.forEach((state) => {
+			result[STATE_TO_LIST_FILTER[state]] = hasMore[state]
+		})
+		return result
 	})
 	let loading = false
 
@@ -79,5 +94,5 @@ export function useStatePaging<T extends { id: string }>(
 		}
 	}
 
-	return { items, visibleRows, loadInitial, seeMore }
+	return { items, visibleRows, hasMore: hasMoreByFilter, loadInitial, seeMore }
 }
