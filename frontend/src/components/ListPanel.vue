@@ -136,7 +136,7 @@ const rows = computed<(T | null)[]>(() => {
 .panel__table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 16px;
+  font-size: 18px;
   flex: 1;
 }
 

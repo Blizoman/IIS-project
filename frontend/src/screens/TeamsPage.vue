@@ -64,7 +64,8 @@ const rows = computed<(TeamResponse | null)[]>(() => {
                 <td>{{ team.name }}</td>
               </template>
               <template v-else>
-                <td colspan="2">&nbsp;</td>
+                <td>&nbsp;</td>
+                <td>&nbsp;</td>
               </template>
             </tr>
           </tbody>
@@ -106,24 +107,69 @@ const rows = computed<(TeamResponse | null)[]>(() => {
 }
 
 .teams__table {
+  /* overridden from table layout to flex so all MAX_ROWS rows get a truly
+     equal, fixed share of the panel height - the browser's native table
+     row-height algorithm doesn't guarantee that (rows ended up uneven and
+     the panel scrolled instead of fitting exactly) */
+  display: flex;
+  flex-direction: column;
   width: 100%;
-  border-collapse: collapse;
-  font-size: 16px;
+  flex: 1;
+  min-height: 0;
+  font-size: 18px;
+}
+
+.teams__table thead,
+.teams__table tbody {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+.teams__table tbody {
+  flex: 1;
+  min-height: 0;
+}
+
+.teams__table tr {
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+.teams__table th,
+.teams__table td {
+  display: flex;
+  align-items: center;
+  padding: 0 16px;
+}
+
+.teams__table th:first-child,
+.teams__table td:first-child {
+  flex: 0 0 96px;
+}
+
+.teams__table th:last-child,
+.teams__table td:last-child {
   flex: 1;
 }
 
 .teams__table th {
   text-align: left;
-  padding: 8px 16px;
+  padding-top: 8px;
+  padding-bottom: 8px;
   color: var(--color-text-muted);
   border-bottom: 1px solid var(--color-border);
-  height: 20px;
+}
+
+.teams__row {
+  /* equal share of the panel height, so exactly MAX_ROWS rows always fill it
+     with no scroll and no row-to-row height drift */
+  flex: 1 1 0;
+  min-height: 0;
 }
 
 .teams__row td {
-  /* no explicit height: same trick as ListPanel, rows divide the flex-grown
-     table height evenly across all MAX_ROWS of them */
-  padding: 12px 16px;
   border-bottom: 1px solid var(--color-border);
 }
 
