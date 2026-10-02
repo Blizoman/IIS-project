@@ -221,19 +221,21 @@ const rows = computed<(TeamRow | null)[]>(() => {
   flex: 0 0 96px;
 }
 
+/* Name/Captain/Created - identical width, same as ListPanel's equal-feeling
+   columns */
 .teams__table th:nth-child(2),
-.teams__table td:nth-child(2) {
-  flex: 1.4;
-}
-
+.teams__table td:nth-child(2),
 .teams__table th:nth-child(3),
-.teams__table td:nth-child(3) {
-  flex: 1;
-}
-
+.teams__table td:nth-child(3),
 .teams__table th:last-child,
 .teams__table td:last-child {
   flex: 1;
+}
+
+.teams__table td:first-child {
+  /* nudges the logo right so it lines up under the "Logo" header text - the
+     header has no icon so it doesn't need this, same column width otherwise */
+  padding-left: 44px;
 }
 
 .teams__table th {

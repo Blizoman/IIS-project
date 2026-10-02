@@ -91,7 +91,7 @@ function seeMore() {
         :classify="classify"
         :compare="compareMatches"
         :max-rows="visibleRows"
-        :col-widths="['17%', '17%', '33%', '33%']"
+        :col-widths="['15%', '15%', '30%', '28%', '12%']"
         default-filter="LIVE"
         @see-more="seeMore"
       >
@@ -100,6 +100,7 @@ function seeMore() {
           <th>Date</th>
           <th>Match</th>
           <th>Tournament</th>
+          <th>Score</th>
         </template>
         <template #row="{ item }">
           <template v-if="item">
@@ -107,8 +108,10 @@ function seeMore() {
             <td>{{ item.date }}</td>
             <td>{{ item.team1 }} - {{ item.team2 }}</td>
             <td>{{ item.tournament }}</td>
+            <td>{{ item.score }}</td>
           </template>
           <template v-else>
+            <td>&nbsp;</td>
             <td>&nbsp;</td>
             <td>&nbsp;</td>
             <td>&nbsp;</td>
