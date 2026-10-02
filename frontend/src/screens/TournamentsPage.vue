@@ -5,15 +5,17 @@ import FilterPanel from '../components/FilterPanel.vue'
 import SearchBar from '../components/SearchBar.vue'
 import PillButton from '../components/PillButton.vue'
 import AddButton from '../components/AddButton.vue'
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { getTournaments, type TournamentRow } from '../data/tournaments'
 import { compareByStartDate, type ListFilter } from '../data/filters'
 import type { NavTab } from '../data/nav'
+import { matchesQuery } from '../helpers/search'
 
 const activeTab: NavTab = 'tournaments'
 
 const tournaments = ref<TournamentRow[]>([])
 const visibleRows = ref(20)
+const searchQuery = ref('')
 
 onMounted(async () => {
   try {
@@ -41,6 +43,19 @@ const stateLabel: Record<TournamentRow['state'], string> = {
   ONGOING: 'Live',
   FINISHED: 'Finished',
 }
+
+// search by name, sport, type (Solo/Team) or state - any field containing the query matches
+const filteredTournaments = computed(() =>
+  tournaments.value.filter((t) =>
+    matchesQuery(
+      searchQuery.value,
+      t.title,
+      t.sport,
+      participantTypeLabel[t.participantType],
+      stateLabel[t.state],
+    ),
+  ),
+)
 </script>
 
 <template>
@@ -52,17 +67,18 @@ const stateLabel: Record<TournamentRow['state'], string> = {
 
       <section class="tournaments__list">
         <div class="tournaments__toolbar">
-          <SearchBar placeholder="Search tournaments" />
+          <SearchBar v-model="searchQuery" placeholder="Search tournaments" />
           <PillButton label="My Tournaments" />
           <AddButton />
         </div>
 
         <ListPanel
           title="Tournaments"
-          :items="tournaments"
+          :items="filteredTournaments"
           :classify="classify"
           :compare="compareByStartDate"
           :max-rows="visibleRows"
+          :col-widths="['12%', '27%', '12%', '22%', '15%', '12%']"
           default-filter="LIVE"
           @see-more="seeMore"
         >

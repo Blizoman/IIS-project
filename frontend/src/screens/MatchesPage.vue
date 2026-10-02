@@ -3,15 +3,22 @@ import NavBar from '../components/NavBar.vue'
 import ListPanel from '../components/ListPanel.vue'
 import SearchBar from '../components/SearchBar.vue'
 import PillButton from '../components/PillButton.vue'
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { getMatches, type MatchRow } from '../data/matches'
 import { compareByStartDate, type ListFilter } from '../data/filters'
 import type { NavTab } from '../data/nav'
+import { matchesQuery } from '../helpers/search'
 
 const activeTab: NavTab = 'matches'
 
 const matches = ref<MatchRow[]>([])
 const visibleRows = ref(20)
+const searchQuery = ref('')
+
+// search by either team's name or the tournament name
+const filteredMatches = computed(() =>
+  matches.value.filter((m) => matchesQuery(searchQuery.value, m.team1, m.team2, m.tournament)),
+)
 
 onMounted(async () => {
   try {
@@ -36,16 +43,17 @@ function seeMore() {
 
     <main class="matches__body">
       <div class="matches__toolbar">
-        <SearchBar placeholder="Search matches" />
+        <SearchBar v-model="searchQuery" placeholder="Search matches" />
         <PillButton label="My Matches" />
       </div>
 
       <ListPanel
         title="Matches"
-        :items="matches"
+        :items="filteredMatches"
         :classify="classify"
         :compare="compareByStartDate"
         :max-rows="visibleRows"
+        :col-widths="['110px', '140px', '', '']"
         default-filter="LIVE"
         @see-more="seeMore"
       >

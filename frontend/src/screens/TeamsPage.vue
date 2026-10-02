@@ -6,12 +6,18 @@ import { computed, onMounted, ref } from 'vue'
 import { teamApi } from '../sections/team/teamApi'
 import type { TeamResponse } from '../sections/team/bodyClasses'
 import type { NavTab } from '../data/nav'
+import { matchesQuery } from '../helpers/search'
 
 const activeTab: NavTab = 'teams'
 
 const MAX_ROWS = 20
 
 const teams = ref<TeamResponse[]>([])
+const searchQuery = ref('')
+
+const filteredTeams = computed(() =>
+  teams.value.filter((t) => matchesQuery(searchQuery.value, t.name)),
+)
 
 onMounted(async () => {
   try {
@@ -31,7 +37,7 @@ function logoSrc(logo: string): string {
 // always render MAX_ROWS slots so the panel height stays stable - same trick as
 // ListPanel - real paging (not just a 20-row cap) is a later step
 const rows = computed<(TeamResponse | null)[]>(() => {
-  const list = teams.value.slice(0, MAX_ROWS)
+  const list = filteredTeams.value.slice(0, MAX_ROWS)
   return Array.from({ length: MAX_ROWS }, (_, i) => list[i] ?? null)
 })
 </script>
@@ -42,7 +48,7 @@ const rows = computed<(TeamResponse | null)[]>(() => {
 
     <main class="teams__body">
       <div class="teams__toolbar">
-        <SearchBar placeholder="Search teams" />
+        <SearchBar v-model="searchQuery" placeholder="Search teams" />
         <AddButton />
       </div>
 
@@ -141,7 +147,7 @@ const rows = computed<(TeamResponse | null)[]>(() => {
 .teams__table td {
   display: flex;
   align-items: center;
-  padding: 0 16px;
+  padding: 0 36px;
 }
 
 .teams__table th:first-child,

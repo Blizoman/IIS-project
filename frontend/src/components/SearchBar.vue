@@ -2,11 +2,17 @@
 defineProps<{
   placeholder?: string
 }>()
+
+const model = defineModel<string>({ default: '' })
 </script>
 
 <template>
-  <!-- disabled for now - search logic comes later -->
-  <input class="search-bar" type="text" :placeholder="placeholder ?? 'Search'" disabled />
+  <input
+    v-model="model"
+    class="search-bar"
+    type="text"
+    :placeholder="placeholder ?? 'Search'"
+  />
 </template>
 
 <style scoped>

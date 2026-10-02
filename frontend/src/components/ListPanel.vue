@@ -12,6 +12,11 @@ const props = defineProps<{
   // so "see more" lands on a full first page. Pages showing one full-width panel (instead of
   // two side by side) can pass a bigger number and grow it on @see-more.
   maxRows?: number
+  // fixed width per column, same order as the #head/#row slots - keeps header/cell
+  // alignment stable across LIVE/RECENT/FUTURE instead of the browser re-measuring
+  // column widths from whichever rows happen to be visible. Omit an entry (empty
+  // string) to let that column share the remaining space.
+  colWidths?: string[]
 }>()
 
 const emit = defineEmits<{
@@ -54,8 +59,11 @@ const rows = computed<(T | null)[]>(() => {
     </div>
 
     <table class="panel__table">
+      <colgroup v-if="colWidths">
+        <col v-for="(w, i) in colWidths" :key="i" :style="w ? { width: w } : undefined" />
+      </colgroup>
       <thead>
-        <tr>
+        <tr class="panel__head-row">
           <slot name="head" />
         </tr>
       </thead>
@@ -136,23 +144,35 @@ const rows = computed<(T | null)[]>(() => {
 .panel__table {
   width: 100%;
   border-collapse: collapse;
+  table-layout: fixed;
   font-size: 18px;
   flex: 1;
 }
 
-.panel__table th {
-  text-align: left;
-  padding: 8px 16px;
+/* th/td come from the #head/#row slots, so they carry the PARENT page's scope
+   attribute, not this component's - a plain scoped selector like
+   ".panel__table th" silently matches nothing on slotted elements. :slotted()
+   is required to actually reach them. */
+.panel__head-row :slotted(th) {
+  text-align: center;
+  padding: 8px 20px;
   color: var(--color-text-muted);
   border-bottom: 1px solid var(--color-border);
   height: 20px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.panel__row td {
+.panel__row :slotted(td) {
   /* no explicit height: rows are left "auto" so the table's native row-height
      algorithm splits the flex-grown table height evenly across all 20 of them */
-  padding: 12px 16px;
+  text-align: center;
+  padding: 12px 20px;
   border-bottom: 1px solid var(--color-border);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .panel__see-more {

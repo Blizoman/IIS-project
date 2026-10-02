@@ -49,6 +49,7 @@ function seeMoreTournaments(_filter: ListFilter) {
         :items="matches"
         :classify="classifyMatch"
         :compare="compareByStartDate"
+        :col-widths="['110px', '140px', '', '']"
         default-filter="LIVE"
         @see-more="seeMoreMatches"
       >
@@ -76,6 +77,7 @@ function seeMoreTournaments(_filter: ListFilter) {
         :items="tournaments"
         :classify="classifyTournament"
         :compare="compareByStartDate"
+        :col-widths="['19%', '20%', '36%', '25%']"
         default-filter="LIVE"
         @see-more="seeMoreTournaments"
       >
