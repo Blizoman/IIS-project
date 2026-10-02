@@ -7,6 +7,7 @@ import jakarta.validation.constraints.Size
 import vut.iis.xpruzir00.endpointsConfig.ColumnMaxSize
 import vut.iis.xpruzir00.endpointsConfig.ColumnMinSize
 import vut.iis.xpruzir00.erroring.NotBlankEdges
+import vut.iis.xpruzir00.helpers.Schedulable
 import vut.iis.xpruzir00.states.ApprovedState
 import vut.iis.xpruzir00.states.EventState
 import java.time.LocalDateTime
@@ -49,20 +50,20 @@ data class UpdateScheduleRequest(
 )
 
 data class TournamentResponse(
-	val id: UUID,
+	override val id: UUID,
 	val title: String,
 	val sport: String,
 	val description: String?,
 	val participantType: ParticipantType,
 	val peopleInTeam: Int?,
-	val startDate: LocalDateTime,
+	override val startDate: LocalDateTime,
 	val endDate: LocalDateTime,
 	val prize: String,
 	val creatorId: UUID,
 	val creatorNickname: String,
 	val approvedState: ApprovedState,
-	val state: EventState,
-)
+	override val state: EventState,
+) : Schedulable
 
 fun Tournament.toResponse() = TournamentResponse(
 	id = id!!,

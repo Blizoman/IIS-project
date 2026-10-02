@@ -1,15 +1,28 @@
 <script setup lang="ts">
 import NavBar from './NavBar.vue'
 import ListPanel from './ListPanel.vue'
-import { mockMatches, FILTER_BY_STATE, type MatchRow } from '../data/mockMatches'
-import { mockTournaments, type TournamentRow } from '../data/mockTournaments'
+import { onMounted, ref } from 'vue'
+import { getMatches, type MatchRow } from '../data/matches'
+import { getTournaments, type TournamentRow } from '../data/tournaments'
 import { compareByStartDate, type ListFilter } from '../data/filters'
 import type { NavTab } from '../data/nav'
 
 const activeTab: NavTab = 'home'
 
+const matches = ref<MatchRow[]>([])
+const tournaments = ref<TournamentRow[]>([])
+
+onMounted(async () => {
+  try {
+    ;[matches.value, tournaments.value] = await Promise.all([getMatches(), getTournaments()])
+  } catch (e) {
+    console.error('failed to load home page data', e)
+    //TODO: show some error or something (from TeslaRam, idk what you are doing on FE)
+  }
+})
+
 function classifyMatch(match: MatchRow): ListFilter {
-  return FILTER_BY_STATE[match.state]
+  return match.filter
 }
 
 function classifyTournament(tournament: TournamentRow): ListFilter {
@@ -29,7 +42,7 @@ function handleSeeMore(filter: ListFilter) {
     <main class="home__panels">
       <ListPanel
         title="Hot Matches"
-        :items="mockMatches"
+        :items="matches"
         :classify="classifyMatch"
         :compare="compareByStartDate"
         default-filter="LIVE"
@@ -56,7 +69,7 @@ function handleSeeMore(filter: ListFilter) {
 
       <ListPanel
         title="Hot Tournaments"
-        :items="mockTournaments"
+        :items="tournaments"
         :classify="classifyTournament"
         :compare="compareByStartDate"
         default-filter="LIVE"
