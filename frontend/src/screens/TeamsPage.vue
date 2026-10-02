@@ -3,8 +3,7 @@ import NavBar from '../components/NavBar.vue'
 import SearchBar from '../components/SearchBar.vue'
 import AddButton from '../components/AddButton.vue'
 import { computed, onMounted, ref } from 'vue'
-import { teamApi } from '../sections/team/teamApi'
-import type { TeamResponse } from '../sections/team/bodyClasses'
+import { getTeams, type TeamRow } from '../data/teams'
 import type { NavTab } from '../data/nav'
 import { matchesQuery } from '../helpers/search'
 
@@ -12,16 +11,16 @@ const activeTab: NavTab = 'teams'
 
 const MAX_ROWS = 20
 
-const teams = ref<TeamResponse[]>([])
+const teams = ref<TeamRow[]>([])
 const searchQuery = ref('')
 
 const filteredTeams = computed(() =>
-  teams.value.filter((t) => matchesQuery(searchQuery.value, t.name)),
+  teams.value.filter((t) => matchesQuery(searchQuery.value, t.name, t.captain)),
 )
 
 onMounted(async () => {
   try {
-    teams.value = await teamApi.getAll()
+    teams.value = await getTeams()
   } catch (e) {
     console.error('failed to load teams', e)
   }
@@ -36,7 +35,7 @@ function logoSrc(logo: string): string {
 
 // always render MAX_ROWS slots so the panel height stays stable - same trick as
 // ListPanel - real paging (not just a 20-row cap) is a later step
-const rows = computed<(TeamResponse | null)[]>(() => {
+const rows = computed<(TeamRow | null)[]>(() => {
   const list = filteredTeams.value.slice(0, MAX_ROWS)
   return Array.from({ length: MAX_ROWS }, (_, i) => list[i] ?? null)
 })
@@ -53,11 +52,18 @@ const rows = computed<(TeamResponse | null)[]>(() => {
       </div>
 
       <section class="teams__panel">
+        <div class="teams__header">
+          <span class="teams__header-accent" />
+          <h2 class="teams__title">Teams</h2>
+        </div>
+
         <table class="teams__table">
           <thead>
             <tr>
               <th>Logo</th>
               <th>Name</th>
+              <th>Captain</th>
+              <th>Created</th>
             </tr>
           </thead>
           <tbody>
@@ -68,8 +74,12 @@ const rows = computed<(TeamResponse | null)[]>(() => {
                   <span v-else class="teams__logo teams__logo--placeholder" />
                 </td>
                 <td>{{ team.name }}</td>
+                <td>{{ team.captain }}</td>
+                <td>{{ team.createdAt }}</td>
               </template>
               <template v-else>
+                <td>&nbsp;</td>
+                <td>&nbsp;</td>
                 <td>&nbsp;</td>
                 <td>&nbsp;</td>
               </template>
@@ -114,6 +124,31 @@ const rows = computed<(TeamResponse | null)[]>(() => {
   flex-direction: column;
 }
 
+.teams__header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px;
+  background: var(--color-nav-bg);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.teams__header-accent {
+  width: 4px;
+  height: 16px;
+  border-radius: 2px;
+  background: var(--color-primary);
+}
+
+.teams__title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text);
+}
+
 .teams__table {
   /* overridden from table layout to flex so all MAX_ROWS rows get a truly
      equal, fixed share of the panel height - the browser's native table
@@ -155,6 +190,16 @@ const rows = computed<(TeamResponse | null)[]>(() => {
 .teams__table th:first-child,
 .teams__table td:first-child {
   flex: 0 0 96px;
+}
+
+.teams__table th:nth-child(2),
+.teams__table td:nth-child(2) {
+  flex: 1.4;
+}
+
+.teams__table th:nth-child(3),
+.teams__table td:nth-child(3) {
+  flex: 1;
 }
 
 .teams__table th:last-child,
