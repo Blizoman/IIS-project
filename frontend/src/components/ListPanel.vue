@@ -4,10 +4,15 @@ import { LIST_FILTERS, type ListFilter } from '../data/filters'
 import Pager from './Pager.vue'
 
 const props = defineProps<{
+  // every item loaded so far, across all tabs - filtered/sorted/sliced here
   items: T[]
+  // which tab (LIVE/RECENT/FUTURE) an item belongs to
   classify: (item: T) => ListFilter
+  // sort order within a tab - gets the tab so e.g. RECENT can sort newest first
   compare: (a: T, b: T, filter: ListFilter) => number
+  // tab selected on first render, LIVE if omitted
   defaultFilter?: ListFilter
+  // optional header above the tabs, no header rendered if omitted
   title?: string
   // fixed row count - in `pager` mode this is also the page size ("see more"
   // pages through `items` maxRows at a time instead of ever growing this
@@ -31,10 +36,13 @@ const props = defineProps<{
 }>()
 
 const emit = defineEmits<{
+  // pager mode: "load the next page for this tab", otherwise: "see more" clicked
   seeMore: [filter: ListFilter]
 }>()
 
+// currently selected tab
 const selected = ref<ListFilter>(props.defaultFilter ?? 'LIVE')
+// 0-based page within the selected tab, only used in `pager` mode
 const pageIndex = ref(0)
 
 // switching tabs always starts back at that tab's first page
@@ -42,6 +50,7 @@ watch(selected, () => {
   pageIndex.value = 0
 })
 
+// how many loaded items belong to the selected tab
 const matchingCount = computed(
   () => props.items.filter((item) => props.classify(item) === selected.value).length,
 )
@@ -50,6 +59,7 @@ const matchingCount = computed(
 const loadedPageCount = computed(() =>
   Math.max(1, Math.ceil(matchingCount.value / (props.maxRows ?? 20))),
 )
+// Next is allowed if there's another loaded page, or the backend may have more
 const canGoNext = computed(
   () => pageIndex.value + 1 < loadedPageCount.value || (props.hasMore?.[selected.value] ?? true),
 )
@@ -73,6 +83,8 @@ function seeMore() {
   emit('seeMore', selected.value)
 }
 
+// items of the selected tab, sorted, cut down to the current page
+// (non-pager mode always shows just the first maxRows)
 const visibleItems = computed(() => {
   const matching = props.items.filter((item) => props.classify(item) === selected.value)
   matching.sort((a, b) => props.compare(a, b, selected.value))
@@ -90,11 +102,13 @@ const rows = computed<(T | null)[]>(() => {
 
 <template>
   <section class="panel">
+    <!-- optional title bar -->
     <div v-if="title" class="panel__header">
       <span class="panel__header-accent" />
       <h2 class="panel__title">{{ title }}</h2>
     </div>
 
+    <!-- LIVE / RECENT / FUTURE tab switcher -->
     <div class="panel__toggle">
       <button
         v-for="f in LIST_FILTERS"
@@ -108,6 +122,8 @@ const rows = computed<(T | null)[]>(() => {
       </button>
     </div>
 
+    <!-- columns/cells come from the parent via #head and #row slots; grid
+         template is set inline so column widths and row count stay fixed -->
     <table
       class="panel__table"
       :style="{
@@ -121,12 +137,19 @@ const rows = computed<(T | null)[]>(() => {
         </tr>
       </thead>
       <tbody>
-        <tr v-for="(row, i) in rows" :key="i" class="panel__row">
+        <!-- empty filler rows get --empty so they don't react to hover -->
+        <tr
+          v-for="(row, i) in rows"
+          :key="i"
+          class="panel__row"
+          :class="{ 'panel__row--empty': row === null }"
+        >
           <slot name="row" :item="row" />
         </tr>
       </tbody>
     </table>
 
+    <!-- full screens page through results, Home just links to the full screen -->
     <Pager
       v-if="pager"
       :page="pageIndex + 1"
@@ -162,6 +185,7 @@ const rows = computed<(T | null)[]>(() => {
   border-bottom: 1px solid var(--color-border);
 }
 
+/* small colored bar left of the title */
 .panel__header-accent {
   width: 4px;
   height: 16px;
@@ -195,6 +219,7 @@ const rows = computed<(T | null)[]>(() => {
   opacity: 0.65;
 }
 
+/* inactive tabs are dimmed, the active one is fully opaque and highlighted */
 .panel__toggle-btn--active {
   opacity: 1;
   background: rgba(255, 255, 255, 0.25);
@@ -216,6 +241,7 @@ const rows = computed<(T | null)[]>(() => {
   font-size: 18px;
 }
 
+/* remove the table boxes so th/td sit directly in the grid (see above) */
 .panel__table thead,
 .panel__table tbody,
 .panel__table tr {
@@ -243,6 +269,20 @@ const rows = computed<(T | null)[]>(() => {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* tr is display: contents (no box of its own), so the "rounded row" is faked by
+   rounding the outer corners of its first and last cell */
+.panel__row:not(.panel__row--empty):hover :slotted(td) {
+  background: var(--color-bg);
+}
+
+.panel__row:not(.panel__row--empty):hover :slotted(td:first-child) {
+  border-radius: var(--radius) 0 0 var(--radius);
+}
+
+.panel__row:not(.panel__row--empty):hover :slotted(td:last-child) {
+  border-radius: 0 var(--radius) var(--radius) 0;
 }
 
 .panel__see-more {
