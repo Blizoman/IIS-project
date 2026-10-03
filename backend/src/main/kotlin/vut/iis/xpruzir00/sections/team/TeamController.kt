@@ -1,6 +1,8 @@
 package vut.iis.xpruzir00.sections.team
 
 import jakarta.validation.Valid
+import org.springframework.data.domain.Page
+import org.springframework.data.domain.Pageable
 import org.springframework.http.ResponseEntity
 import org.springframework.security.access.AccessDeniedException
 import org.springframework.security.core.Authentication
@@ -11,15 +13,22 @@ import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RequestBody
+import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
 import vut.iis.xpruzir00.endpointsConfig.ApiUrls
 import vut.iis.xpruzir00.erroring.BadRequestException
+import vut.iis.xpruzir00.helpers.toPage
 import vut.iis.xpruzir00.sections.participant.ParticipantRepository
 import vut.iis.xpruzir00.sections.teammember.TeamMember
 import vut.iis.xpruzir00.sections.teammember.TeamMemberRepository
 import vut.iis.xpruzir00.sections.user.UserRepository
 import vut.iis.xpruzir00.security.orNotFound
 import java.util.UUID
+
+/** Active teams first, then by `name` and `id` */
+private val teamOrder = compareByDescending<Team> { it.isActive }
+	.thenBy { it.name }
+	.thenBy { it.id }
 
 @RestController
 class TeamController(
@@ -29,7 +38,12 @@ class TeamController(
 	private val participantRepository: ParticipantRepository,
 ) {
 	@GetMapping(ApiUrls.Team.GET_ALL)
-	fun getAll(): List<TeamResponse> = teamRepository.findAll()
+	fun getAll(
+		@RequestParam(required = false) getOnlyActive: Boolean?,
+		pageable: Pageable,
+	): Page<TeamResponse> = teamRepository.findAll()
+		.filter { !getOnlyActive || it.isActive }
+		.toPage(teamOrder, pageable)
 		.map { it.toResponse(teamMemberRepository.findByTeamId(it.id!!)) }
 	
 	@GetMapping(ApiUrls.Team.GET_BY_ID)

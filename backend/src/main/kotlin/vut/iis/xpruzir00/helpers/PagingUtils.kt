@@ -32,8 +32,15 @@ private val schedulableOrder = Comparator<Schedulable> { a, b ->
 }
 
 /** Sorts by state, `startDate` and `id`, then returns page `pageable` of it */
-fun <T : Schedulable> List<T>.toPage(pageable: Pageable): Page<T> {
-	val sorted = this.sortedWith(schedulableOrder)
+fun <T : Schedulable> List<T>.toPage(pageable: Pageable): Page<T> =
+	toPage(schedulableOrder, pageable)
+
+/** Sorts by `order`, then returns page `pageable` of it */
+fun <T : Any> List<T>.toPage(
+	order: Comparator<in T>,
+	pageable: Pageable,
+): Page<T> {
+	val sorted = this.sortedWith(order)
 	val start = pageable.offset.coerceAtMost(sorted.size.toLong()).toInt()
 	val end = (start + pageable.pageSize).coerceAtMost(sorted.size)
 	
