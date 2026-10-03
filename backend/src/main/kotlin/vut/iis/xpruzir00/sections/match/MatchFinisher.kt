@@ -5,6 +5,7 @@ import vut.iis.xpruzir00.erroring.BadRequestException
 import vut.iis.xpruzir00.sections.matchparticipant.MatchParticipant
 import vut.iis.xpruzir00.sections.matchparticipant.MatchParticipantRepository
 import vut.iis.xpruzir00.sections.participant.Participant
+import vut.iis.xpruzir00.sections.participant.ParticipantRepository
 import vut.iis.xpruzir00.sections.point.Point
 import vut.iis.xpruzir00.sections.point.PointRepository
 import vut.iis.xpruzir00.sections.teammember.TeamMemberRepository
@@ -18,6 +19,7 @@ import java.time.LocalDateTime
 class MatchFinisher(
 	private val matchRepository: MatchRepository,
 	private val matchParticipantRepository: MatchParticipantRepository,
+	private val participantRepository: ParticipantRepository,
 	private val pointRepository: PointRepository,
 	private val tournamentRepository: TournamentRepository,
 	private val teamMemberRepository: TeamMemberRepository,
@@ -32,6 +34,8 @@ class MatchFinisher(
 			.participant
 		
 		finishWithForcedResult(match, winner)
+		participant.disqualified = true
+		participantRepository.save(participant)
 	}
 	
 	fun finishWithForcedResult(
