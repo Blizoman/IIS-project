@@ -1,13 +1,20 @@
 <script setup lang="ts">
 import { navTabs, type NavTab } from '../data/nav'
+import { currentTab } from '../helpers/navigation'
 
 defineProps<{
   active: NavTab
 }>()
 
-defineEmits<{
+const emit = defineEmits<{
   navigate: [tab: NavTab]
 }>()
+
+// TEMPORARY: direct tab switch, see helpers/navigation.ts
+function go(tab: NavTab) {
+  currentTab.value = tab
+  emit('navigate', tab)
+}
 </script>
 
 <template>
@@ -18,8 +25,8 @@ defineEmits<{
           type="button"
           class="navbar__tab"
           :class="{ 'navbar__tab--active': active === tab.id }"
-          @click="$emit('navigate', tab.id)"
-        > 
+          @click="go(tab.id)"
+        >
           <img
             v-if="tab.id === 'home'"
             src="../assets/01_home_plain.png"
@@ -38,7 +45,7 @@ defineEmits<{
         :class="{ 'navbar__tab--active': active === 'profile' }"
         title="Profile"
         aria-label="Profile"
-        @click="$emit('navigate', 'profile')"
+        @click="go('profile')"
       >
         <img
           src="../assets/02_avatar_head.png"

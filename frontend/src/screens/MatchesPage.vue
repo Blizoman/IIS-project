@@ -1,0 +1,152 @@
+<script setup lang="ts">
+import NavBar from '../components/NavBar.vue'
+import ListPanel from '../components/ListPanel.vue'
+import SearchBar from '../components/SearchBar.vue'
+import PillButton from '../components/PillButton.vue'
+import SortButton from '../components/SortButton.vue'
+import { computed, onMounted, reactive, ref } from 'vue'
+import { getMatchesPage, type MatchRow } from '../data/matches'
+import { compareByStartDate, type ListFilter } from '../data/filters'
+import type { NavTab } from '../data/nav'
+import { matchesQuery } from '../helpers/search'
+import { SORT_DEFAULT_DIR, defaultMatchFilter, type MatchSortField } from '../data/matchFilter'
+import { toggleSortField } from '../data/sortCycle'
+import { useStatePaging } from '../helpers/useStatePaging'
+
+const activeTab: NavTab = 'matches'
+
+const { items: matches, visibleRows, hasMore, loadInitial, seeMore } = useStatePaging(getMatchesPage)
+const searchQuery = ref('')
+
+// reactive, not staged behind an "Apply" button - same pattern as TournamentsPage
+const filter = reactive(defaultMatchFilter())
+
+const SORT_OPTIONS: { field: MatchSortField; label: string }[] = [
+  { field: 'date', label: 'Date' },
+  { field: 'tournament', label: 'Name' },
+]
+
+function toggleSort(field: MatchSortField) {
+  toggleSortField(filter, field, SORT_DEFAULT_DIR)
+}
+
+// search by either team's name or the tournament name
+const filteredMatches = computed(() =>
+  matches.value.filter((m) => matchesQuery(searchQuery.value, m.team1, m.team2, m.tournament)),
+)
+
+// Date/Name sort buttons override the default LIVE/RECENT/FUTURE date order.
+// "Name" sorts by tournament, since a match has no single name of its own
+// (Team1 vs Team2 is two names, not one) - user's call, see conversation.
+function compareMatches(a: MatchRow, b: MatchRow, listFilter: ListFilter): number {
+  const dir = filter.sortDir === 'asc' ? 1 : -1
+
+  if (filter.sortBy === 'date') return dir * a.startDate.localeCompare(b.startDate)
+  if (filter.sortBy === 'tournament') return dir * a.tournament.localeCompare(b.tournament)
+
+  return compareByStartDate(a, b, listFilter)
+}
+
+onMounted(async () => {
+  try {
+    await loadInitial()
+  } catch (e) {
+    console.error('failed to load matches', e)
+  }
+})
+
+function classify(match: MatchRow): ListFilter {
+  return match.filter
+}
+</script>
+
+<template>
+  <div class="matches">
+    <NavBar :active="activeTab" />
+
+    <main class="matches__body">
+      <div class="matches__toolbar">
+        <SearchBar v-model="searchQuery" placeholder="Search matches" :grow="2" />
+
+        <SortButton
+          v-for="opt in SORT_OPTIONS"
+          :key="opt.field"
+          :label="opt.label"
+          :active="filter.sortBy === opt.field"
+          :dir="filter.sortDir"
+          style="flex: 0.5 1 0; min-width: 160px"
+          @click="toggleSort(opt.field)"
+        />
+
+        <PillButton label="My Matches" active disabled style="flex: 0.5 1 0; min-width: 160px" />
+      </div>
+
+      <ListPanel
+        title="Matches"
+        :items="filteredMatches"
+        :classify="classify"
+        :compare="compareMatches"
+        :max-rows="visibleRows"
+        :has-more="hasMore"
+        pager
+        :col-widths="['15%', '15%', '30%', '28%', '12%']"
+        default-filter="LIVE"
+        @see-more="seeMore"
+      >
+        <template #head>
+          <th>Time</th>
+          <th>Date</th>
+          <th>Match</th>
+          <th>Tournament</th>
+          <th>Score</th>
+        </template>
+        <template #row="{ item }">
+          <template v-if="item">
+            <td>{{ item.time }}</td>
+            <td>{{ item.date }}</td>
+            <td>{{ item.team1 }} - {{ item.team2 }}</td>
+            <td>{{ item.tournament }}</td>
+            <td>{{ item.score }}</td>
+          </template>
+          <template v-else>
+            <td>&nbsp;</td>
+            <td>&nbsp;</td>
+            <td>&nbsp;</td>
+            <td>&nbsp;</td>
+            <td>&nbsp;</td>
+          </template>
+        </template>
+      </ListPanel>
+    </main>
+  </div>
+</template>
+
+<style scoped>
+.matches {
+  height: 100vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.matches__body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 32px 100px;
+}
+
+.matches__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+@media (max-width: 900px) {
+  .matches__body {
+    padding: 24px;
+  }
+}
+</style>
