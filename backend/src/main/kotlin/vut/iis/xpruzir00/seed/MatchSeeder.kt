@@ -9,6 +9,7 @@ import vut.iis.xpruzir00.sections.point.CreatePointRequest
 import vut.iis.xpruzir00.sections.point.PointController
 import vut.iis.xpruzir00.sections.user.User
 import vut.iis.xpruzir00.states.EventState
+import java.time.LocalDateTime
 import java.util.UUID
 
 @Component
@@ -77,6 +78,7 @@ class MatchSeeder(
 		scorePoints(matchId, loserMp.participant.id!!, loserScore, scorers, creatorNickname)
 
 		matchController.endMatch(authAs(creatorNickname), matchId)
+		backdate(matchId, finished = true)
 	}
 
 	private fun startAndScore(
@@ -86,8 +88,21 @@ class MatchSeeder(
 	) {
 		val matchId = match.id!!
 		matchController.startMatch(authAs(creatorNickname), matchId)
+		backdate(matchId, finished = false)
 		val mp = matchParticipantRepository.findByMatchId(matchId).first()
 		scorePoints(matchId, mp.participant.id!!, seedRandom.nextInt(1, 4), scorers, creatorNickname)
+	}
+
+	/** Moves `startDate` of match [matchId] to random past time and sets `endDate` after it if [finished] */
+	private fun backdate(
+		matchId: UUID,
+		finished: Boolean,
+	) {
+		val match = matchRepository.findById(matchId).get()
+		val start = LocalDateTime.now().minusMinutes(seedRandom.nextLong(100, 4320))
+		match.startDate = start
+		if (finished) match.endDate = start.plusMinutes(seedRandom.nextLong(15, 90))
+		matchRepository.save(match)
 	}
 
 	private fun scorePoints(

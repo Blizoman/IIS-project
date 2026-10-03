@@ -22,6 +22,7 @@ import vut.iis.xpruzir00.sections.teammember.TeamMemberRepository
 import vut.iis.xpruzir00.sections.user.UserRepository
 import vut.iis.xpruzir00.security.orNotFound
 import vut.iis.xpruzir00.states.EventState
+import java.time.LocalDateTime
 import java.util.UUID
 
 @RestController
@@ -100,6 +101,7 @@ class MatchController(
 			throw BadRequestException("Match needs exactly 2 participants before it can start")
 		
 		match.state = EventState.ONGOING
+		match.startDate = match.startDate ?: LocalDateTime.now()
 		matchRepository.save(match)
 	}
 	
@@ -116,6 +118,7 @@ class MatchController(
 		val winner = determineWinner(match) ?: throw BadRequestException("Cannot be draw")
 		
 		match.state = EventState.FINISHED
+		match.endDate = LocalDateTime.now()
 		matchRepository.save(match)
 		
 		matchFinisher.advanceOrEndTournament(match, winner)
