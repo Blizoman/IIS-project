@@ -42,7 +42,7 @@ class TeamController(
 		@RequestParam(required = false) getOnlyActive: Boolean?,
 		pageable: Pageable,
 	): Page<TeamResponse> = teamRepository.findAll()
-		.filter { !getOnlyActive || it.isActive }
+		.filter { getOnlyActive != true || it.isActive }
 		.toPage(teamOrder, pageable)
 		.map { it.toResponse(teamMemberRepository.findByTeamId(it.id!!)) }
 	
