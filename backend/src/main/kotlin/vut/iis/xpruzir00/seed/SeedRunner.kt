@@ -105,7 +105,7 @@ class SeedRunner(
 			
 			Progress.ONGOING_EARLY -> {
 				tournamentSeeder.start(creator.nickname, tournament.id)
-				matchSeeder.playPartially(tournament.id, creator.nickname, users, wavesToFinish = 1)
+				matchSeeder.playPartially(tournament.id, creator.nickname, wavesToFinish = 1)
 			}
 			
 			Progress.ONGOING_LATE -> {
@@ -114,7 +114,6 @@ class SeedRunner(
 				matchSeeder.playPartially(
 					tournament.id,
 					creator.nickname,
-					users,
 					wavesToFinish = (rounds - 1).coerceAtLeast(1),
 				)
 			}
@@ -129,7 +128,7 @@ class SeedRunner(
 				if (disqualifyTarget != null)
 					participantSeeder.disqualify(creator.nickname, disqualifyTarget)
 				
-				matchSeeder.playToCompletion(tournament.id, creator.nickname, users)
+				matchSeeder.playToCompletion(tournament.id, creator.nickname)
 			}
 			
 			else -> Unit

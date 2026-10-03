@@ -5,9 +5,10 @@ import vut.iis.xpruzir00.sections.match.Match
 import vut.iis.xpruzir00.sections.match.MatchController
 import vut.iis.xpruzir00.sections.match.MatchRepository
 import vut.iis.xpruzir00.sections.matchparticipant.MatchParticipantRepository
+import vut.iis.xpruzir00.sections.participant.Participant
 import vut.iis.xpruzir00.sections.point.CreatePointRequest
 import vut.iis.xpruzir00.sections.point.PointController
-import vut.iis.xpruzir00.sections.user.User
+import vut.iis.xpruzir00.sections.teammember.TeamMemberRepository
 import vut.iis.xpruzir00.states.EventState
 import java.time.LocalDateTime
 import java.util.UUID
@@ -18,6 +19,7 @@ class MatchSeeder(
 	private val pointController: PointController,
 	private val matchRepository: MatchRepository,
 	private val matchParticipantRepository: MatchParticipantRepository,
+	private val teamMemberRepository: TeamMemberRepository,
 ) {
 	/** First participant (of [candidateIds]) whose current match already has a real opponent */
 	fun findDisqualifiable(candidateIds: List<UUID>): UUID? =
@@ -32,11 +34,10 @@ class MatchSeeder(
 	fun playToCompletion(
 		tournamentId: UUID,
 		creatorNickname: String,
-		scorers: List<User>,
 	) {
 		var wave = playable(tournamentId)
 		while (wave.isNotEmpty()) {
-			wave.forEach { playToEnd(it, creatorNickname, scorers) }
+			wave.forEach { playToEnd(it, creatorNickname) }
 			wave = playable(tournamentId)
 		}
 	}
@@ -45,15 +46,14 @@ class MatchSeeder(
 	fun playPartially(
 		tournamentId: UUID,
 		creatorNickname: String,
-		scorers: List<User>,
 		wavesToFinish: Int,
 	) {
 		repeat(wavesToFinish) {
 			val wave = playable(tournamentId)
 			if (wave.isEmpty()) return
-			wave.forEach { playToEnd(it, creatorNickname, scorers) }
+			wave.forEach { playToEnd(it, creatorNickname) }
 		}
-		playable(tournamentId).firstOrNull()?.let { startAndScore(it, creatorNickname, scorers) }
+		playable(tournamentId).firstOrNull()?.let { startAndScore(it, creatorNickname) }
 	}
 
 	private fun playable(tournamentId: UUID): List<Match> =
@@ -64,7 +64,6 @@ class MatchSeeder(
 	private fun playToEnd(
 		match: Match,
 		creatorNickname: String,
-		scorers: List<User>,
 	) {
 		val matchId = match.id!!
 		matchController.startMatch(authAs(creatorNickname), matchId)
@@ -74,8 +73,8 @@ class MatchSeeder(
 		val winnerScore = seedRandom.nextInt(2, 6)
 		val loserScore = seedRandom.nextInt(0, winnerScore)
 
-		scorePoints(matchId, winnerMp.participant.id!!, winnerScore, scorers, creatorNickname)
-		scorePoints(matchId, loserMp.participant.id!!, loserScore, scorers, creatorNickname)
+		scorePoints(matchId, winnerMp.participant, winnerScore, creatorNickname)
+		scorePoints(matchId, loserMp.participant, loserScore, creatorNickname)
 
 		matchController.endMatch(authAs(creatorNickname), matchId)
 		backdate(matchId, finished = true)
@@ -84,13 +83,12 @@ class MatchSeeder(
 	private fun startAndScore(
 		match: Match,
 		creatorNickname: String,
-		scorers: List<User>,
 	) {
 		val matchId = match.id!!
 		matchController.startMatch(authAs(creatorNickname), matchId)
 		backdate(matchId, finished = false)
 		val mp = matchParticipantRepository.findByMatchId(matchId).first()
-		scorePoints(matchId, mp.participant.id!!, seedRandom.nextInt(1, 4), scorers, creatorNickname)
+		scorePoints(matchId, mp.participant, seedRandom.nextInt(1, 4), creatorNickname)
 	}
 
 	/** Moves `startDate` of match [matchId] to random past time and sets `endDate` after it if [finished] */
@@ -107,9 +105,8 @@ class MatchSeeder(
 
 	private fun scorePoints(
 		matchId: UUID,
-		participantId: UUID,
+		participant: Participant,
 		total: Int,
-		scorers: List<User>,
 		creatorNickname: String,
 	) {
 		var remaining = total
@@ -119,12 +116,17 @@ class MatchSeeder(
 				authAs(creatorNickname),
 				matchId,
 				CreatePointRequest(
-					participantId = participantId,
+					participantId = participant.id!!,
 					value = value,
-					scorerId = scorers.random(seedRandom).id!!,
+					scorerId = scorerOf(participant).id!!,
 				),
 			)
 			remaining -= value
 		}
 	}
+
+	/** Solo participant's user or random member of participant's team */
+	private fun scorerOf(participant: Participant) =
+		participant.user ?: teamMemberRepository.findByTeamId(participant.team!!.id!!)
+			.random(seedRandom).user
 }
