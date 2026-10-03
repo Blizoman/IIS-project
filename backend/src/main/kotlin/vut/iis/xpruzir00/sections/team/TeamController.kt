@@ -29,13 +29,14 @@ class TeamController(
 	private val participantRepository: ParticipantRepository,
 ) {
 	@GetMapping(ApiUrls.Team.GET_ALL)
-	fun getAll(): List<TeamResponse> = teamRepository.findAll().map { it.toResponse() }
+	fun getAll(): List<TeamResponse> = teamRepository.findAll()
+		.map { it.toResponse(teamMemberRepository.findByTeamId(it.id!!)) }
 	
 	@GetMapping(ApiUrls.Team.GET_BY_ID)
 	fun getById(@PathVariable id: UUID): ResponseEntity<TeamResponse> {
 		val team = teamRepository.findById(id).orNotFound()
 		
-		return ResponseEntity.ok(team.toResponse())
+		return ResponseEntity.ok(team.toResponse(teamMemberRepository.findByTeamId(id)))
 	}
 	
 	@PostMapping(ApiUrls.Team.CREATE)
@@ -46,8 +47,8 @@ class TeamController(
 	): TeamResponse {
 		val creator = userRepository.findByNickname(auth.name)!!
 		val team = teamRepository.save(Team(name = request.name, logo = request.logo))
-		teamMemberRepository.save(TeamMember(user = creator, team = team, isLeader = true))
-		return team.toResponse()
+		val leader = teamMemberRepository.save(TeamMember(user = creator, team = team, isLeader = true))
+		return team.toResponse(listOf(leader))
 	}
 	
 	@PutMapping(ApiUrls.Team.NAME)
