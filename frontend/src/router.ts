@@ -4,8 +4,8 @@ import TournamentsPage from './screens/TournamentsPage.vue'
 import MatchesPage from './screens/MatchesPage.vue'
 import TeamsPage from './screens/TeamsPage.vue'
 import ProfilePage from './screens/ProfilePage.vue'
-import TeamInfo from './sections/team/TeamInfo.vue'
-import MatchInfo from './sections/match/MatchInfo.vue'
+import TeamInfo from './screens/TeamInfo.vue'
+import MatchInfo from './screens/MatchInfo.vue'
 
 // router for web history and navigation
 export const router = createRouter({

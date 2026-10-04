@@ -1,18 +1,18 @@
 <script setup lang="ts">
     import { computed, ref, watch } from 'vue';
-    import NavBar from '../../components/NavBar.vue';
-    import ListPanelGeneric from '../../components/ListPanelGeneric.vue';
-    import type { NavTab } from '../../data/nav';
-    import { formatDate, formatTime } from '../../data/filters';
-    import { matchApi } from './matchApi';
-    import type { MatchParticipantResponse, MatchResponse } from './bodyClasses';
-    import { pointApi } from '../point/pointApi';
-    import type { PointResponse } from '../point/bodyClasses';
-    import { tournamentApi } from '../tournament/tournamentApi';
-    import type { TournamentResponse } from '../tournament/bodyClasses';
-    import avatarHead from '../../assets/02_avatar_head.png';
-    import AddPointForm from '../point/AddPointForm.vue';
-    import DisqualifyParticipant from '../participant/DisqualifyParticipant.vue';
+    import NavBar from '../components/NavBar.vue';
+    import ListPanelGeneric from '../components/ListPanelGeneric.vue';
+    import type { NavTab } from '../data/nav';
+    import { formatDate, formatTime } from '../data/filters';
+    import { matchApi } from '../sections/match/matchApi';
+    import type { MatchParticipantResponse, MatchResponse } from '../sections/match/bodyClasses';
+    import { pointApi } from '../sections/point/pointApi';
+    import type { PointResponse } from '../sections/point/bodyClasses';
+    import { tournamentApi } from '../sections/tournament/tournamentApi';
+    import type { TournamentResponse } from '../sections/tournament/bodyClasses';
+    import avatarHead from '../assets/02_avatar_head.png';
+    import AddPointForm from '../sections/point/AddPointForm.vue';
+    import DisqualifyParticipant from '../sections/participant/DisqualifyParticipant.vue';
 
     // define prop to which match to show
     // userId is the user looking at the page, the tournament manager can add points

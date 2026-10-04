@@ -1,18 +1,18 @@
 <script setup lang="ts">
     import { computed, ref, watch } from 'vue';
-    import NavBar from '../../components/NavBar.vue';
-    import ListPanelGeneric from '../../components/ListPanelGeneric.vue';
-    import type { NavTab } from '../../data/nav';
-    import { formatDate, formatTime } from '../../data/filters';
-    import { getTeamPoints } from '../../data/points';
-    import { teamApi } from './teamApi';
-    import type { TeamResponse } from './bodyClasses';
-    import { teamMemberApi } from '../teammember/teamMemberApi';
-    import type { TeamMemberResponse } from '../teammember/bodyClasses';
-    import type { PointResponse } from '../point/bodyClasses';
-    import { tournamentApi } from '../tournament/tournamentApi';
-    import type { TournamentResponse } from '../tournament/bodyClasses';
-    import { participantApi } from '../participant/participantApi';
+    import NavBar from '../components/NavBar.vue';
+    import ListPanelGeneric from '../components/ListPanelGeneric.vue';
+    import type { NavTab } from '../data/nav';
+    import { formatDate, formatTime } from '../data/filters';
+    import { getTeamPoints } from '../data/points';
+    import { teamApi } from '../sections/team/teamApi';
+    import type { TeamResponse } from '../sections/team/bodyClasses';
+    import { teamMemberApi } from '../sections/teammember/teamMemberApi';
+    import type { TeamMemberResponse } from '../sections/teammember/bodyClasses';
+    import type { PointResponse } from '../sections/point/bodyClasses';
+    import { tournamentApi } from '../sections/tournament/tournamentApi';
+    import type { TournamentResponse } from '../sections/tournament/bodyClasses';
+    import { participantApi } from '../sections/participant/participantApi';
 
     // props for which team to show, in which tournament, what user is logged in
     const props = defineProps<{
@@ -127,7 +127,7 @@
                         {{ item.nickname }}
                         <img
                             v-if="item.isLeader"
-                            src="../../assets/crown.svg"
+                            src="../assets/crown.svg"
                             alt="Leader"
                             title="Leader"
                             class="team-info-member__crown"
@@ -143,7 +143,7 @@
                             :title="`Remove ${item.nickname}`"
                             @click="removeMember(item)"
                         >
-                            <img src="../../assets/trash.svg" alt="Remove" />
+                            <img src="../assets/trash.svg" alt="Remove" />
                         </button>
                     </td>
                 </template>
@@ -159,7 +159,7 @@
                 />
                 <img
                     v-else
-                    src="../../assets/02_avatar_head.png"
+                    src="../assets/02_avatar_head.png"
                     alt="No logo"
                     class="team-info-logo__img"
                 />
