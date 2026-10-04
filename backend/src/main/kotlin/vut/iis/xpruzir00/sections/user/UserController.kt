@@ -95,7 +95,7 @@ class UserController(
 		.map { it.team }
 		.distinct()
 		.filter { wantActive == null || it.isActive == wantActive }
-		.map { it.toResponse() }
+		.map { it.toResponse(teamMemberRepository.findByTeamId(it.id!!)) }
 	
 	@GetMapping(ApiUrls.User.TOURNAMENTS_AS_PLAYER)
 	fun tournamentsAsPlayer(

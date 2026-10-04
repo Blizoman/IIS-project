@@ -11,4 +11,5 @@ export interface ParticipantResponse {
 	teamId: string | null
 	teamName: string | null
 	approvedState: ApprovedState
+	disqualified: boolean
 }

@@ -1,5 +1,5 @@
 import { ApiUrls } from '../../config/apiUrls'
-import { api } from '../../helpers/apiClient'
+import { api, type Page } from '../../helpers/apiClient'
 import type {
 	CreateTeamRequest,
 	TeamResponse,
@@ -7,12 +7,21 @@ import type {
 	UpdateNameRequest,
 } from './bodyClasses'
 
+export interface TeamFilters {
+	getOnlyActive?: boolean
+	page?: number
+	size?: number
+}
+
 export const teamApi = {
 	/**
-	 * Lists all teams
-	 * @returns `TeamResponse[]` - 200
+	 * Lists teams, active first, then by name
+	 * @param params optional `TeamFilters` - `getOnlyActive` (`true` = only active, omit = all),
+	 * `page`, `size`
+	 * @returns `Page<TeamResponse>` - 200
 	 */
-	getAll: () => api.get<TeamResponse[]>(ApiUrls.Team.GET_ALL).then((r) => r.data),
+	getAll: (params?: TeamFilters) =>
+		api.get<Page<TeamResponse>>(ApiUrls.Team.GET_ALL, { params }).then((r) => r.data),
 
 	/**
 	 * Loads one team

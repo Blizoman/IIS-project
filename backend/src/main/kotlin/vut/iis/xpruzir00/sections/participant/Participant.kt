@@ -47,4 +47,7 @@ class Participant(
 	@Enumerated(EnumType.STRING)
 	@Column(nullable = false)
 	var approvedState: ApprovedState = ApprovedState.PENDING,
+	
+	@Column(nullable = false)
+	var disqualified: Boolean = false,
 )

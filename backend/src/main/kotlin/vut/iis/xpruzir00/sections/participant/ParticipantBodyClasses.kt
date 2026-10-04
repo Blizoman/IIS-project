@@ -14,6 +14,7 @@ data class ParticipantResponse(
 	val teamId: UUID?,
 	val teamName: String?,
 	val approvedState: ApprovedState,
+	val disqualified: Boolean,
 )
 
 fun Participant.toResponse() = ParticipantResponse(
@@ -23,4 +24,5 @@ fun Participant.toResponse() = ParticipantResponse(
 	teamId = team?.id,
 	teamName = team?.name,
 	approvedState = approvedState,
+	disqualified = disqualified,
 )
