@@ -13,17 +13,20 @@
     import { tournamentApi } from '../sections/tournament/tournamentApi';
     import type { TournamentResponse } from '../sections/tournament/bodyClasses';
     import { participantApi } from '../sections/participant/participantApi';
+    import { teamLogoSrc } from '../helpers/teamIcons';
 
-    // props for which team to show, in which tournament, what user is logged in
+    // props for which team to show, in which tournament (needed for optimalization)
+    // TODO: (TEMPORARY) userID is there to see who is logged in
     const props = defineProps<{
         teamId: string
         tournamentId?: string
         userId?: string
     }>()
 
-    // mark active teams as active tab on navbar
+    // mark teams as active tab on navbar
     const activeTab: NavTab = "teams"
 
+    // helper variables
     const team = ref<TeamResponse | null>(null)
     const members = ref<TeamMemberResponse[]>([])
     const points = ref<PointResponse[]>([])
@@ -31,37 +34,43 @@
     const error = ref<string | null>(null)
 
     // is the team already a participant of the tournament
-    const isRegistered = ref(false)
+    const isJoined = ref(false)
     const isDeleted = ref(false)
 
-    // is the tournament onging
+    // did the tournament start
     const tournamentNotStarted = computed(() => tournament.value?.state === 'NOT_STARTED')
 
-    // true when the leader is logged in
+    // TODO: (TEMPORARY) probably will be different when proper logging will be available
     const isLeader = computed(() =>
         members.value.some((m) => m.userId === props.userId && m.isLeader)
     )
 
     // leader can edit team only before the tournament starts
     const canLeaderEdit = computed(() =>
-        isLeader.value && tournamentNotStarted
+        isLeader.value && tournamentNotStarted.value
     )
 
+    // callback for join tournament button
     async function joinTournament() {
         if (!props.tournamentId) return
         try {
+            // join tournament
             await participantApi.add(props.tournamentId, { teamId: props.teamId })
-            isRegistered.value = true
+            // mark it as joined
+            isJoined.value = true
         } catch (e) {
             console.error('failed to join tournament', e)
             alert('Failed to join tournament')
         }
     }
 
+    // callback for deletion of team
     async function deleteTeam() {
         if (!confirm(`Really delete team ${team.value?.name}?`)) return
         try {
+            // delete team
             await teamApi.delete(props.teamId)
+            // mark it as deleted
             isDeleted.value = true
         } catch (e) {
             console.error('failed to delete team', e)
@@ -69,9 +78,12 @@
         }
     }
 
+    // callback for removal of team member
     async function removeMember(member: TeamMemberResponse) {
         try {
+            // remove team member
             await teamMemberApi.remove(props.teamId, member.userId)
+            // remove it from member list
             members.value = members.value.filter((m) => m.userId !== member.userId)
         } catch (e) {
             console.error('failed to remove member', e)
@@ -83,16 +95,18 @@
     watch(() => [props.teamId, props.tournamentId] as const, async ([teamId, tournamentId]) => {
         error.value = null
         try {
-            // get team info
+            // get team and tournament info
             let participants
-            [team.value, members.value, points.value, tournament.value, participants] = await Promise.all([
+            [team.value, points.value, tournament.value, participants] = await Promise.all([
                 teamApi.getById(teamId),
-                teamMemberApi.getAll(teamId),
                 tournamentId ? getTeamPoints(teamId, tournamentId) : [],
                 tournamentId ? tournamentApi.getById(tournamentId) : null,
                 tournamentId ? participantApi.getAll(tournamentId) : [],
             ])
-            isRegistered.value = participants.some((p) => p.teamId === teamId)
+            // team response already contains its members
+            members.value = team.value.users
+            // check if the team is in some tournament
+            isJoined.value = participants.some((p) => p.teamId === teamId)
         } catch (e) {
             console.error('failed to load team', e)
             error.value = 'Failed to load team'
@@ -105,14 +119,14 @@
         <!-- NAVBAR -->
         <NavBar :active="activeTab"></NavBar>
 
-        <!-- TODO: DEBUG just for now -->
+        <!-- TODO: DEBUG print -->
         <div v-if="isLeader || tournament" class="team-info-status">
             <span v-if="isLeader">Leader</span>
             <span v-if="tournament">{{ tournament.state }}</span>
         </div>
 
         <!-- SITE BODY -->
-        <p v-if="isDeleted" class="team-info-status">Team was deleted</p>
+        <p v-if="isDeleted" class="team-info-status">Team was deleted :(</p>
         <p v-else-if="error">{{ error }}</p>
         <main v-else class="team-info-main">
             <!-- LIST MEMBERS OF THE TEAM -->
@@ -152,15 +166,9 @@
             <section class="team-info-logo">
                 <!-- TEAM LOGO -->
                 <img
-                    v-if="team?.logo"
-                    :src="`data:image/png;base64,${team.logo}`"
+                    v-if="team"
+                    :src="teamLogoSrc(team.logo, team.id)"
                     :alt="team.name"
-                    class="team-info-logo__img"
-                />
-                <img
-                    v-else
-                    src="../assets/02_avatar_head.png"
-                    alt="No logo"
                     class="team-info-logo__img"
                 />
 
@@ -169,10 +177,10 @@
                     <button
                         type="button"
                         class="team-info-actions__btn team-info-actions__btn--join"
-                        :disabled="!isLeader || isRegistered"
+                        :disabled="!isLeader || isJoined"
                         @click="joinTournament"
                     >
-                        {{ isRegistered ? 'Already joined' : 'Join tournament' }}
+                        {{ isJoined ? 'Already joined' : 'Join tournament' }}
                     </button>
                     <button
                         type="button"
@@ -227,7 +235,7 @@
     flex: 1;
     display: grid;
     grid-template-columns: 1fr 1fr;
-    align-items: start; /* panel only as tall as the member list */
+    align-items: start;
     gap: 24px;
     padding: 32px 100px;
 }
@@ -243,7 +251,6 @@
     vertical-align: middle;
 }
 
-/* push trash cans to the right edge of the table */
 .team-info-member__remove-cell {
     text-align: right;
 }
@@ -276,7 +283,7 @@
 
 .team-info-points {
     width: 100%;
-    margin-top: 32px; /* space between logo and points list */
+    margin-top: 32px;
 }
 
 .team-info-actions {
@@ -313,5 +320,4 @@
     aspect-ratio: 1;
     object-fit: contain;
 }
-
 </style>
