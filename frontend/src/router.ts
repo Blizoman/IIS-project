@@ -1,0 +1,32 @@
+import { createRouter, createWebHistory } from 'vue-router'
+import HomePage from './screens/HomePage.vue'
+import TournamentsPage from './screens/TournamentsPage.vue'
+import MatchesPage from './screens/MatchesPage.vue'
+import TeamsPage from './screens/TeamsPage.vue'
+import ProfilePage from './screens/ProfilePage.vue'
+import TeamInfo from './sections/team/TeamInfo.vue'
+import MatchInfo from './sections/match/MatchInfo.vue'
+
+// router for web history and navigation
+export const router = createRouter({
+  history: createWebHistory(),
+  routes: [
+    { path: '/', name: 'home', component: HomePage },
+    { path: '/tournaments', name: 'tournaments', component: TournamentsPage },
+    { path: '/matches', name: 'matches', component: MatchesPage },
+    { path: '/matches/:matchId', name: 'matchInfo', component: MatchInfo, props: true },
+    { path: '/teams', name: 'teams', component: TeamsPage },
+    {
+      path: '/teams/:teamId',
+      name: 'teamInfo',
+      component: TeamInfo,
+      props: (route) => ({
+        teamId: route.params.teamId,
+        tournamentId: route.query.tournamentId,
+      }),
+    },
+    { path: '/profile', name: 'profile', component: ProfilePage },
+    // unknown url -> home
+    { path: '/:pathMatch(.*)*', redirect: '/' },
+  ],
+})

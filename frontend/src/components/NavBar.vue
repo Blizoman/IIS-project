@@ -1,19 +1,16 @@
 <script setup lang="ts">
 import { navTabs, type NavTab } from '../data/nav'
-import { currentTab } from '../helpers/navigation'
+import { useRouter } from 'vue-router'
 
 defineProps<{
   active: NavTab
 }>()
 
-const emit = defineEmits<{
-  navigate: [tab: NavTab]
-}>()
+const router = useRouter()
 
-// TEMPORARY: direct tab switch, see helpers/navigation.ts
+// route names match NavTab ids, see router.ts
 function go(tab: NavTab) {
-  currentTab.value = tab
-  emit('navigate', tab)
+  router.push({ name: tab })
 }
 </script>
 

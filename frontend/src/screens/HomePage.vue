@@ -6,9 +6,10 @@ import { getMatches, type MatchRow } from '../data/matches'
 import { getTournaments, type TournamentRow } from '../data/tournaments'
 import { compareByStartDate, type ListFilter } from '../data/filters'
 import type { NavTab } from '../data/nav'
-import { currentTab } from '../helpers/navigation'
+import { useRouter } from 'vue-router'
 
 const activeTab: NavTab = 'home'
+const router = useRouter()
 
 const matches = ref<MatchRow[]>([])
 const tournaments = ref<TournamentRow[]>([])
@@ -31,11 +32,11 @@ function classifyTournament(tournament: TournamentRow): ListFilter {
 }
 
 function seeMoreMatches(_filter: ListFilter) {
-  currentTab.value = 'matches'
+  router.push({ name: 'matches' })
 }
 
 function seeMoreTournaments(_filter: ListFilter) {
-  currentTab.value = 'tournaments'
+  router.push({ name: 'tournaments' })
 }
 </script>
 
