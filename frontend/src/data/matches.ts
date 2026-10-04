@@ -22,7 +22,7 @@ export interface MatchRow {
 }
 
 // sums a participant's point values from a match's score entries
-function scoreFor(points: { participantId: string; value: number }[], participantId?: string): number {
+export function scoreFor(points: { participantId: string; value: number }[], participantId?: string): number {
 	if (!participantId) return 0
 	return points
 		.filter((p) => p.participantId === participantId)

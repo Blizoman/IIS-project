@@ -10,12 +10,13 @@
     import type { PointResponse } from '../sections/point/bodyClasses';
     import { tournamentApi } from '../sections/tournament/tournamentApi';
     import type { TournamentResponse } from '../sections/tournament/bodyClasses';
-    import avatarHead from '../assets/02_avatar_head.png';
+    import { scoreFor } from '../data/matches';
+    import { teamLogoSrc } from '../helpers/teamIcons';
     import AddPointForm from '../sections/point/AddPointForm.vue';
     import DisqualifyParticipant from '../sections/participant/DisqualifyParticipant.vue';
 
     // define prop to which match to show
-    // userId is the user looking at the page, the tournament manager can add points
+    // TODO: (TEMPORARY) userID is there to see who is logged in
     const props = defineProps<{
         matchId: string
         userId?: string
@@ -24,36 +25,32 @@
     // mark matches as active tab on navbar
     const activeTab: NavTab = "matches"
 
+    // helper variables
     const match = ref<MatchResponse | null>(null)
     const tournament = ref<TournamentResponse | null>(null)
     const participants = ref<MatchParticipantResponse[]>([])
     const points = ref<PointResponse[]>([])
     const error = ref<string | null>(null)
 
-    // points can be added only by the tournament manager while the match is running
+    // points can be added only by the tournament manager while the match is ongoing
     const canAddPoints = computed(() =>
         !!props.userId
         && tournament.value?.creatorId === props.userId
         && match.value?.state === 'ONGOING'
     )
 
+    // callback function which adds point into points list
     function onPointAdded(point: PointResponse) {
         points.value = [...points.value, point]
     }
 
-    // left and right side of the match
+    // participant info about either side 
     const left = computed(() => participants.value[0] ?? null)
     const right = computed(() => participants.value[1] ?? null)
 
-    // sum of point values of one side
-    function totalOf(side: MatchParticipantResponse | null): number {
-        if (!side) return 0
-        return points.value
-            .filter((p) => p.participantId === side.participantId)
-            .reduce((sum, p) => sum + p.value, 0)
-    }
-    const leftScore = computed(() => totalOf(left.value))
-    const rightScore = computed(() => totalOf(right.value))
+    // points of either side
+    const leftScore = computed(() => scoreFor(points.value, left.value?.participantId))
+    const rightScore = computed(() => scoreFor(points.value, right.value?.participantId))
 
     // compute score history (0:1, 1:1, 2:1, ...) (newest first)
     const scoreHistory = computed(() => {
@@ -66,24 +63,20 @@
                 else rightSum += p.value
                 return { ...p, score: `${leftSum}:${rightSum}` }
             })
-            // sums are counted from the oldest point, then flipped so the newest is on top
-            .reverse()
+            .reverse() // newest first
     })
-
-    // backend sends raw base64 without the data: prefix, no logo -> avatar head
-    function getLogo(participant: MatchParticipantResponse | null): string {
-        return participant?.logo ? `data:image/png;base64,${participant.logo}` : avatarHead
-    }
 
     // load match, its sides, points and tournament
     async function loadMatch(matchId: string) {
         error.value = null
         try {
+            // get match info
             [match.value, participants.value, points.value] = await Promise.all([
                 matchApi.getById(matchId),
                 matchApi.participants(matchId),
                 pointApi.allPoints(matchId),
             ])
+            // get tournament (in which the match is)
             tournament.value = await tournamentApi.getById(match.value.tournamentId)
         } catch (e) {
             console.error('failed to load match', e)
@@ -91,11 +84,12 @@
         }
     }
 
-    // disqualification ends the match on backend, so load the new state
+    // disqualification ends the match -> load the new state of match
     function onDisqualified() {
         loadMatch(props.matchId)
     }
 
+    // watch matchID so when it changes the screen shows new data
     watch(() => props.matchId, loadMatch, { immediate: true })
 </script>
 
@@ -118,20 +112,20 @@
 
                     <div class="match-info-board__body">
                         <div class="match-info-side">
-                            <img :src="getLogo(left)" :alt="left?.displayName ?? 'TBD'" class="match-info-side__logo" />
+                            <img :src="teamLogoSrc(left.logo, left?.participantId ?? '')" :alt="left?.displayName ?? 'TBD'" class="match-info-side__logo" />
                             <span class="match-info-side__name">{{ left?.displayName ?? 'TBD' }}</span>
                         </div>
 
                         <div class="match-info-score">{{ leftScore }} : {{ rightScore }}</div>
 
                         <div class="match-info-side">
-                            <img :src="getLogo(right)" :alt="right?.displayName ?? 'TBD'" class="match-info-side__logo" />
+                            <img :src="teamLogoSrc(right.logo, right?.participantId ?? '')" :alt="right?.displayName ?? 'TBD'" class="match-info-side__logo" />
                             <span class="match-info-side__name">{{ right?.displayName ?? 'TBD' }}</span>
                         </div>
                     </div>
                 </section>
 
-                <!-- ADD POINT, tournament manager only -->
+                <!-- ADD POINT FORM, tournament manager only -->
                 <AddPointForm
                     v-if="canAddPoints && tournament"
                     :match-id="matchId"
@@ -140,7 +134,7 @@
                     @added="onPointAdded"
                 />
 
-                <!-- DISQUALIFY, tournament manager only -->
+                <!-- DISQUALIFY PARTICIPANT, tournament manager only -->
                 <DisqualifyParticipant
                     v-if="canAddPoints"
                     :participants="participants"
@@ -181,14 +175,12 @@
     padding: 32px 100px;
 }
 
-/* scoreboard with the add point form under it */
 .match-info-left {
     display: flex;
     flex-direction: column;
     gap: 24px;
 }
 
-/* scoreboard looks like the ListPanel panels */
 .match-info-board {
     background: var(--color-surface);
     border: 1px solid var(--color-border);
