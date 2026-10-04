@@ -5,6 +5,7 @@ import SearchBar from '../components/SearchBar.vue'
 import PillButton from '../components/PillButton.vue'
 import SortButton from '../components/SortButton.vue'
 import { computed, onMounted, reactive, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import { getMatchesPage, type MatchRow } from '../data/matches'
 import { compareByStartDate, type ListFilter } from '../data/filters'
 import type { NavTab } from '../data/nav'
@@ -14,6 +15,7 @@ import { toggleSortField } from '../data/sortCycle'
 import { useStatePaging } from '../helpers/useStatePaging'
 
 const activeTab: NavTab = 'matches'
+const router = useRouter()
 
 const { items: matches, visibleRows, hasMore, loadInitial, seeMore } = useStatePaging(getMatchesPage)
 const searchQuery = ref('')
@@ -58,6 +60,11 @@ onMounted(async () => {
 function classify(match: MatchRow): ListFilter {
   return match.filter
 }
+
+// clicking a row opens the match detail
+function openMatch(match: MatchRow) {
+  router.push({ name: 'matchInfo', params: { matchId: match.id } })
+}
 </script>
 
 <template>
@@ -92,6 +99,7 @@ function classify(match: MatchRow): ListFilter {
         :col-widths="['15%', '15%', '30%', '28%', '12%']"
         default-filter="LIVE"
         @see-more="seeMore"
+        @row-click="openMatch"
       >
         <template #head>
           <th>Time</th>
@@ -122,6 +130,10 @@ function classify(match: MatchRow): ListFilter {
 </template>
 
 <style scoped>
+.matches :deep(.panel__row:not(.panel__row--empty)) {
+  cursor: pointer;
+}
+
 .matches {
   height: 100vh;
   overflow: hidden;

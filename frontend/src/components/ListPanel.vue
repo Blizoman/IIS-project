@@ -38,6 +38,8 @@ const props = defineProps<{
 const emit = defineEmits<{
   // pager mode: "load the next page for this tab", otherwise: "see more" clicked
   seeMore: [filter: ListFilter]
+  // which row was clicked
+  rowClick: [item: T]
 }>()
 
 // currently selected tab
@@ -143,6 +145,7 @@ const rows = computed<(T | null)[]>(() => {
           :key="i"
           class="panel__row"
           :class="{ 'panel__row--empty': row === null }"
+          @click="row !== null && emit('rowClick', row)"
         >
           <slot name="row" :item="row" />
         </tr>

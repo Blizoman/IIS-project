@@ -4,8 +4,8 @@ import TournamentsPage from './screens/TournamentsPage.vue'
 import MatchesPage from './screens/MatchesPage.vue'
 import TeamsPage from './screens/TeamsPage.vue'
 import ProfilePage from './screens/ProfilePage.vue'
-import TeamInfo from './screens/TeamInfo.vue'
-import MatchInfo from './screens/MatchInfo.vue'
+import TeamInfoPage from './screens/TeamInfoPage.vue'
+import MatchInfoPage from './screens/MatchInfoPage.vue'
 
 // router for web history and navigation
 export const router = createRouter({
@@ -14,12 +14,12 @@ export const router = createRouter({
     { path: '/', name: 'home', component: HomePage },
     { path: '/tournaments', name: 'tournaments', component: TournamentsPage },
     { path: '/matches', name: 'matches', component: MatchesPage },
-    { path: '/matches/:matchId', name: 'matchInfo', component: MatchInfo, props: true },
+    { path: '/matches/:matchId', name: 'matchInfo', component: MatchInfoPage, props: true },
     { path: '/teams', name: 'teams', component: TeamsPage },
     {
       path: '/teams/:teamId',
       name: 'teamInfo',
-      component: TeamInfo,
+      component: TeamInfoPage,
       props: (route) => ({
         teamId: route.params.teamId,
         tournamentId: route.query.tournamentId,
