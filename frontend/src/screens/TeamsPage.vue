@@ -153,7 +153,7 @@ function openTeam(team: TeamRow) {
         :items="teams"
         :compare="compareTeams"
         :max-rows="PAGE_SIZE"
-        :col-widths="['96px', '', '', '', '120px']"
+        :col-widths="['96px', '', '', '', '160px']"
         :has-more="hasMore"
         @see-more="loadNext"
         @row-click="openTeam"
@@ -214,14 +214,22 @@ function openTeam(team: TeamRow) {
   gap: 12px;
 }
 
+.teams__status--active,
+.teams__status--inactive {
+  /* column widened to 160px (above) so "Inactive" always fits in full -
+     this just documents the intent locally, it doesn't fight anything:
+     ListPanelGeneric's shared cell rule already sets white-space: nowrap,
+     this column just needed more width, not different wrapping behavior */
+  white-space: nowrap;
+  font-weight: 700;
+}
+
 .teams__status--active {
   color: var(--color-text);
-  font-weight: 700;
 }
 
 .teams__status--inactive {
   color: var(--color-live);
-  font-weight: 700;
 }
 
 .teams__logo {
