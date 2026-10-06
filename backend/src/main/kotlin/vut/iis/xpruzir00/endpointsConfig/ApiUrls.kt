@@ -38,6 +38,7 @@ object ApiUrls {
 		const val LOGOUT = "$BASE/logout"
 		const val REGISTER = "$BASE/register"
 		const val ME = "$BASE/me"
+		const val GET_ALL = "$BASE/getAll"
 		const val GET_BY_ID = "$BASE/{id}"
 		const val NICKNAME = "$BASE/me/nickname"
 		const val PASSWORD = "$BASE/me/password"
@@ -50,7 +51,6 @@ object ApiUrls {
 	object UserAsAdmin {
 		const val BASE = "/userAsAdmin"
 
-		const val GET_ALL = "$BASE/getAll"
 		const val ACTIVATE = "$BASE/{id}/activate"
 		const val DEACTIVATE = "$BASE/{id}/deactivate"
 		const val MAKE_ADMIN = "$BASE/{id}/make-admin"
