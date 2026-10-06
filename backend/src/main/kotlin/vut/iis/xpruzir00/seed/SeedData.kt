@@ -17,6 +17,8 @@ object SeedNames {
 		"richard", "robert", "samuel", "stefan", "tomas", "viktor", "matej", "dominik", "andrej",
 		"marian", "stanislav", "jana", "lucia", "zuzana", "katarina", "michaela", "veronika",
 		"natalia", "simona", "monika", "barbora", "eva", "alena", "silvia", "daniela", "kristina",
+		"juraj", "pavol", "denis", "kamil", "branislav", "igor", "ladislav", "rastislav", "emil",
+		"vladimir",
 	)
 	
 	val teamNameParts = listOf(

@@ -12,9 +12,17 @@ class UserSeeder(
 	private val userRepository: UserRepository,
 	private val passwordEncoder: PasswordEncoder,
 ) {
+	/** Saves seeded users and returns only those used in teams and tournaments, [LONER_COUNT] more are left out */
 	fun run(): List<User> {
 		val hashedPassword = passwordEncoder.getHashFrom(SEED_PASSWORD)
-		val nicknames = SeedNames.nicknames.shuffled(seedRandom).take(35)
+		val shuffledNicknames = SeedNames.nicknames.shuffled(seedRandom)
+		val nicknames = shuffledNicknames.take(35)
+		
+		userRepository.saveAll(
+			shuffledNicknames.drop(35).take(LONER_COUNT).map { nickname ->
+				User(nickname = nickname, password = hashedPassword, dateOfBirth = randomBirthDate())
+			},
+		)
 		val adminNicknames = nicknames.take(5).toSet()
 		val inactiveNicknames = nicknames.shuffled(seedRandom).take(3).toSet()
 		
@@ -43,4 +51,8 @@ class UserSeeder(
 		/* minute = */
 		0,
 	)
+	
+	private companion object {
+		const val LONER_COUNT = 20
+	}
 }

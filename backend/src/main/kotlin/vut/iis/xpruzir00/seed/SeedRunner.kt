@@ -2,9 +2,13 @@ package vut.iis.xpruzir00.seed
 
 import org.springframework.boot.CommandLineRunner
 import org.springframework.stereotype.Component
+import vut.iis.xpruzir00.sections.participant.ParticipantRepository
 import vut.iis.xpruzir00.sections.participant.ParticipantResponse
+import vut.iis.xpruzir00.sections.teammember.TeamMemberRepository
 import vut.iis.xpruzir00.sections.tournament.ParticipantType
+import vut.iis.xpruzir00.sections.tournament.TournamentRepository
 import vut.iis.xpruzir00.sections.user.User
+import vut.iis.xpruzir00.sections.user.UserRepository
 import java.util.UUID
 import kotlin.math.ceil
 import kotlin.math.log2
@@ -27,6 +31,10 @@ class SeedRunner(
 	private val tournamentSeeder: TournamentSeeder,
 	private val participantSeeder: ParticipantSeeder,
 	private val matchSeeder: MatchSeeder,
+	private val userRepository: UserRepository,
+	private val tournamentRepository: TournamentRepository,
+	private val teamMemberRepository: TeamMemberRepository,
+	private val participantRepository: ParticipantRepository,
 ) : CommandLineRunner {
 	/** Full 2..16 spread so bracket generation hits every bye pattern, not just powers of 2 */
 	private val participantCounts = (2..16).toList()
@@ -45,6 +53,25 @@ class SeedRunner(
 		}
 		
 		println("\n\tSeed done: ${users.size} users, $teamsCreated teams, 60 tournaments")
+		printExampleLogins()
+	}
+	
+	/** Prints one admin, tournament creator, team leader and user without team or tournament */
+	private fun printExampleLogins() {
+		val admin = userRepository.findAll().first { it.isAdmin }
+		val creator = tournamentRepository.findAll().first().creator
+		val leader = teamMemberRepository.findAll().first { it.isLeader }.user
+		val teamUserIds = teamMemberRepository.findAll().map { it.user.id }.toSet()
+		val unregistered = userRepository.findAll().first {
+			it.id !in teamUserIds && participantRepository.findByUserId(it.id!!).isEmpty()
+		}
+		
+		println()
+		println("\tLogin with password `$SEED_PASSWORD` as:")
+		println("\t- admin: ${admin.nickname}")
+		println("\t- tournament creator: ${creator.nickname}")
+		println("\t- team leader: ${leader.nickname}")
+		println("\t- no team or tournament: ${unregistered.nickname}")
 	}
 	
 	private fun seedTournament(
