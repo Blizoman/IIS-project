@@ -33,12 +33,13 @@ function toRow(t: TeamResponse): TeamRow {
 /**
  * Loads one backend page of teams as list rows, active teams first
  * @param page 0-based page index
+ * @param wantActive omit/`undefined` = all, `true` = only active, `false` = only inactive
  * @returns `TeamPage` - 200
  *
  * Errors: rejects when request fails (no codes expected, endpoint is public)
  */
-export async function getTeamsPage(page: number): Promise<TeamPage> {
-	const result = await teamApi.getAll({ page, size: PAGE_SIZE })
+export async function getTeamsPage(page: number, wantActive?: boolean): Promise<TeamPage> {
+	const result = await teamApi.getAll({ page, size: PAGE_SIZE, wantActive })
 
 	return { rows: result.content.map(toRow), hasMore: result.number + 1 < result.totalPages }
 }

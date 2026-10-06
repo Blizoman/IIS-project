@@ -42,10 +42,10 @@ class TeamController(
 ) {
 	@GetMapping(ApiUrls.Team.GET_ALL)
 	fun getAll(
-		@RequestParam(required = false) getOnlyActive: Boolean?,
+		@RequestParam(required = false) wantActive: Boolean?,
 		pageable: Pageable,
 	): Page<TeamResponse> = teamRepository.findAll()
-		.filter { getOnlyActive != true || it.isActive }
+		.filter { wantActive == null || it.isActive == wantActive }
 		.toPage(teamOrder, pageable)
 		.map {
 			it.toResponse(

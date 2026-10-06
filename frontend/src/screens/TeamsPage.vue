@@ -5,7 +5,7 @@ import AddButton from '../components/AddButton.vue'
 import SortButton from '../components/SortButton.vue'
 import PillButton from '../components/PillButton.vue'
 import ListPanelGeneric from '../components/ListPanelGeneric.vue'
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { getTeamsPage, type TeamRow } from '../data/teams'
 import type { NavTab } from '../data/nav'
@@ -24,12 +24,13 @@ const activeTab: NavTab = 'teams'
 
 const router = useRouter()
 
-// every team, loaded fully up front (see loadAll) so the Active/Inactive toggle
-// and the pager both work over the real, complete dataset
+// one backend page at a time, per the current Active/Inactive selection -
+// real lazy paging now that the backend supports a real tristate filter
+// (`wantActive`: omit = all, true = only active, false = only inactive)
 const teams = ref<TeamRow[]>([])
-// true while loadAll is still fetching backend pages - passed as this panel's
-// has-more so the pager's Next button isn't falsely enabled past real data
-const loading = ref(true)
+const nextPage = ref(0)
+const hasMore = ref(true)
+let loadingPage = false
 const searchQuery = ref('')
 
 // reactive, not staged behind an "Apply" button - same pattern as Tournaments/Matches
@@ -53,15 +54,19 @@ function toggleStatus(status: TeamStatus) {
   }
 }
 
-// search and the Active/Inactive toggle both stay client-side, over the fully
-// loaded team list - the backend has no "inactive only" filter, only "active
-// only", so narrowing this per-status server-side isn't an option here
+// derives the backend `wantActive` param from the two toggle pills - both (or
+// neither, which can't actually happen, see toggleStatus) on means "all"
+const wantActiveParam = computed<boolean | undefined>(() => {
+  const active = filter.statuses.includes('ACTIVE')
+  const inactive = filter.statuses.includes('INACTIVE')
+  return active === inactive ? undefined : active
+})
+
+// search stays client-side, but now only over the pages already loaded for the
+// current status selection - the backend has no name/captain query param yet
+// (same known limitation as Tournaments/Matches search)
 const filteredTeams = computed(() =>
-  teams.value.filter(
-    (t) =>
-      filter.statuses.includes(t.isActive ? 'ACTIVE' : 'INACTIVE') &&
-      matchesQuery(searchQuery.value, t.name, t.captain),
-  ),
+  teams.value.filter((t) => matchesQuery(searchQuery.value, t.name, t.captain)),
 )
 
 function compareTeams(a: TeamRow, b: TeamRow): number {
@@ -73,30 +78,33 @@ function compareTeams(a: TeamRow, b: TeamRow): number {
     : dir * a.creationDate.localeCompare(b.creationDate)
 }
 
-// fetches every backend page up front - needed because the Active/Inactive
-// toggle filters client-side: paging lazily (one backend page per "Next" click)
-// left the pager thinking there was only one page of e.g. Inactive teams (since
-// that's all that had been loaded so far, out of many more active-first pages),
-// while "has more" stayed true, so Next kept fetching page after page that got
-// filtered away instead of ever stopping where the real, filtered data does
-async function loadAll() {
-  let page = 0
-  let hasMore = true
+// fetches the next backend page for the current status selection - called by
+// the pager's "Next" once it reaches the loaded frontier
+async function loadNext() {
+  if (!hasMore.value || loadingPage) return
+  loadingPage = true
   try {
-    while (hasMore) {
-      const result = await getTeamsPage(page)
-      teams.value.push(...result.rows)
-      hasMore = result.hasMore
-      page++
-    }
+    const result = await getTeamsPage(nextPage.value, wantActiveParam.value)
+    teams.value.push(...result.rows)
+    hasMore.value = result.hasMore
+    nextPage.value++
   } catch (e) {
     console.error('failed to load teams', e)
   } finally {
-    loading.value = false
+    loadingPage = false
   }
 }
 
-onMounted(loadAll)
+// starts over from page 0 for a (new) status selection
+async function resetAndLoad() {
+  teams.value = []
+  nextPage.value = 0
+  hasMore.value = true
+  await loadNext()
+}
+
+onMounted(resetAndLoad)
+watch(wantActiveParam, resetAndLoad)
 
 function openTeam(team: TeamRow) {
   router.push({ name: 'teamInfo', params: { teamId: team.id } })
@@ -138,6 +146,7 @@ function openTeam(team: TeamRow) {
       </div>
 
       <ListPanelGeneric
+        :key="String(wantActiveParam)"
         title="Teams"
         class="teams__panel"
         pager
@@ -145,7 +154,8 @@ function openTeam(team: TeamRow) {
         :compare="compareTeams"
         :max-rows="PAGE_SIZE"
         :col-widths="['96px', '', '', '', '120px']"
-        :has-more="loading"
+        :has-more="hasMore"
+        @see-more="loadNext"
         @row-click="openTeam"
       >
         <template #head>
