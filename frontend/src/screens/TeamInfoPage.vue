@@ -130,7 +130,11 @@
         <p v-else-if="error">{{ error }}</p>
         <main v-else class="team-info-main">
             <!-- LIST MEMBERS OF THE TEAM -->
-            <ListPanelGeneric :title="team?.name" :items="members">
+            <ListPanelGeneric
+                :title="team?.name"
+                :items="members"
+                :col-widths="canLeaderEdit ? ['', '', '64px'] : ['', '']"
+            >
                 <template #head>
                     <th>Members</th>
                     <th>Joined</th>
@@ -197,6 +201,7 @@
                     v-if="tournamentId && !tournamentNotStarted"
                     :title="`Scored points in ${tournament?.title ?? ''}`"
                     :items="points"
+                    :col-widths="['', '', '']"
                     class="team-info-points"
                 >
                     <template #head>

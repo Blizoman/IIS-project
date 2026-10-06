@@ -143,7 +143,7 @@
             </div>
 
             <!-- SCORE HISTORY -->
-            <ListPanelGeneric title="Score history" :items="scoreHistory">
+            <ListPanelGeneric title="Score history" :items="scoreHistory" :col-widths="['', '', '']">
                 <template #head>
                     <th>Score</th>
                     <th>Scored by</th>
