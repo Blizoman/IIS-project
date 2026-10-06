@@ -1,22 +1,29 @@
 <script setup lang="ts">
 import NavBar from '../components/NavBar.vue'
 import ListPanel from '../components/ListPanel.vue'
-import { onMounted, ref } from 'vue'
-import { getMatches, type MatchRow } from '../data/matches'
-import { getTournaments, type TournamentRow } from '../data/tournaments'
+import { onMounted } from 'vue'
+import { getMatchesPage, type MatchRow } from '../data/matches'
+import { getTournamentsPage, type TournamentRow } from '../data/tournaments'
 import { compareByStartDate, type ListFilter } from '../data/filters'
 import type { NavTab } from '../data/nav'
 import { useRouter } from 'vue-router'
+import { useStatePaging } from '../helpers/useStatePaging'
 
 const activeTab: NavTab = 'home'
 const router = useRouter()
 
-const matches = ref<MatchRow[]>([])
-const tournaments = ref<TournamentRow[]>([])
+// real per-tab backend pages (one request per LIVE/FINISHED/UPCOMING, via
+// `state`/`wantedState`) instead of one flat `ALL_PAGE_SIZE` batch filtered
+// client-side - that silently hid an entire tab once there were more rows of
+// another state than fit in one batch (e.g. FINISHED missing from the first
+// 40 once enough LIVE/UPCOMING rows existed)
+const { items: matches, loadInitial: loadMatches } = useStatePaging<MatchRow>(getMatchesPage)
+const { items: tournaments, loadInitial: loadTournaments } =
+  useStatePaging<TournamentRow>(getTournamentsPage)
 
 onMounted(async () => {
   try {
-    ;[matches.value, tournaments.value] = await Promise.all([getMatches(), getTournaments()])
+    await Promise.all([loadMatches(), loadTournaments()])
   } catch (e) {
     console.error('failed to load home page data', e)
     //TODO: show some error or something (from TeslaRam, idk what you are doing on FE)

@@ -1,4 +1,3 @@
-import { ALL_PAGE_SIZE } from '../helpers/apiClient'
 import { matchApi } from '../sections/match/matchApi'
 import type { MatchResponse } from '../sections/match/bodyClasses'
 import { pointApi } from '../sections/point/pointApi'
@@ -80,22 +79,10 @@ async function toRow(m: MatchResponse, titles: Map<string, string>): Promise<Mat
 }
 
 /**
- * Loads a batch of matches as list rows - used by HomePage's small preview
- * panel, which doesn't paginate itself
- * @returns `MatchRow[]` - 200
- *
- * Errors: rejects when any request fails (no codes expected, endpoints are public)
- */
-export async function getMatches(): Promise<MatchRow[]> {
-	const [matches, titles] = await Promise.all([matchApi.getAll({ size: ALL_PAGE_SIZE }), getTitles()])
-
-	return Promise.all(matches.content.map((m) => toRow(m, titles)))
-}
-
-/**
  * Loads one real backend page of matches for a given LIVE/FINISHED/UPCOMING tab
- * (`EventState`) - used by MatchesPage for actual "see more" pagination instead
- * of `getMatches()`'s single all-up-front batch
+ * (`EventState`) - used by MatchesPage and HomePage's preview panel alike via
+ * `useStatePaging`, one real request per tab instead of one flat batch
+ * filtered client-side
  * @returns `StatePage<MatchRow>` - 200
  *
  * Errors: rejects when request fails (no codes expected, endpoint is public)
