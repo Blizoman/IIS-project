@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import NavBar from '../components/NavBar.vue'
 import SearchBar from '../components/SearchBar.vue'
@@ -48,6 +48,14 @@ const memberSearchQuery = ref('')
 const appliedMemberSearch = useDebounced(memberSearchQuery, 300)
 const searchResults = ref<UserResponse[]>([])
 
+// clicking a result only selects it (see selectUser) - + is what actually adds
+// them. Cleared eagerly the moment the query changes again (not debounced),
+// so a stale selection from a previous search can never be added by mistake.
+const selectedUser = ref<UserResponse | null>(null)
+watch(memberSearchQuery, () => {
+  selectedUser.value = null
+})
+
 // NOTE: `/user/getAll` requires being logged in - until the real session/auth
 // flow exists (see PLAN.md), this needs an already-authenticated browser
 // session to return anything instead of 401
@@ -66,16 +74,41 @@ watch(appliedMemberSearch, async (query) => {
   }
 })
 
-function addPendingMember(user: UserResponse) {
-  pendingMembers.value.push({ userId: user.id, nickname: user.nickname })
-  searchResults.value = searchResults.value.filter((u) => u.id !== user.id)
+interface HighlightedResult {
+  user: UserResponse
+  before: string
+  match: string
+  after: string
 }
 
-// the single "+" beside the search bar adds the top match - rows in the
-// dropdown below stay clickable too, for picking a different one when
-// several users match the same query
-function addTopSearchResult() {
-  if (searchResults.value.length) addPendingMember(searchResults.value[0])
+// splits each result's nickname around the matched substring (original
+// casing kept) so the template can highlight it with a <span> - no v-html
+const highlightedResults = computed<HighlightedResult[]>(() => {
+  const query = appliedMemberSearch.value.trim().toLowerCase()
+  return searchResults.value.map((user) => {
+    const index = query ? user.nickname.toLowerCase().indexOf(query) : -1
+    if (index === -1) return { user, before: user.nickname, match: '', after: '' }
+    return {
+      user,
+      before: user.nickname.slice(0, index),
+      match: user.nickname.slice(index, index + query.length),
+      after: user.nickname.slice(index + query.length),
+    }
+  })
+})
+
+function selectUser(user: UserResponse) {
+  selectedUser.value = user
+}
+
+// the only way a user gets into pendingMembers - adds whichever result was
+// explicitly selected, never just "the first match"
+function addSelectedUser() {
+  if (!selectedUser.value) return
+  pendingMembers.value.push({ userId: selectedUser.value.id, nickname: selectedUser.value.nickname })
+  selectedUser.value = null
+  memberSearchQuery.value = ''
+  searchResults.value = []
 }
 
 const confirming = ref(false)
@@ -116,20 +149,26 @@ function cancel() {
     <main class="team-create-main">
       <section class="team-create-members">
         <div class="team-create-search">
-          <SearchBar v-model="memberSearchQuery" placeholder="Search users to add" />
-          <AddButton stretch :disabled="!searchResults.length" @click="addTopSearchResult" />
-        </div>
+          <div class="team-create-search__bar">
+            <SearchBar v-model="memberSearchQuery" placeholder="Search users to add" />
 
-        <ul v-if="searchResults.length" class="team-create-results">
-          <li
-            v-for="user in searchResults"
-            :key="user.id"
-            class="team-create-results__row"
-            @click="addPendingMember(user)"
-          >
-            {{ user.nickname }}
-          </li>
-        </ul>
+            <ul v-if="highlightedResults.length" class="team-create-results">
+              <li
+                v-for="r in highlightedResults"
+                :key="r.user.id"
+                class="team-create-results__row"
+                :class="{ 'team-create-results__row--selected': selectedUser?.id === r.user.id }"
+                @click="selectUser(r.user)"
+              >
+                <span>{{ r.before }}</span
+                ><span class="team-create-results__match">{{ r.match }}</span
+                ><span>{{ r.after }}</span>
+              </li>
+            </ul>
+          </div>
+
+          <AddButton stretch :disabled="!selectedUser" @click="addSelectedUser" />
+        </div>
 
         <ListPanelGeneric title="Members" :items="pendingMembers" :col-widths="['', '', '64px']">
           <template #head>
@@ -225,25 +264,61 @@ function cancel() {
   height: 42px;
 }
 
+.team-create-search__bar {
+  /* anchors the results dropdown below - flex:1 + display:flex lets SearchBar's
+     own `flex: 1` still fill this wrapper's width exactly as before */
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+}
+
 .team-create-results {
+  /* overlay: same width as the search bar (not the + button), floats above
+     the Members table instead of pushing it down */
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  right: 0;
+  z-index: 20;
+  max-height: 320px;
+  overflow-y: auto;
   list-style: none;
   margin: 0;
-  padding: 0;
+  padding: 6px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 4px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.35);
 }
 
 .team-create-results__row {
   padding: 8px 14px;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
   border-radius: var(--radius);
   cursor: pointer;
 }
 
 .team-create-results__row:hover {
   background: var(--color-bg);
+}
+
+.team-create-results__row--selected {
+  background: var(--color-primary);
+  color: var(--color-primary-text);
+}
+
+.team-create-results__match {
+  color: var(--color-primary);
+  font-weight: 700;
+}
+
+.team-create-results__row--selected .team-create-results__match {
+  /* the row's own background is already --color-primary - inherit the
+     selected row's (high-contrast) text color instead of disappearing */
+  color: inherit;
 }
 
 .team-create-member__remove-cell {
