@@ -147,7 +147,7 @@ function compareTournaments(a: TournamentRow, b: TournamentRow, listFilter: List
       </div>
 
       <ListPanel
-        :key="appliedQuery"
+        :reset-page-token="appliedQuery"
         title="Tournaments"
         :items="filteredTournaments"
         :classify="classify"

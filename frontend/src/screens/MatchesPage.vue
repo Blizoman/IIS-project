@@ -102,7 +102,7 @@ function openMatch(match: MatchRow) {
       </div>
 
       <ListPanel
-        :key="appliedQuery"
+        :reset-page-token="appliedQuery"
         title="Matches"
         :items="matches"
         :classify="classify"

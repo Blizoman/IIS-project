@@ -33,6 +33,13 @@ const props = defineProps<{
   // that just emits `seeMore` once - Home doesn't page through rows at all, it
   // navigates to the full screen instead, so there's no page to page through.
   pager?: boolean
+  // change this value (e.g. pass a debounced search query) whenever `items`
+  // was reloaded from backend page 0 for a reason unrelated to the tab switch
+  // itself - resets the pager's internal page cursor back to the first page.
+  // Deliberately a prop watch, not a `:key` remount on this component: a
+  // remount would also reset `selected` (the chosen LIVE/FINISHED/UPCOMING
+  // tab) back to `defaultFilter`, which is exactly the bug this avoids.
+  resetPageToken?: unknown
 }>()
 
 const emit = defineEmits<{
@@ -51,6 +58,15 @@ const pageIndex = ref(0)
 watch(selected, () => {
   pageIndex.value = 0
 })
+
+// a new search query (or whatever the parent passes) reloaded `items` from
+// backend page 0 - follow it without touching `selected`
+watch(
+  () => props.resetPageToken,
+  () => {
+    pageIndex.value = 0
+  },
+)
 
 // how many loaded items belong to the selected tab
 const matchingCount = computed(
