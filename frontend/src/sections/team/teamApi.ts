@@ -12,8 +12,8 @@ export interface TeamFilters {
 export const teamApi = {
 	/**
 	 * Lists teams, active first, then by name
-	 * @param params optional `TeamFilters` - `wantActive` (omit/`null` = all, `true` = only active,
-	 * `false` = only inactive), `wantedNameQuery` (substring against team name), `page`, `size`
+	 * @param params optional `TeamFilters` - `wantActive` (`true` = only active, `false` = only inactive, omit = all), `wantedNameQuery`,
+	 * `page`, `size`
 	 * @returns `Page<TeamResponse>` - 200
 	 */
 	getAll: (params?: TeamFilters) =>

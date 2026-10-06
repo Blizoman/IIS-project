@@ -43,7 +43,7 @@ export const matchApi = {
 
 	/**
 	 * Lists matches of logged-in user (direct or via team)
-	 * @param params optional `state` (omitting returns all), `page`, `size`
+	 * @param params optional `state` (omitting returns all), `wantedTournamentTitleQuery`, `page`, `size`
 	 * @returns `Page<MatchResponse>` - 200
 	 */
 	mine: (params?: MatchFilters) =>
