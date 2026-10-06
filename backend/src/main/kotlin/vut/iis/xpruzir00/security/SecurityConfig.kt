@@ -75,6 +75,8 @@ class SecurityConfig(
 					/* ...patterns = */
 					ApiUrls.User.ME,
 					ApiUrls.Match.MINE,
+					ApiUrls.Tournament.MINE_PARTICIPATED,
+					ApiUrls.Tournament.MINE_CREATED,
 				).authenticated()
 				/** PUBLIC */
 				.requestMatchers(

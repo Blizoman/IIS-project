@@ -5,6 +5,8 @@ object ApiUrls {
 		private const val BASE = "/tournament"
 		
 		const val GET_ALL = "$BASE/getAll"
+		const val MINE_PARTICIPATED = "$BASE/mineParticipated"
+		const val MINE_CREATED = "$BASE/mineCreated"
 		const val GET_BY_ID = "$BASE/{id}"
 		const val MATCHES = "$BASE/{id}/matches"
 		const val CREATE = "$BASE/create"

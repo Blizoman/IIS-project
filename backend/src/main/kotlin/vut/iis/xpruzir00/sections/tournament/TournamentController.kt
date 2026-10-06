@@ -27,6 +27,7 @@ import vut.iis.xpruzir00.sections.matchparticipant.MatchParticipantRepository
 import vut.iis.xpruzir00.sections.participant.Participant
 import vut.iis.xpruzir00.sections.participant.ParticipantRepository
 import vut.iis.xpruzir00.sections.point.PointRepository
+import vut.iis.xpruzir00.sections.teammember.TeamMemberRepository
 import vut.iis.xpruzir00.sections.user.UserRepository
 import vut.iis.xpruzir00.security.orNotFound
 import vut.iis.xpruzir00.states.ApprovedState
@@ -42,6 +43,7 @@ class TournamentController(
 	private val matchParticipantRepository: MatchParticipantRepository,
 	private val pointRepository: PointRepository,
 	private val userRepository: UserRepository,
+	private val teamMemberRepository: TeamMemberRepository,
 ) {
 	@GetMapping(ApiUrls.Tournament.GET_ALL)
 	fun getAll(
@@ -50,33 +52,86 @@ class TournamentController(
 		@RequestParam(required = false) wantedSportQuery: String?,
 		@RequestParam(required = false) wantedTitleQuery: String?,
 		pageable: Pageable,
+	): Page<TournamentResponse> = tournamentRepository.findAll().filterToPage(
+			wantedState,
+			wantedParticipantType,
+			wantedSportQuery,
+			wantedTitleQuery,
+			pageable,
+		)
+	
+	@GetMapping(ApiUrls.Tournament.MINE_PARTICIPATED)
+	fun mineParticipated(
+		auth: Authentication,
+		@RequestParam(required = false) wantedState: EventState?,
+		@RequestParam(required = false) wantedParticipantType: ParticipantType?,
+		@RequestParam(required = false) wantedSportQuery: String?,
+		@RequestParam(required = false) wantedTitleQuery: String?,
+		pageable: Pageable,
 	): Page<TournamentResponse> {
-		val tournaments = when {
-			wantedState != null && wantedParticipantType != null ->
-				tournamentRepository.findByStateAndParticipantType(wantedState, wantedParticipantType)
-			
-			wantedState != null -> tournamentRepository.findByState(wantedState)
-			wantedParticipantType != null ->
-				tournamentRepository.findByParticipantType(wantedParticipantType)
-			
-			else -> tournamentRepository.findAll()
-		}
-		val normalizedSportQuery =
-			wantedSportQuery?.trim()?.takeUnless { it.isBlank() }?.normalizedForSearch()
-		val normalizedTitleQuery =
-			wantedTitleQuery?.trim()?.takeUnless { it.isBlank() }?.normalizedForSearch()
+		val user = userRepository.findByNickname(auth.name)!!
+		val teamIds = teamMemberRepository.findByUserId(user.id!!).map { it.team.id!! }
+		val participatingIds = (
+			participantRepository.findByUserId(user.id!!) +
+				participantRepository.findByTeamIdIn(teamIds)
+			).map { it.tournament.id!! }
 		
-		return tournaments
-			.filter {
+		return tournamentRepository.findAllById(participatingIds)
+			.filterToPage(
+				wantedState,
+				wantedParticipantType,
+				wantedSportQuery,
+				wantedTitleQuery,
+				pageable,
+			)
+	}
+	
+	@GetMapping(ApiUrls.Tournament.MINE_CREATED)
+	fun mineCreated(
+		auth: Authentication,
+		@RequestParam(required = false) wantedState: EventState?,
+		@RequestParam(required = false) wantedParticipantType: ParticipantType?,
+		@RequestParam(required = false) wantedSportQuery: String?,
+		@RequestParam(required = false) wantedTitleQuery: String?,
+		pageable: Pageable,
+	): Page<TournamentResponse> {
+		val user = userRepository.findByNickname(auth.name)!!
+		
+		return tournamentRepository.findByCreatorId(user.id!!)
+			.filterToPage(
+				wantedState,
+				wantedParticipantType,
+				wantedSportQuery,
+				wantedTitleQuery,
+				pageable,
+			)
+	}
+	
+	/** Keeps tournaments matching `state`, `participantType`, `sportQuery` and `titleQuery`, then pages them */
+	private fun List<Tournament>.filterToPage(
+		state: EventState?,
+		participantType: ParticipantType?,
+		sportQuery: String?,
+		titleQuery: String?,
+		pageable: Pageable,
+	): Page<TournamentResponse> {
+		val normalizedSportQuery =
+			sportQuery?.trim()?.takeUnless { it.isBlank() }?.normalizedForSearch()
+		val normalizedTitleQuery =
+			titleQuery?.trim()?.takeUnless { it.isBlank() }?.normalizedForSearch()
+		
+		return filter {
+			(state == null || it.state == state) &&
+				(participantType == null || it.participantType == participantType) &&
 				(
 					normalizedSportQuery == null ||
 					it.sport.normalizedForSearch().contains(normalizedSportQuery)
 				) &&
-					(
-						normalizedTitleQuery == null ||
+				(
+					normalizedTitleQuery == null ||
 						it.title.normalizedForSearch().contains(normalizedTitleQuery)
 					)
-			}
+		}
 			.map { it.toResponse() }
 			.toPage(pageable)
 	}
