@@ -134,11 +134,12 @@
                 :title="team?.name"
                 :items="members"
                 :col-widths="canLeaderEdit ? ['', '', '64px'] : ['', '']"
+                :row-hover="false"
             >
                 <template #head>
                     <th>Members</th>
                     <th>Joined</th>
-                    <th v-if="canLeaderEdit" class="team-info-member__remove-cell"></th>
+                    <th v-if="canLeaderEdit" class="panel__action-cell"></th>
                 </template>
                 <template #row="{ item }">
                     <td class="team-info-member__name">
@@ -152,7 +153,7 @@
                         />
                     </td>
                     <td>{{ formatDate(item.joinedDate) }}</td>
-                    <td v-if="canLeaderEdit" class="team-info-member__remove-cell">
+                    <td v-if="canLeaderEdit" class="panel__action-cell">
                         <!-- leader can't remove themselves, team would end up without leader -->
                         <button
                             v-if="!item.isLeader"
@@ -202,6 +203,7 @@
                     :title="`Scored points in ${tournament?.title ?? ''}`"
                     :items="points"
                     :col-widths="['', '', '']"
+                    :row-hover="false"
                     class="team-info-points"
                 >
                     <template #head>
@@ -254,10 +256,6 @@
     height: 28px;
     padding-bottom: 5px;
     vertical-align: middle;
-}
-
-.team-info-member__remove-cell {
-    text-align: right;
 }
 
 .team-info-member__remove {

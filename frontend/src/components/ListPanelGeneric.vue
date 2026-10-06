@@ -23,6 +23,18 @@ const props = defineProps<{
   // true: bidirectional ‹ N › pager, real backend pagination. false/omitted: plain
   // "see more" link that just emits `seeMore` once.
   pager?: boolean
+  // caps the table's rendered height (CSS length, e.g. "620px") and scrolls
+  // internally past it instead of growing the page (header scrolls together
+  // with the rows - see note below on why it isn't pinned). Independent of
+  // `maxRows`/`pager` (those control pagination; this is purely a height
+  // cap). Omitted (every other page today) -> table grows to fit every row,
+  // unchanged existing behavior.
+  maxHeight?: string
+  // true (default): rows get a hover background - meant for rows that emit
+  // `rowClick` (e.g. TeamsPage). Pass false for a plain, non-clickable list
+  // (e.g. a team's member roster) so hovering doesn't visually suggest
+  // interactivity that isn't there.
+  rowHover?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -80,7 +92,7 @@ const rows = computed<(T | null)[]>(() => {
 </script>
 
 <template>
-  <section class="panel">
+  <section class="panel" :class="{ 'panel--no-row-hover': rowHover === false }">
     <!-- optional title bar -->
     <div v-if="title" class="panel__header">
       <span class="panel__header-accent" />
@@ -94,6 +106,8 @@ const rows = computed<(T | null)[]>(() => {
       :style="{
         gridTemplateColumns: (colWidths ?? []).map((w) => `minmax(0, ${w || '1fr'})`).join(' '),
         gridTemplateRows: `auto repeat(${rows.length}, minmax(0, 1fr))`,
+        maxHeight: maxHeight,
+        overflowY: maxHeight ? 'auto' : undefined,
       }"
     >
       <thead>
@@ -205,6 +219,15 @@ const rows = computed<(T | null)[]>(() => {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  /* NOT position:sticky here on purpose - thead/tr are `display:contents` (so
+     th/td sit directly in the grid, see .panel__table above) and `.panel` has
+     `overflow:hidden` for its rounded corners. `position:sticky` on a grid
+     item whose sticky containing block is an `overflow:hidden` ancestor,
+     combined with `display:contents` parents, is a known fragile combination
+     across browsers - it mispainted a solid z-indexed box over body rows
+     instead of just pinning the header. Simpler/safe trade-off: when
+     `maxHeight` makes the table scroll, the header scrolls together with the
+     rows instead of staying pinned. */
 }
 
 .panel__row :slotted(td) {
@@ -217,17 +240,43 @@ const rows = computed<(T | null)[]>(() => {
 }
 
 /* tr is display: contents (no box of its own), so the "rounded row" is faked by
-   rounding the outer corners of its first and last cell */
-.panel__row:not(.panel__row--empty):hover :slotted(td) {
+   rounding the outer corners of its first and last cell. Scoped under
+   `.panel:not(.panel--no-row-hover)` so pages with non-clickable rows (no
+   `rowHover` prop, or `:row-hover="false"`) can opt out entirely. */
+.panel:not(.panel--no-row-hover) .panel__row:not(.panel__row--empty):hover :slotted(td) {
   background: var(--color-bg);
 }
 
-.panel__row:not(.panel__row--empty):hover :slotted(td:first-child) {
+.panel:not(.panel--no-row-hover) .panel__row:not(.panel__row--empty):hover :slotted(td:first-child) {
   border-radius: var(--radius) 0 0 var(--radius);
 }
 
-.panel__row:not(.panel__row--empty):hover :slotted(td:last-child) {
+.panel:not(.panel--no-row-hover) .panel__row:not(.panel__row--empty):hover :slotted(td:last-child) {
   border-radius: 0 var(--radius) var(--radius) 0;
+}
+
+/* Opt-in exception for a cell holding only an action control (e.g. a small
+   remove button), not text - the consuming page adds this class to its
+   slotted <td>/<th>. Why this has to live HERE (not as a plain override in
+   the consuming page): the base `.panel__row :slotted(td)` rule above
+   compiles with this component's scope-id attributes baked into the
+   selector (`.panel__row[data-v-xxx] td[data-v-xxx-s]`), which out-specifies
+   a plain one-class rule written in the consuming page's own <style scoped>
+   - so a page-local override of overflow/padding silently loses the
+   cascade and never applies (confirmed by inspecting computed styles).
+   Matching it here, with the same `.panel__row` ancestor + `td` element
+   plus this class, wins cleanly without `!important` or selector hacks.
+   The default cell padding (20px each side) also left less content width
+   than a 28px square button needs, so the button genuinely overflowed by a
+   few px - with the base rule's overflow:hidden + text-overflow:ellipsis
+   still active, that clipped into a stray "..." next to the button. The
+   tighter 8px padding below removes the overflow entirely. */
+.panel__row :slotted(td.panel__action-cell) {
+  text-align: right;
+  padding: 6px 8px;
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
 }
 
 .panel__see-more {

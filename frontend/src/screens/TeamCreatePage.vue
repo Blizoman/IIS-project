@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import axios from 'axios'
 import { useRouter } from 'vue-router'
 import NavBar from '../components/NavBar.vue'
 import SearchBar from '../components/SearchBar.vue'
@@ -19,8 +20,13 @@ const router = useRouter()
 // Everything below is staged locally and only sent to the backend once
 // Confirm is clicked - `POST /team/create` takes no body at all (auto name +
 // random logo), so there is nothing to persist before the team actually
-// exists. Confirm then creates it and replays the staged logo/members as
-// real `updateLogo`/`teamMemberApi.add` calls.
+// exists. Confirm then creates it and replays the staged name/logo/members as
+// real `updateName`/`updateLogo`/`teamMemberApi.add` calls (same endpoints
+// TeamInfoPage would use to edit an existing team - no new BE endpoint).
+
+// blank = keep the backend's auto-generated name ("Team <n>") - renaming is
+// optional, same as the logo
+const teamName = ref('')
 
 // null = still showing the blank placeholder circle
 const selectedLogo = ref<number | null>(null)
@@ -37,6 +43,14 @@ interface PendingMember {
 }
 
 const pendingMembers = ref<PendingMember[]>([])
+
+// visual cap at ~15 rows, then ListPanelGeneric scrolls internally (header
+// stays pinned) instead of growing the page - pendingMembers can still hold
+// more, this only limits rendered height. Derived from ListPanelGeneric's own
+// row metrics (`.panel__table` font-size: 22px, body `td` padding: 6px top/
+// bottom + 1px border ≈ 39px/row; header `th` padding: 8px top/bottom ≈ 43px):
+// 43 + 15 * 39 = 628px.
+const MEMBERS_MAX_HEIGHT = '628px'
 
 function removePendingMember(userId: string) {
   pendingMembers.value = pendingMembers.value.filter((m) => m.userId !== userId)
@@ -113,17 +127,46 @@ function addSelectedUser() {
 
 const confirming = ref(false)
 
+// `UpdateNameRequest.name` on the backend requires 4-16 chars, no leading/
+// trailing space (`PUT /team/{id}/name`) - but only IF a name is actually
+// sent; leaving the field blank is valid (keeps the auto-generated name), so
+// this only fires when the user typed something that doesn't fit the rule.
+function teamNameError(): string | null {
+  const trimmed = teamName.value.trim()
+  if (!trimmed) return null
+  if (trimmed.length < 4 || trimmed.length > 16) return 'Team name must be 4-16 characters'
+  return null
+}
+
 // NOTE: `POST /team/create` currently has no required fields at all (no name,
-// no logo) - so there's nothing for Confirm to validate against today. Left
-// always-clickable on purpose; add a check here if the team later decides
-// something should be required (e.g. a logo, or a minimum member count).
+// no logo) - so there's nothing else for Confirm to validate. Left
+// always-clickable otherwise on purpose; add a check here if the team later
+// decides something more should be required (e.g. a minimum member count).
 async function confirm() {
+  const nameError = teamNameError()
+  if (nameError) {
+    alert(nameError)
+    return
+  }
+
   confirming.value = true
   try {
     const team = await teamApi.create()
+    const trimmedName = teamName.value.trim()
+    if (trimmedName) await teamApi.updateName(team.id, { name: trimmedName })
     if (selectedLogo.value !== null) await teamApi.updateLogo(team.id, selectedLogo.value)
     for (const member of pendingMembers.value) {
-      await teamMemberApi.add(team.id, { userId: member.userId })
+      try {
+        await teamMemberApi.add(team.id, { userId: member.userId })
+      } catch (e) {
+        // `POST /team/create` already made the creator (the logged-in user)
+        // a member - if that same person also ends up in pendingMembers
+        // (e.g. they searched for and added themselves), this call 409s
+        // ("already a member"). That's a harmless no-op, not a real failure -
+        // swallowing it here is what lets every OTHER queued member still
+        // get added instead of the whole loop aborting on the first 409.
+        if (!(axios.isAxiosError(e) && e.response?.status === 409)) throw e
+      }
     }
     // TODO: where Confirm should send the user next isn't decided yet -
     // teamInfo is a reasonable placeholder until that's settled
@@ -148,6 +191,14 @@ function cancel() {
 
     <main class="team-create-main">
       <section class="team-create-members">
+        <input
+          v-model="teamName"
+          type="text"
+          class="team-create-name"
+          placeholder="Team name"
+          maxlength="16"
+        />
+
         <div class="team-create-search">
           <div class="team-create-search__bar">
             <SearchBar v-model="memberSearchQuery" placeholder="Search users to add" />
@@ -170,7 +221,13 @@ function cancel() {
           <AddButton stretch :disabled="!selectedUser" @click="addSelectedUser" />
         </div>
 
-        <ListPanelGeneric title="Members" :items="pendingMembers" :col-widths="['', '', '64px']">
+        <ListPanelGeneric
+          title="Members"
+          :items="pendingMembers"
+          :col-widths="['', '', '64px']"
+          :max-height="MEMBERS_MAX_HEIGHT"
+          :row-hover="false"
+        >
           <template #head>
             <th>Members</th>
             <th>Joined</th>
@@ -180,7 +237,7 @@ function cancel() {
             <template v-if="item">
               <td>{{ item.nickname }}</td>
               <td>Pending</td>
-              <td class="team-create-member__remove-cell">
+              <td class="panel__action-cell">
                 <AddButton variant="remove" compact @click="removePendingMember(item.userId)" />
               </td>
             </template>
@@ -251,6 +308,17 @@ function cancel() {
   gap: 16px;
 }
 
+.team-create-name {
+  /* same visual language as SearchBar's own `.search-bar` */
+  width: 100%;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-text);
+  padding: 10px 14px;
+  font: inherit;
+}
+
 .team-create-search {
   /* search bar + button together span the full column width (same as the
      Members table below) - the bar (flex: 1, its own default) takes
@@ -310,6 +378,17 @@ function cancel() {
   color: var(--color-primary-text);
 }
 
+/* `.row:hover` (class + pseudo-class, specificity 0-2-0) would otherwise beat
+   `.row--selected` alone (0-1-0) and win on a hovered selected row - swapping
+   its background back to --color-bg while the text stayed --color-primary-text
+   (which happens to equal --color-bg exactly), making the nickname invisible.
+   Combining both classes on one compound selector (0-3-0) always wins instead,
+   regardless of declaration order. */
+.team-create-results__row.team-create-results__row--selected:hover {
+  background: var(--color-primary);
+  color: var(--color-primary-text);
+}
+
 .team-create-results__match {
   color: var(--color-primary);
   font-weight: 700;
@@ -319,10 +398,6 @@ function cancel() {
   /* the row's own background is already --color-primary - inherit the
      selected row's (high-contrast) text color instead of disappearing */
   color: inherit;
-}
-
-.team-create-member__remove-cell {
-  text-align: right;
 }
 
 .team-create-logo {
