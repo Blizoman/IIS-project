@@ -5,7 +5,7 @@ import { ALL_PAGE_SIZE } from '../helpers/apiClient'
 import { PAGE_SIZE, type StatePage } from '../helpers/useStatePaging'
 import type { EventState } from '../states/eventState'
 import type { ListFilter } from './filters'
-import { FILTER_BY_STATE, formatDate } from './filters'
+import { FILTER_BY_STATE, formatDateMeet, formatDate } from './filters'
 
 export interface TournamentRow {
 	id: string
@@ -31,7 +31,7 @@ function toRow(t: TournamentResponse): TournamentRow {
 		title: t.title,
 		sport: t.sport,
 		participantType: t.participantType,
-		dateRange: `${formatDate(t.startDate)} - ${formatDate(t.endDate)}`,
+		dateRange: `${formatDateMeet(t.startDate)} - ${formatDate(t.endDate)}`,
 		prize: t.prize,
 		startDate: t.startDate,
 		endDate: t.endDate,
@@ -54,8 +54,8 @@ export async function getTournaments(): Promise<TournamentRow[]> {
 }
 
 /**
- * Loads one real backend page of approved tournaments for a given LIVE/RECENT/
- * FUTURE tab (`EventState`) - used by TournamentsPage for actual "see more"
+ * Loads one real backend page of approved tournaments for a given LIVE/FINISHED/
+ * UPCOMING tab (`EventState`) - used by TournamentsPage for actual "see more"
  * pagination instead of `getTournaments()`'s single all-up-front batch
  * @returns `StatePage<TournamentRow>` - 200
  *

@@ -6,9 +6,9 @@ import Pager from './Pager.vue'
 const props = defineProps<{
   // every item loaded so far, across all tabs - filtered/sorted/sliced here
   items: T[]
-  // which tab (LIVE/RECENT/FUTURE) an item belongs to
+  // which tab (LIVE/FINISHED/UPCOMING) an item belongs to
   classify: (item: T) => ListFilter
-  // sort order within a tab - gets the tab so e.g. RECENT can sort newest first
+  // sort order within a tab - gets the tab so e.g. FINISHED can sort newest first
   compare: (a: T, b: T, filter: ListFilter) => number
   // tab selected on first render, LIVE if omitted
   defaultFilter?: ListFilter
@@ -20,7 +20,7 @@ const props = defineProps<{
   // have been loaded). Keep in sync with the backend's page size.
   maxRows?: number
   // fixed width per column, same order as the #head/#row slots - keeps header/cell
-  // alignment stable across LIVE/RECENT/FUTURE instead of the browser re-measuring
+  // alignment stable across LIVE/FINISHED/UPCOMING instead of the browser re-measuring
   // column widths from whichever rows happen to be visible. Omit an entry (empty
   // string) to let that column share the remaining space.
   colWidths?: string[]
@@ -110,7 +110,7 @@ const rows = computed<(T | null)[]>(() => {
       <h2 class="panel__title">{{ title }}</h2>
     </div>
 
-    <!-- LIVE / RECENT / FUTURE tab switcher -->
+    <!-- LIVE / FINISHED / UPCOMING tab switcher -->
     <div class="panel__toggle">
       <button
         v-for="f in LIST_FILTERS"
@@ -241,7 +241,7 @@ const rows = computed<(T | null)[]>(() => {
   align-items: center;
   flex: 1;
   min-height: 0;
-  font-size: 18px;
+  font-size: 22px;
 }
 
 /* remove the table boxes so th/td sit directly in the grid (see above) */

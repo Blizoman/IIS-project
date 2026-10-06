@@ -6,14 +6,14 @@ const STATES: EventState[] = ['ONGOING', 'NOT_STARTED', 'FINISHED']
 
 export const LIST_FILTER_TO_STATE: Record<ListFilter, EventState> = {
 	LIVE: 'ONGOING',
-	FUTURE: 'NOT_STARTED',
-	RECENT: 'FINISHED',
+	UPCOMING: 'NOT_STARTED',
+	FINISHED: 'FINISHED',
 }
 
 const STATE_TO_LIST_FILTER: Record<EventState, ListFilter> = {
 	ONGOING: 'LIVE',
-	NOT_STARTED: 'FUTURE',
-	FINISHED: 'RECENT',
+	NOT_STARTED: 'UPCOMING',
+	FINISHED: 'FINISHED',
 }
 
 export const PAGE_SIZE = 20
@@ -25,7 +25,7 @@ export interface StatePage<T> {
 
 /**
  * Backs a ListPanel with real backend pagination - one independent page cursor
- * per LIVE/RECENT/FUTURE tab (the backend filters/pages per `EventState`, see
+ * per LIVE/FINISHED/UPCOMING tab (the backend filters/pages per `EventState`, see
  * `wantedState`/`state` query params). "see more" fetches the next real page for
  * whichever tab was active when clicked (ListPanel's `@see-more` already emits
  * it), instead of just revealing more rows of an already-fetched batch - that

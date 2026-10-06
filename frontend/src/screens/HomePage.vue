@@ -50,22 +50,22 @@ function seeMoreTournaments(_filter: ListFilter) {
         :items="matches"
         :classify="classifyMatch"
         :compare="compareByStartDate"
-        :col-widths="['110px', '140px', '', '']"
+        :col-widths="['30%','30%','15%', '25%']"
         default-filter="LIVE"
         @see-more="seeMoreMatches"
       >
         <template #head>
-          <th>Time</th>
-          <th>Date</th>
           <th>Match</th>
           <th>Tournament</th>
+          <th>Time</th>
+          <th>Date</th>
         </template>
         <template #row="{ item }">
           <template v-if="item">
-            <td>{{ item.time }}</td>
-            <td>{{ item.date }}</td>
             <td>{{ item.team1 }} - {{ item.team2 }}</td>
             <td>{{ item.tournament }}</td>
+            <td>{{ item.time }}</td>
+            <td>{{ item.date }}</td>
           </template>
           <template v-else>
             <td>&nbsp;</td>
@@ -81,20 +81,20 @@ function seeMoreTournaments(_filter: ListFilter) {
         :items="tournaments"
         :classify="classifyTournament"
         :compare="compareByStartDate"
-        :col-widths="['19%', '20%', '36%', '25%']"
+        :col-widths="['26%', '19%', '30%', '25%']"
         default-filter="LIVE"
         @see-more="seeMoreTournaments"
       >
         <template #head>
-          <th>Sport</th>
           <th>Name</th>
+          <th>Sport</th>
           <th>Dates</th>
           <th>Prize</th>
         </template>
         <template #row="{ item }">
           <template v-if="item">
-            <td>{{ item.sport }}</td>
             <td>{{ item.title }}</td>
+            <td>{{ item.sport }}</td>
             <td>{{ item.dateRange }}</td>
             <td>{{ item.prize }}</td>
           </template>

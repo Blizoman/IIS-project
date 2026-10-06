@@ -1,19 +1,19 @@
 import type { EventState } from '../states/eventState'
 
-// The LIVE / RECENT / FUTURE three-way toggle, shared by every list panel
+// The LIVE / FINISHED / UPCOMING three-way toggle, shared by every list panel
 // (matches, tournaments, ...) - not tied to any one entity.
-export type ListFilter = 'LIVE' | 'RECENT' | 'FUTURE'
+export type ListFilter = 'LIVE' | 'FINISHED' | 'UPCOMING'
 
-export const LIST_FILTERS: ListFilter[] = ['LIVE', 'RECENT', 'FUTURE']
+export const LIST_FILTERS: ListFilter[] = ['LIVE', 'FINISHED', 'UPCOMING']
 
 // Shared sort for every list panel: always order by startDate.
-// LIVE/FUTURE -> soonest start first. RECENT -> most recently started first.
+// LIVE/UPCOMING -> soonest start first. FINISHED -> most recently started first.
 export function compareByStartDate<T extends { startDate: string }>(
   a: T,
   b: T,
   filter: ListFilter,
 ): number {
-  return filter === 'RECENT'
+  return filter === 'FINISHED'
     ? b.startDate.localeCompare(a.startDate)
     : a.startDate.localeCompare(b.startDate)
 }
@@ -21,8 +21,8 @@ export function compareByStartDate<T extends { startDate: string }>(
 /** Maps backend `EventState` to list toggle `ListFilter` */
 export const FILTER_BY_STATE: Record<EventState, ListFilter> = {
   ONGOING: 'LIVE',
-  FINISHED: 'RECENT',
-  NOT_STARTED: 'FUTURE',
+  FINISHED: 'FINISHED',
+  NOT_STARTED: 'UPCOMING',
 }
 
 /**
@@ -42,6 +42,16 @@ function pad(n: number): string {
 export function formatDate(iso: string): string {
   const d = new Date(iso)
   return `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()}`
+}
+
+/**
+ * Formats ISO date-time as `DD.MM.YYYY`
+ * @param iso ISO date-time string
+ * @returns formatted date in local time
+ */
+export function formatDateMeet(iso: string): string {
+  const d = new Date(iso)
+  return `${pad(d.getDate())}.${pad(d.getMonth() + 1)}`
 }
 
 /**

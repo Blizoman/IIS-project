@@ -12,5 +12,5 @@ export interface Page<T> {
 	size: number
 }
 
-/** Big page so client-side LIVE/RECENT/FUTURE sorting sees every row */
+/** Big page so client-side LIVE/FINISHED/UPCOMING sorting sees every row */
 export const ALL_PAGE_SIZE = 40

@@ -93,7 +93,7 @@ const filteredTournaments = computed(() =>
   ),
 )
 
-// Date/Name/Prize sort buttons override the default LIVE/RECENT/FUTURE date order
+// Date/Name/Prize sort buttons override the default LIVE/FINISHED/UPCOMING date order
 function compareTournaments(a: TournamentRow, b: TournamentRow, listFilter: ListFilter): number {
   const dir = filter.sortDir === 'asc' ? 1 : -1
 
@@ -153,26 +153,24 @@ function compareTournaments(a: TournamentRow, b: TournamentRow, listFilter: List
         :max-rows="visibleRows"
         :has-more="hasMore"
         pager
-        :col-widths="['12%', '27%', '12%', '22%', '15%', '12%']"
+        :col-widths="['30%', '14%', '14%', '25%', '17%']"
         default-filter="LIVE"
         @see-more="seeMore"
       >
         <template #head>
-          <th>Sport</th>
           <th>Name</th>
+          <th>Sport</th>
           <th>Type</th>
           <th>Dates</th>
           <th>Prize</th>
-          <th>State</th>
         </template>
         <template #row="{ item }">
           <template v-if="item">
-            <td>{{ item.sport }}</td>
             <td>{{ item.title }}</td>
+            <td>{{ item.sport }}</td>
             <td>{{ participantTypeLabel[item.participantType] }}</td>
             <td>{{ item.dateRange }}</td>
             <td>{{ item.prize }}</td>
-            <td>{{ stateLabel[item.state] }}</td>
           </template>
           <template v-else>
             <td>&nbsp;</td>

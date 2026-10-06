@@ -93,7 +93,7 @@ export async function getMatches(): Promise<MatchRow[]> {
 }
 
 /**
- * Loads one real backend page of matches for a given LIVE/RECENT/FUTURE tab
+ * Loads one real backend page of matches for a given LIVE/FINISHED/UPCOMING tab
  * (`EventState`) - used by MatchesPage for actual "see more" pagination instead
  * of `getMatches()`'s single all-up-front batch
  * @returns `StatePage<MatchRow>` - 200

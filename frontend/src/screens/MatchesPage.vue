@@ -37,7 +37,7 @@ const filteredMatches = computed(() =>
   matches.value.filter((m) => matchesQuery(searchQuery.value, m.team1, m.team2, m.tournament)),
 )
 
-// Date/Name sort buttons override the default LIVE/RECENT/FUTURE date order.
+// Date/Name sort buttons override the default LIVE/FINISHED/UPCOMING date order.
 // "Name" sorts by tournament, since a match has no single name of its own
 // (Team1 vs Team2 is two names, not one) - user's call, see conversation.
 function compareMatches(a: MatchRow, b: MatchRow, listFilter: ListFilter): number {
@@ -96,24 +96,24 @@ function openMatch(match: MatchRow) {
         :max-rows="visibleRows"
         :has-more="hasMore"
         pager
-        :col-widths="['15%', '15%', '30%', '28%', '12%']"
+        :col-widths="['30%', '28%', '15%', '15%', '12%']"
         default-filter="LIVE"
         @see-more="seeMore"
         @row-click="openMatch"
       >
         <template #head>
-          <th>Time</th>
-          <th>Date</th>
           <th>Match</th>
           <th>Tournament</th>
+          <th>Time</th>
+          <th>Date</th>
           <th>Score</th>
         </template>
         <template #row="{ item }">
           <template v-if="item">
-            <td>{{ item.time }}</td>
-            <td>{{ item.date }}</td>
             <td>{{ item.team1 }} - {{ item.team2 }}</td>
             <td>{{ item.tournament }}</td>
+            <td>{{ item.time }}</td>
+            <td>{{ item.date }}</td>
             <td>{{ item.score }}</td>
           </template>
           <template v-else>
