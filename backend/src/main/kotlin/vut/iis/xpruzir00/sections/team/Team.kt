@@ -21,8 +21,8 @@ class Team(
 	@Column(nullable = false, length = ColumnMaxSize.Team.NAME)
 	var name: String,
 	
-	@Column(columnDefinition = "TEXT")
-	var logo: String? = null,
+	@Column(nullable = false)
+	var logo: Int,
 	
 	@Column(nullable = false)
 	val creationDate: LocalDateTime = LocalDateTime.now(),

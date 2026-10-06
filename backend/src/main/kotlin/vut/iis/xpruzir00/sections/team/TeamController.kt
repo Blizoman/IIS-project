@@ -16,6 +16,8 @@ import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
 import vut.iis.xpruzir00.endpointsConfig.ApiUrls
+import vut.iis.xpruzir00.endpointsConfig.ColumnMaxSize
+import vut.iis.xpruzir00.endpointsConfig.ColumnMinSize
 import vut.iis.xpruzir00.erroring.BadRequestException
 import vut.iis.xpruzir00.helpers.toPage
 import vut.iis.xpruzir00.sections.participant.ParticipantRepository
@@ -24,6 +26,7 @@ import vut.iis.xpruzir00.sections.teammember.TeamMemberRepository
 import vut.iis.xpruzir00.sections.user.UserRepository
 import vut.iis.xpruzir00.security.orNotFound
 import java.util.UUID
+import kotlin.random.Random
 
 /** Active teams first, then by `name` and `id` */
 private val teamOrder = compareByDescending<Team> { it.isActive }
@@ -44,25 +47,37 @@ class TeamController(
 	): Page<TeamResponse> = teamRepository.findAll()
 		.filter { getOnlyActive != true || it.isActive }
 		.toPage(teamOrder, pageable)
-		.map { it.toResponse(teamMemberRepository.findByTeamId(it.id!!)) }
+		.map {
+			it.toResponse(
+				members = teamMemberRepository.findByTeamId(it.id!!),
+				tournamentId = participantRepository.findByTeamId(it.id!!)?.tournament?.id,
+			)
+		}
 	
 	@GetMapping(ApiUrls.Team.GET_BY_ID)
 	fun getById(@PathVariable id: UUID): ResponseEntity<TeamResponse> {
 		val team = teamRepository.findById(id).orNotFound()
 		
-		return ResponseEntity.ok(team.toResponse(teamMemberRepository.findByTeamId(id)))
+		return ResponseEntity.ok(
+			team.toResponse(
+				members = teamMemberRepository.findByTeamId(id),
+				tournamentId = participantRepository.findByTeamId(id)?.tournament?.id,
+			),
+		)
 	}
 	
 	@PostMapping(ApiUrls.Team.CREATE)
 	@Transactional
-	fun create(
-		auth: Authentication,
-		@Valid @RequestBody request: CreateTeamRequest,
-	): TeamResponse {
+	fun create(auth: Authentication): TeamResponse {
 		val creator = userRepository.findByNickname(auth.name)!!
-		val team = teamRepository.save(Team(name = request.name, logo = request.logo))
+		val team = teamRepository.save(
+			Team(
+				name = "Team ${teamRepository.count() + 1}",
+				logo = Random.nextInt(ColumnMinSize.Team.LOGO, ColumnMaxSize.Team.LOGO + 1),
+			),
+		)
 		val leader = teamMemberRepository.save(TeamMember(user = creator, team = team, isLeader = true))
-		return team.toResponse(listOf(leader))
+		return team.toResponse(listOf(leader), null)
 	}
 	
 	@PutMapping(ApiUrls.Team.NAME)
@@ -82,12 +97,16 @@ class TeamController(
 	fun updateLogo(
 		auth: Authentication,
 		@PathVariable id: UUID,
-		@Valid @RequestBody request: UpdateLogoRequest,
+		@RequestParam logo: Int,
 	) {
 		val team = teamRepository.findById(id).orNotFound()
 		requireTeamAdmin(auth, id)
+		if (logo !in ColumnMinSize.Team.LOGO..ColumnMaxSize.Team.LOGO)
+			throw BadRequestException(
+				"Logo must be between indexes ${ColumnMinSize.Team.LOGO} and ${ColumnMaxSize.Team.LOGO}",
+			)
 		
-		team.logo = request.logo
+		team.logo = logo
 		teamRepository.save(team)
 	}
 	

@@ -1,7 +1,6 @@
 package vut.iis.xpruzir00.seed
 
 import org.springframework.stereotype.Component
-import vut.iis.xpruzir00.sections.team.CreateTeamRequest
 import vut.iis.xpruzir00.sections.team.Team
 import vut.iis.xpruzir00.sections.team.TeamController
 import vut.iis.xpruzir00.sections.team.TeamRepository
@@ -15,19 +14,13 @@ class TeamSeeder(
 	private val teamMemberController: TeamMemberController,
 	private val teamRepository: TeamRepository,
 ) {
-	private val names = teamNameSequence()
-
 	/** Creates team lead by [members] first entry, rest joining as regular members */
 	fun createTeam(
 		members: List<User>,
 		isActive: Boolean = true,
-		withLogo: Boolean = seedRandom.nextBoolean(),
 	): Team {
 		val leader = members.first()
-		val created = teamController.create(
-			auth = authAs(leader.nickname),
-			request = CreateTeamRequest(name = names.next(), logo = if (withLogo) SEED_LOGO else null),
-		)
+		val created = teamController.create(auth = authAs(leader.nickname))
 
 		members.drop(1).forEach { member ->
 			teamMemberController.add(
@@ -43,13 +36,5 @@ class TeamSeeder(
 			teamRepository.save(team)
 		}
 		return team
-	}
-
-	private fun teamNameSequence(): Iterator<String> = iterator {
-		var suffix = 1
-		while (true) {
-			for (part in SeedNames.teamNameParts) yield("$part$suffix")
-			suffix++
-		}
 	}
 }

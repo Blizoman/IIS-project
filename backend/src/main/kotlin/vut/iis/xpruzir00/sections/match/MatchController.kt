@@ -61,6 +61,8 @@ class MatchController(
 				displayName = it.participant.team?.name ?: it.participant.user?.nickname
 						?: throw IllegalStateException("Name required"),
 				logo = it.participant.team?.logo,
+				teamId = it.participant.team?.id,
+				userId = it.participant.user?.id,
 			)
 		}
 	

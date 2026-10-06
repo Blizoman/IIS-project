@@ -10,5 +10,7 @@ interface ParticipantRepository : JpaRepository<Participant, UUID> {
 
 	fun findByTeamIdIn(teamIds: List<UUID>): List<Participant>
 
+	fun findByTeamId(teamId: UUID): Participant?
+
 	fun existsByTeamId(teamId: UUID): Boolean
 }

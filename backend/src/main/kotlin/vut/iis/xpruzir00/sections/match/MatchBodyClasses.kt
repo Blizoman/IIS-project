@@ -33,5 +33,7 @@ fun Match.toResponse() = MatchResponse(
 data class MatchParticipantResponse(
 	val participantId: UUID,
 	val displayName: String,
-	val logo: String?,
+	val logo: Int?,
+	val teamId: UUID?,
+	val userId: UUID?,
 )
