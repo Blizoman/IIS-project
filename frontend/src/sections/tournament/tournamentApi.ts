@@ -31,6 +31,28 @@ export const tournamentApi = {
 		api.get<Page<TournamentResponse>>(ApiUrls.Tournament.GET_ALL, { params }).then((r) => r.data),
 
 	/**
+	 * Gets tournaments where logged-in user plays directly or via team, same filters as `getAll`
+	 * @private logged in
+	 * @param params optional `TournamentFilters`
+	 * @returns `Page<TournamentResponse>` - 200
+	 */
+	mineParticipated: (params?: TournamentFilters) =>
+		api
+			.get<Page<TournamentResponse>>(ApiUrls.Tournament.MINE_PARTICIPATED, { params })
+			.then((r) => r.data),
+
+	/**
+	 * Gets tournaments created by logged-in user, same filters as `getAll`
+	 * @private logged in
+	 * @param params optional `TournamentFilters`
+	 * @returns `Page<TournamentResponse>` - 200
+	 */
+	mineCreated: (params?: TournamentFilters) =>
+		api
+			.get<Page<TournamentResponse>>(ApiUrls.Tournament.MINE_CREATED, { params })
+			.then((r) => r.data),
+
+	/**
 	 * Loads one tournament
 	 * @param id tournament id
 	 * @returns `TournamentResponse` - 200

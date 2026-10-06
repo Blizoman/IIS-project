@@ -18,5 +18,7 @@ export interface MatchResponse {
 export interface MatchParticipantResponse {
 	participantId: string
 	displayName: string
-	logo: string | null
+	logo: number | null
+	teamId: string | null
+	userId: string | null
 }

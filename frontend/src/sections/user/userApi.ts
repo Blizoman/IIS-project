@@ -17,6 +17,13 @@ export interface UserListFilters {
 	size?: number;
 }
 
+export interface UserSearchFilters {
+	wantedNicknameQuery?: string;
+	ignoreMembersOfTeam?: string;
+	page?: number;
+	size?: number;
+}
+
 export const userApi = {
 	/**
 	 * Registers user and logs them in
@@ -34,6 +41,16 @@ export const userApi = {
 	 * @returns `UserResponse` - 200
 	 */
 	me: () => api.get<UserResponse>(ApiUrls.User.ME).then((r) => r.data),
+
+	/**
+	 * Lists all users sorted by nickname
+	 * @private logged in
+	 * @param params optional `wantedNicknameQuery` (substring, case/diacritic-insensitive),
+	 * `ignoreMembersOfTeam` (team id, leaves out its members), `page`, `size`
+	 * @returns `Page<UserResponse>` - 200
+	 */
+	getAll: (params?: UserSearchFilters) =>
+		api.get<Page<UserResponse>>(ApiUrls.User.GET_ALL, { params }).then((r) => r.data),
 
 	/**
 	 * Loads public profile

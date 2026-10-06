@@ -13,6 +13,7 @@ export const ColumnMaxSize = {
 	},
 	Team: {
 		NAME: 16,
+		LOGO: 9,
 	},
 	Point: {
 		VALUE: 2048,
@@ -27,6 +28,7 @@ export const ColumnMinSize = {
 	},
 	Team: {
 		NAME: 4,
+		LOGO: 0,
 	},
 	Tournament: {
 		TITLE: 8,

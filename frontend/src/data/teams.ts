@@ -6,7 +6,7 @@ import { formatDate } from './filters'
 export interface TeamRow {
 	id: string
 	name: string
-	logo: string | null
+	logo: number
 	captain: string
 	createdAt: string
 	creationDate: string
