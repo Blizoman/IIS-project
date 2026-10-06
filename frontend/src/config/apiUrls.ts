@@ -5,6 +5,8 @@
 export const ApiUrls = {
 	Tournament: {
 		GET_ALL: '/tournament/getAll',
+		MINE_PARTICIPATED: '/tournament/mineParticipated',
+		MINE_CREATED: '/tournament/mineCreated',
 		getById: (id: string) => `/tournament/${id}`,
 		matches: (id: string) => `/tournament/${id}/matches`,
 		CREATE: '/tournament/create',
@@ -31,6 +33,7 @@ export const ApiUrls = {
 		LOGOUT: '/user/logout',
 		REGISTER: '/user/register',
 		ME: '/user/me',
+		GET_ALL: '/user/getAll',
 		getById: (id: string) => `/user/${id}`,
 		NICKNAME: '/user/me/nickname',
 		PASSWORD: '/user/me/password',
@@ -41,7 +44,6 @@ export const ApiUrls = {
 	},
 
 	UserAsAdmin: {
-		GET_ALL: '/userAsAdmin/getAll',
 		activate: (id: string) => `/userAsAdmin/${id}/activate`,
 		deactivate: (id: string) => `/userAsAdmin/${id}/deactivate`,
 		makeAdmin: (id: string) => `/userAsAdmin/${id}/make-admin`,

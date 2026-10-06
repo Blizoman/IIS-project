@@ -1,10 +1,10 @@
 package vut.iis.xpruzir00.seed
 
 import org.springframework.stereotype.Component
-import vut.iis.xpruzir00.sections.team.CreateTeamRequest
 import vut.iis.xpruzir00.sections.team.Team
 import vut.iis.xpruzir00.sections.team.TeamController
 import vut.iis.xpruzir00.sections.team.TeamRepository
+import vut.iis.xpruzir00.sections.team.UpdateNameRequest
 import vut.iis.xpruzir00.sections.teammember.AddTeamMemberRequest
 import vut.iis.xpruzir00.sections.teammember.TeamMemberController
 import vut.iis.xpruzir00.sections.user.User
@@ -21,13 +21,16 @@ class TeamSeeder(
 	fun createTeam(
 		members: List<User>,
 		isActive: Boolean = true,
-		withLogo: Boolean = seedRandom.nextBoolean(),
 	): Team {
 		val leader = members.first()
-		val created = teamController.create(
-			auth = authAs(leader.nickname),
-			request = CreateTeamRequest(name = names.next(), logo = if (withLogo) SEED_LOGO else null),
-		)
+		val created = teamController.create(auth = authAs(leader.nickname))
+		if (seedRandom.nextDouble() < RENAMED_RATIO) {
+			teamController.updateName(
+				auth = authAs(leader.nickname),
+				id = created.id,
+				request = UpdateNameRequest(name = names.next()),
+			)
+		}
 
 		members.drop(1).forEach { member ->
 			teamMemberController.add(
@@ -51,5 +54,9 @@ class TeamSeeder(
 			for (part in SeedNames.teamNameParts) yield("$part$suffix")
 			suffix++
 		}
+	}
+
+	private companion object {
+		const val RENAMED_RATIO = 0.9
 	}
 }

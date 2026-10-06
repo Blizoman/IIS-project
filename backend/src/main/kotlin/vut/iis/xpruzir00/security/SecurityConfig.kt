@@ -74,7 +74,10 @@ class SecurityConfig(
 					HttpMethod.GET,
 					/* ...patterns = */
 					ApiUrls.User.ME,
+					ApiUrls.User.GET_ALL,
 					ApiUrls.Match.MINE,
+					ApiUrls.Tournament.MINE_PARTICIPATED,
+					ApiUrls.Tournament.MINE_CREATED,
 				).authenticated()
 				/** PUBLIC */
 				.requestMatchers(

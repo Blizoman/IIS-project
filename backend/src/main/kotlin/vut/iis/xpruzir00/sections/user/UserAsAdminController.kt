@@ -2,7 +2,6 @@ package vut.iis.xpruzir00.sections.user
 
 import org.springframework.security.access.AccessDeniedException
 import org.springframework.security.core.Authentication
-import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RestController
@@ -14,9 +13,6 @@ import java.util.UUID
 class UserAsAdminController(
 	private val userRepository: UserRepository,
 ) {
-	@GetMapping(ApiUrls.UserAsAdmin.GET_ALL)
-	fun getAll(): List<UserResponse> = userRepository.findAll().map { it.toResponse() }
-	
 	@PutMapping(ApiUrls.UserAsAdmin.ACTIVATE)
 	fun activate(@PathVariable id: UUID) = setUserActive(id, true)
 

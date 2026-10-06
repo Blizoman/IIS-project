@@ -1,15 +1,7 @@
 import { ApiUrls } from '../../config/apiUrls'
 import { api } from '../../helpers/apiClient'
-import type { UserResponse } from './bodyClasses'
 
 export const userAsAdminApi = {
-	/**
-	 * Lists all users
-	 * @private admin only
-	 * @returns `UserResponse[]` - 200
-	 */
-	getAll: () => api.get<UserResponse[]>(ApiUrls.UserAsAdmin.GET_ALL).then((r) => r.data),
-
 	/**
 	 * Activates user
 	 * @private admin only

@@ -17,6 +17,7 @@ object ColumnMaxSize {
 	
 	object Team {
 		const val NAME = 16
+		const val LOGO = 9
 	}
 
 	object Point {
@@ -33,6 +34,7 @@ object ColumnMinSize {
 
 	object Team {
 		const val NAME = 4
+		const val LOGO = 0
 	}
 
 	object Tournament {

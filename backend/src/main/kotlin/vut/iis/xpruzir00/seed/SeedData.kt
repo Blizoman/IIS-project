@@ -10,10 +10,6 @@ val seedRandom = Random(42)
 
 const val SEED_PASSWORD = "Password123"
 
-/** 1x1 red PNG, used as placeholder team logo */
-const val SEED_LOGO =
-	"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR42mP4z8AAAAMBAQD3A0FDAAAAAElFTkSuQmCC"
-
 object SeedNames {
 	val nicknames = listOf(
 		"adam", "boris", "cyril", "dusan", "erik", "filip", "gabriel", "hugo", "ivan", "jakub",
@@ -21,6 +17,8 @@ object SeedNames {
 		"richard", "robert", "samuel", "stefan", "tomas", "viktor", "matej", "dominik", "andrej",
 		"marian", "stanislav", "jana", "lucia", "zuzana", "katarina", "michaela", "veronika",
 		"natalia", "simona", "monika", "barbora", "eva", "alena", "silvia", "daniela", "kristina",
+		"juraj", "pavol", "denis", "kamil", "branislav", "igor", "ladislav", "rastislav", "emil",
+		"vladimir",
 	)
 	
 	val teamNameParts = listOf(

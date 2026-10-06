@@ -5,6 +5,8 @@ object ApiUrls {
 		private const val BASE = "/tournament"
 		
 		const val GET_ALL = "$BASE/getAll"
+		const val MINE_PARTICIPATED = "$BASE/mineParticipated"
+		const val MINE_CREATED = "$BASE/mineCreated"
 		const val GET_BY_ID = "$BASE/{id}"
 		const val MATCHES = "$BASE/{id}/matches"
 		const val CREATE = "$BASE/create"
@@ -36,6 +38,7 @@ object ApiUrls {
 		const val LOGOUT = "$BASE/logout"
 		const val REGISTER = "$BASE/register"
 		const val ME = "$BASE/me"
+		const val GET_ALL = "$BASE/getAll"
 		const val GET_BY_ID = "$BASE/{id}"
 		const val NICKNAME = "$BASE/me/nickname"
 		const val PASSWORD = "$BASE/me/password"
@@ -48,7 +51,6 @@ object ApiUrls {
 	object UserAsAdmin {
 		const val BASE = "/userAsAdmin"
 
-		const val GET_ALL = "$BASE/getAll"
 		const val ACTIVATE = "$BASE/{id}/activate"
 		const val DEACTIVATE = "$BASE/{id}/deactivate"
 		const val MAKE_ADMIN = "$BASE/{id}/make-admin"

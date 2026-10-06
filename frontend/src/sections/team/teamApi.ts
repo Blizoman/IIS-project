@@ -1,11 +1,6 @@
 import { ApiUrls } from '../../config/apiUrls'
 import { api, type Page } from '../../helpers/apiClient'
-import type {
-	CreateTeamRequest,
-	TeamResponse,
-	UpdateLogoRequest,
-	UpdateNameRequest,
-} from './bodyClasses'
+import type { TeamResponse, UpdateNameRequest } from './bodyClasses'
 
 export interface TeamFilters {
 	getOnlyActive?: boolean
@@ -33,15 +28,11 @@ export const teamApi = {
 	getById: (id: string) => api.get<TeamResponse>(ApiUrls.Team.getById(id)).then((r) => r.data),
 
 	/**
-	 * Creates team, creator becomes team admin
+	 * Creates team with generated name (`Team <n>`) and random logo (0-9), creator becomes team admin
 	 * @private logged in
-	 * @param body `CreateTeamRequest` with `name` (4-16) and `logo` (base64, max 2 MB, optional)
 	 * @returns created `TeamResponse` - 200
-	 *
-	 * Errors: 400 validation failed
 	 */
-	create: (body: CreateTeamRequest) =>
-		api.post<TeamResponse>(ApiUrls.Team.CREATE, body).then((r) => r.data),
+	create: () => api.post<TeamResponse>(ApiUrls.Team.CREATE).then((r) => r.data),
 
 	/**
 	 * Renames team
@@ -58,12 +49,12 @@ export const teamApi = {
 	 * Changes team logo
 	 * @private team admin only
 	 * @param id team id
-	 * @param body `UpdateLogoRequest` with `logo` (base64, max 2 MB, nullable)
+	 * @param logo logo number (0-9), sent as query param
 	 * @returns empty - 200
 	 *
-	 * Errors: 400 validation failed, 404 not found, 403 not team admin
+	 * Errors: 400 logo out of range, 404 not found, 403 not team admin
 	 */
-	updateLogo: (id: string, body: UpdateLogoRequest) => api.put(ApiUrls.Team.logo(id), body),
+	updateLogo: (id: string, logo: number) => api.put(ApiUrls.Team.logo(id), null, { params: { logo } }),
 
 	/**
 	 * Deletes team and its memberships

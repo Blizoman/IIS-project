@@ -22,6 +22,7 @@ import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
 import vut.iis.xpruzir00.endpointsConfig.ApiUrls
+import vut.iis.xpruzir00.helpers.normalizedForSearch
 import vut.iis.xpruzir00.helpers.toPage
 import vut.iis.xpruzir00.sections.match.MatchRepository
 import vut.iis.xpruzir00.sections.match.MatchResponse
@@ -80,6 +81,28 @@ class UserController(
 	fun me(auth: Authentication): UserResponse =
 		userRepository.findByNickname(auth.name)!!.toResponse()
 	
+	@GetMapping(ApiUrls.User.GET_ALL)
+	fun getAll(
+		@RequestParam(required = false) wantedNicknameQuery: String?,
+		@RequestParam(required = false) ignoreMembersOfTeam: UUID?,
+		pageable: Pageable,
+	): Page<UserResponse> {
+		val normalizedQuery =
+			wantedNicknameQuery?.trim()?.takeUnless { it.isBlank() }?.normalizedForSearch()
+		
+		val ignoredUserIds = ignoreMembersOfTeam
+			?.let { teamId -> teamMemberRepository.findByTeamId(teamId).map { it.user.id!! }.toSet() }
+			.orEmpty()
+		
+		return userRepository.findAll()
+			.filter { it.id !in ignoredUserIds }
+			.filter {
+				normalizedQuery == null || it.nickname.normalizedForSearch().contains(normalizedQuery)
+			}
+			.map { it.toResponse() }
+			.toPage(compareBy { it.nickname }, pageable)
+	}
+	
 	@GetMapping(ApiUrls.User.GET_BY_ID)
 	fun getById(@PathVariable id: UUID): ResponseEntity<UserResponse> {
 		val user = userRepository.findById(id).orNotFound()
@@ -95,7 +118,12 @@ class UserController(
 		.map { it.team }
 		.distinct()
 		.filter { wantActive == null || it.isActive == wantActive }
-		.map { it.toResponse(teamMemberRepository.findByTeamId(it.id!!)) }
+		.map {
+			it.toResponse(
+				teamMemberRepository.findByTeamId(it.id!!),
+				participantRepository.findByTeamId(it.id!!)?.tournament?.id,
+			)
+		}
 	
 	@GetMapping(ApiUrls.User.TOURNAMENTS_AS_PLAYER)
 	fun tournamentsAsPlayer(
