@@ -3,6 +3,7 @@ import HomePage from './screens/HomePage.vue'
 import TournamentsPage from './screens/TournamentsPage.vue'
 import MatchesPage from './screens/MatchesPage.vue'
 import TeamsPage from './screens/TeamsPage.vue'
+import TeamCreatePage from './screens/TeamCreatePage.vue'
 import ProfilePage from './screens/ProfilePage.vue'
 import TeamInfoPage from './screens/TeamInfoPage.vue'
 import MatchInfoPage from './screens/MatchInfoPage.vue'
@@ -16,6 +17,7 @@ export const router = createRouter({
     { path: '/matches', name: 'matches', component: MatchesPage },
     { path: '/matches/:matchId', name: 'matchInfo', component: MatchInfoPage, props: true },
     { path: '/teams', name: 'teams', component: TeamsPage },
+    { path: '/teams/create', name: 'teamCreate', component: TeamCreatePage },
     {
       path: '/teams/:teamId',
       name: 'teamInfo',

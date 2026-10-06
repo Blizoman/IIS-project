@@ -5,11 +5,11 @@ import SearchBar from '../components/SearchBar.vue'
 import PillButton from '../components/PillButton.vue'
 import SortButton from '../components/SortButton.vue'
 import AddButton from '../components/AddButton.vue'
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { getTournamentsPage, type TournamentRow } from '../data/tournaments'
 import { compareByStartDate, type ListFilter } from '../data/filters'
 import type { NavTab } from '../data/nav'
-import { matchesQuery } from '../helpers/search'
+import { useDebounced } from '../helpers/debouncedRef'
 import {
   SORT_DEFAULT_DIR,
   defaultTournamentFilter,
@@ -22,14 +22,18 @@ import type { ParticipantType } from '../sections/tournament/participantType'
 
 const activeTab: NavTab = 'tournaments'
 
+// bound to the input immediately; the backend call uses the debounced value
+// below so a fast typist doesn't fire a request per keystroke
+const searchQuery = ref('')
+const appliedQuery = useDebounced(searchQuery, 300)
+
 const {
   items: tournaments,
   visibleRows,
   hasMore,
   loadInitial,
   seeMore,
-} = useStatePaging(getTournamentsPage)
-const searchQuery = ref('')
+} = useStatePaging((state, page) => getTournamentsPage(state, page, appliedQuery.value))
 
 // reactive, not staged behind an "Apply" button - every click below updates the
 // list immediately through the filteredTournaments/compareTournaments computeds
@@ -62,6 +66,17 @@ onMounted(async () => {
   }
 })
 
+// search runs server-side (`wantedTitleQuery`) so it covers every tournament,
+// not just the pages already loaded - a new query restarts paging from page 0
+watch(appliedQuery, async () => {
+  tournaments.value = []
+  try {
+    await loadInitial()
+  } catch (e) {
+    console.error('failed to load tournaments', e)
+  }
+})
+
 function classify(tournament: TournamentRow): ListFilter {
   return tournament.filter
 }
@@ -71,26 +86,10 @@ const participantTypeLabel: Record<TournamentRow['participantType'], string> = {
   TEAM: 'Team',
 }
 
-const stateLabel: Record<TournamentRow['state'], string> = {
-  NOT_STARTED: 'Upcoming',
-  ONGOING: 'Live',
-  FINISHED: 'Finished',
-}
-
-// search by name, sport, type (Solo/Team) or state - any field containing the query matches,
-// further narrowed by the Solo/Team toggle buttons
+// search (by title) runs server-side - this is just the Solo/Team toggle,
+// which the backend doesn't need to be involved in
 const filteredTournaments = computed(() =>
-  tournaments.value.filter(
-    (t) =>
-      filter.types.includes(t.participantType) &&
-      matchesQuery(
-        searchQuery.value,
-        t.title,
-        t.sport,
-        participantTypeLabel[t.participantType],
-        stateLabel[t.state],
-      ),
-  ),
+  tournaments.value.filter((t) => filter.types.includes(t.participantType)),
 )
 
 // Date/Name/Prize sort buttons override the default LIVE/FINISHED/UPCOMING date order
@@ -142,10 +141,13 @@ function compareTournaments(a: TournamentRow, b: TournamentRow, listFilter: List
           disabled
           style="flex: 0.5 1 0; min-width: 160px"
         />
-        <AddButton />
+        <!-- Tournament create needs its own form (participantType/peopleInTeam can't be
+             auto-generated like Team's can) - not designed yet, see PLAN.md bod 7 -->
+        <AddButton disabled />
       </div>
 
       <ListPanel
+        :key="appliedQuery"
         title="Tournaments"
         :items="filteredTournaments"
         :classify="classify"

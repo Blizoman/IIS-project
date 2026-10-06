@@ -9,6 +9,7 @@ import type {
 
 export interface MatchFilters {
 	state?: EventState;
+	wantedTournamentTitleQuery?: string;
 	page?: number;
 	size?: number;
 }
@@ -16,7 +17,8 @@ export interface MatchFilters {
 export const matchApi = {
 	/**
 	 * Lists matches
-	 * @param params optional `state` (omitting returns all), `page`, `size`
+	 * @param params optional `state` (omitting returns all), `wantedTournamentTitleQuery` (substring
+	 * against the match's tournament title), `page`, `size`
 	 * @returns `Page<MatchResponse>` - 200
 	 */
 	getAll: (params?: MatchFilters) =>

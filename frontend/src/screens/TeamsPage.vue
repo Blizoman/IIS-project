@@ -9,7 +9,7 @@ import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { getTeamsPage, type TeamRow } from '../data/teams'
 import type { NavTab } from '../data/nav'
-import { matchesQuery } from '../helpers/search'
+import { useDebounced } from '../helpers/debouncedRef'
 import { PAGE_SIZE } from '../helpers/useStatePaging'
 import {
   SORT_DEFAULT_DIR,
@@ -31,7 +31,11 @@ const teams = ref<TeamRow[]>([])
 const nextPage = ref(0)
 const hasMore = ref(true)
 let loadingPage = false
+// bound to the input, reflects every keystroke immediately
 const searchQuery = ref('')
+// the query actually sent to the backend - updates 300ms after typing stops,
+// so a fast typist doesn't fire a request per keystroke
+const appliedQuery = useDebounced(searchQuery, 300)
 
 // reactive, not staged behind an "Apply" button - same pattern as Tournaments/Matches
 const filter = reactive(defaultTeamFilter())
@@ -62,13 +66,6 @@ const wantActiveParam = computed<boolean | undefined>(() => {
   return active === inactive ? undefined : active
 })
 
-// search stays client-side, but now only over the pages already loaded for the
-// current status selection - the backend has no name/captain query param yet
-// (same known limitation as Tournaments/Matches search)
-const filteredTeams = computed(() =>
-  teams.value.filter((t) => matchesQuery(searchQuery.value, t.name, t.captain)),
-)
-
 function compareTeams(a: TeamRow, b: TeamRow): number {
   if (!filter.sortBy) return 0
 
@@ -84,7 +81,7 @@ async function loadNext() {
   if (!hasMore.value || loadingPage) return
   loadingPage = true
   try {
-    const result = await getTeamsPage(nextPage.value, wantActiveParam.value)
+    const result = await getTeamsPage(nextPage.value, wantActiveParam.value, appliedQuery.value)
     teams.value.push(...result.rows)
     hasMore.value = result.hasMore
     nextPage.value++
@@ -104,7 +101,10 @@ async function resetAndLoad() {
 }
 
 onMounted(resetAndLoad)
-watch(wantActiveParam, resetAndLoad)
+// search runs server-side (`wantedNameQuery`) so it covers every team, not
+// just the pages already loaded - any change to the status filter or the
+// (debounced) query restarts paging from page 0
+watch([wantActiveParam, appliedQuery], resetAndLoad)
 
 function openTeam(team: TeamRow) {
   router.push({ name: 'teamInfo', params: { teamId: team.id } })
@@ -142,15 +142,15 @@ function openTeam(team: TeamRow) {
           @click="toggleStatus('INACTIVE')"
         />
 
-        <AddButton />
+        <AddButton @click="router.push({ name: 'teamCreate' })" />
       </div>
 
       <ListPanelGeneric
-        :key="String(wantActiveParam)"
+        :key="`${wantActiveParam}-${appliedQuery}`"
         title="Teams"
         class="teams__panel"
         pager
-        :items="filteredTeams"
+        :items="teams"
         :compare="compareTeams"
         :max-rows="PAGE_SIZE"
         :col-widths="['96px', '', '', '', '120px']"

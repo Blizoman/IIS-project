@@ -4,12 +4,12 @@ import ListPanel from '../components/ListPanel.vue'
 import SearchBar from '../components/SearchBar.vue'
 import PillButton from '../components/PillButton.vue'
 import SortButton from '../components/SortButton.vue'
-import { computed, onMounted, reactive, ref } from 'vue'
+import { onMounted, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { getMatchesPage, type MatchRow } from '../data/matches'
 import { compareByStartDate, type ListFilter } from '../data/filters'
 import type { NavTab } from '../data/nav'
-import { matchesQuery } from '../helpers/search'
+import { useDebounced } from '../helpers/debouncedRef'
 import { SORT_DEFAULT_DIR, defaultMatchFilter, type MatchSortField } from '../data/matchFilter'
 import { toggleSortField } from '../data/sortCycle'
 import { useStatePaging } from '../helpers/useStatePaging'
@@ -17,8 +17,14 @@ import { useStatePaging } from '../helpers/useStatePaging'
 const activeTab: NavTab = 'matches'
 const router = useRouter()
 
-const { items: matches, visibleRows, hasMore, loadInitial, seeMore } = useStatePaging(getMatchesPage)
+// bound to the input immediately; the backend call uses the debounced value
+// below so a fast typist doesn't fire a request per keystroke
 const searchQuery = ref('')
+const appliedQuery = useDebounced(searchQuery, 300)
+
+const { items: matches, visibleRows, hasMore, loadInitial, seeMore } = useStatePaging((state, page) =>
+  getMatchesPage(state, page, appliedQuery.value),
+)
 
 // reactive, not staged behind an "Apply" button - same pattern as TournamentsPage
 const filter = reactive(defaultMatchFilter())
@@ -31,11 +37,6 @@ const SORT_OPTIONS: { field: MatchSortField; label: string }[] = [
 function toggleSort(field: MatchSortField) {
   toggleSortField(filter, field, SORT_DEFAULT_DIR)
 }
-
-// search by either team's name or the tournament name
-const filteredMatches = computed(() =>
-  matches.value.filter((m) => matchesQuery(searchQuery.value, m.team1, m.team2, m.tournament)),
-)
 
 // Date/Name sort buttons override the default LIVE/FINISHED/UPCOMING date order.
 // "Name" sorts by tournament, since a match has no single name of its own
@@ -50,6 +51,18 @@ function compareMatches(a: MatchRow, b: MatchRow, listFilter: ListFilter): numbe
 }
 
 onMounted(async () => {
+  try {
+    await loadInitial()
+  } catch (e) {
+    console.error('failed to load matches', e)
+  }
+})
+
+// search runs server-side (`wantedTournamentTitleQuery`) so it covers every
+// match, not just the pages already loaded - a new query restarts paging
+// from page 0
+watch(appliedQuery, async () => {
+  matches.value = []
   try {
     await loadInitial()
   } catch (e) {
@@ -89,8 +102,9 @@ function openMatch(match: MatchRow) {
       </div>
 
       <ListPanel
+        :key="appliedQuery"
         title="Matches"
-        :items="filteredMatches"
+        :items="matches"
         :classify="classify"
         :compare="compareMatches"
         :max-rows="visibleRows"

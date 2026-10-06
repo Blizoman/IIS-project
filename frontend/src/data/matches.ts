@@ -83,13 +83,24 @@ async function toRow(m: MatchResponse, titles: Map<string, string>): Promise<Mat
  * (`EventState`) - used by MatchesPage and HomePage's preview panel alike via
  * `useStatePaging`, one real request per tab instead of one flat batch
  * filtered client-side
+ * @param tournamentTitleQuery substring against the match's tournament title, searched across the
+ * whole backend dataset (not just loaded pages)
  * @returns `StatePage<MatchRow>` - 200
  *
  * Errors: rejects when request fails (no codes expected, endpoint is public)
  */
-export async function getMatchesPage(state: EventState, page: number): Promise<StatePage<MatchRow>> {
+export async function getMatchesPage(
+	state: EventState,
+	page: number,
+	tournamentTitleQuery?: string,
+): Promise<StatePage<MatchRow>> {
 	const [result, titles] = await Promise.all([
-		matchApi.getAll({ state, page, size: PAGE_SIZE }),
+		matchApi.getAll({
+			state,
+			wantedTournamentTitleQuery: tournamentTitleQuery,
+			page,
+			size: PAGE_SIZE,
+		}),
 		getTitles(),
 	])
 	const rows = await Promise.all(result.content.map((m) => toRow(m, titles)))

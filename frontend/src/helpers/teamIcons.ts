@@ -11,6 +11,14 @@ import icon10 from '../assets/12_team_flame_skull.png'
 
 const TEAM_ICONS = [icon1, icon2, icon3, icon4, icon5, icon6, icon7, icon8, icon9, icon10]
 
+/** How many logo choices exist (indices `0..TEAM_ICON_COUNT - 1`) */
+export const TEAM_ICON_COUNT = TEAM_ICONS.length
+
+/** One logo icon by its index (0-9), for building a logo picker */
+export function teamLogoIcon(logo: number): string {
+	return TEAM_ICONS[logo]
+}
+
 /**
  * Deterministically picks one of the placeholder team icons from `id` - same team
  * always gets the same icon (stable across reloads), different teams land on

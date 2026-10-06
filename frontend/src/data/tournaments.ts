@@ -44,6 +44,8 @@ function toRow(t: TournamentResponse): TournamentRow {
  * UPCOMING tab (`EventState`) - used by TournamentsPage and HomePage's preview
  * panel alike via `useStatePaging`, one real request per tab instead of one
  * flat batch filtered client-side
+ * @param titleQuery substring against tournament title, searched across the whole backend dataset
+ * (not just loaded pages)
  * @returns `StatePage<TournamentRow>` - 200
  *
  * Errors: rejects when request fails (no codes expected, endpoint is public)
@@ -51,8 +53,14 @@ function toRow(t: TournamentResponse): TournamentRow {
 export async function getTournamentsPage(
 	state: EventState,
 	page: number,
+	titleQuery?: string,
 ): Promise<StatePage<TournamentRow>> {
-	const result = await tournamentApi.getAll({ wantedState: state, page, size: PAGE_SIZE })
+	const result = await tournamentApi.getAll({
+		wantedState: state,
+		wantedTitleQuery: titleQuery,
+		page,
+		size: PAGE_SIZE,
+	})
 
 	return {
 		rows: result.content.filter((t) => t.approvedState === 'APPROVED').map(toRow),
