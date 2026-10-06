@@ -10,8 +10,8 @@
 .add-button {
   border: none;
   border-radius: var(--radius);
-  background: var(--color-primary);
-  color: var(--color-primary-text);
+  background: var(--color-green);
+  color: var(--color-green-text);
   font-weight: 700;
   padding: 10px 16px;
   cursor: pointer;

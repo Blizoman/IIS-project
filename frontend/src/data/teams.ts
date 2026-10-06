@@ -10,6 +10,7 @@ export interface TeamRow {
 	captain: string
 	createdAt: string
 	creationDate: string
+	isActive: boolean
 }
 
 export interface TeamPage {
@@ -25,6 +26,7 @@ function toRow(t: TeamResponse): TeamRow {
 		captain: t.users.find((m) => m.isLeader)?.nickname ?? '-',
 		createdAt: formatDate(t.creationDate),
 		creationDate: t.creationDate,
+		isActive: t.isActive,
 	}
 }
 

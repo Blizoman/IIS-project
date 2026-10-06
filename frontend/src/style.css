@@ -17,8 +17,11 @@
   --color-primary: #bd93f9; /* Buttons */
   --color-primary-text: #282a36;
 
+  --color-green: #50fa7b; /* Add/create buttons, success states */
+  --color-green-text: #282a36;
+
   --color-live: #ff5555; /* LIVE match */
-  --color-recent: #50fa7b; /* ?Joinable Tournament? */
+  --color-recent: var(--color-green); /* ?Joinable Tournament? */
   --color-future: #f1fa8c; /* ?Pending */
 
   --color-text: #f8f8f2;
