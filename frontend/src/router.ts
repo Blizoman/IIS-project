@@ -1,6 +1,8 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import HomePage from './screens/HomePage.vue'
 import TournamentsPage from './screens/TournamentsPage.vue'
+import TournamentCreatePage from './screens/TournamentCreatePage.vue'
+import TournamentInfoPage from './screens/TournamentInfoPage.vue'
 import MatchesPage from './screens/MatchesPage.vue'
 import TeamsPage from './screens/TeamsPage.vue'
 import TeamCreatePage from './screens/TeamCreatePage.vue'
@@ -14,6 +16,13 @@ export const router = createRouter({
   routes: [
     { path: '/', name: 'home', component: HomePage },
     { path: '/tournaments', name: 'tournaments', component: TournamentsPage },
+    { path: '/tournaments/create', name: 'tournamentCreate', component: TournamentCreatePage },
+    {
+      path: '/tournaments/:tournamentId',
+      name: 'tournamentInfo',
+      component: TournamentInfoPage,
+      props: true,
+    },
     { path: '/matches', name: 'matches', component: MatchesPage },
     { path: '/matches/:matchId', name: 'matchInfo', component: MatchInfoPage, props: true },
     { path: '/teams', name: 'teams', component: TeamsPage },

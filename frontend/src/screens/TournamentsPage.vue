@@ -6,6 +6,7 @@ import PillButton from '../components/PillButton.vue'
 import SortButton from '../components/SortButton.vue'
 import AddButton from '../components/AddButton.vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
 import { getTournamentsPage, type TournamentRow } from '../data/tournaments'
 import { compareByStartDate, type ListFilter } from '../data/filters'
 import type { NavTab } from '../data/nav'
@@ -21,6 +22,7 @@ import { useStatePaging } from '../helpers/useStatePaging'
 import type { ParticipantType } from '../sections/tournament/participantType'
 
 const activeTab: NavTab = 'tournaments'
+const router = useRouter()
 
 // bound to the input immediately; the backend call uses the debounced value
 // below so a fast typist doesn't fire a request per keystroke
@@ -141,9 +143,7 @@ function compareTournaments(a: TournamentRow, b: TournamentRow, listFilter: List
           disabled
           style="flex: 0.5 1 0; min-width: 160px"
         />
-        <!-- Tournament create needs its own form (participantType/peopleInTeam can't be
-             auto-generated like Team's can) - not designed yet, see PLAN.md bod 7 -->
-        <AddButton disabled />
+        <AddButton @click="router.push({ name: 'tournamentCreate' })" />
       </div>
 
       <ListPanel
