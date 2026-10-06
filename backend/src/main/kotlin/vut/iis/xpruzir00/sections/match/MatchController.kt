@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
 import vut.iis.xpruzir00.endpointsConfig.ApiUrls
 import vut.iis.xpruzir00.erroring.BadRequestException
+import vut.iis.xpruzir00.helpers.normalizedForSearch
 import vut.iis.xpruzir00.helpers.toPage
 import vut.iis.xpruzir00.sections.matchparticipant.MatchParticipantRepository
 import vut.iis.xpruzir00.sections.participant.Participant
@@ -24,6 +25,13 @@ import vut.iis.xpruzir00.security.orNotFound
 import vut.iis.xpruzir00.states.EventState
 import java.time.LocalDateTime
 import java.util.UUID
+
+/** Keeps matches whose tournament title contains `query`, blank or `null` keeps all */
+private fun List<Match>.filterByTournamentTitle(query: String?): List<Match> {
+	val normalizedQuery = query?.trim()?.takeUnless { it.isBlank() }?.normalizedForSearch()
+		?: return this
+	return filter { it.tournament.title.normalizedForSearch().contains(normalizedQuery) }
+}
 
 @RestController
 class MatchController(
@@ -38,13 +46,17 @@ class MatchController(
 	@GetMapping(ApiUrls.Match.GET_ALL)
 	fun getAll(
 		@RequestParam(required = false) state: EventState?,
+		@RequestParam(required = false) wantedTournamentTitleQuery: String?,
 		pageable: Pageable,
 	): Page<MatchResponse> {
 		val matches =
 			if (state != null) matchRepository.findByState(state)
 			else matchRepository.findAll()
 		
-		return matches.map { it.toResponse() }.toPage(pageable)
+		return matches
+			.filterByTournamentTitle(wantedTournamentTitleQuery)
+			.map { it.toResponse() }
+			.toPage(pageable)
 	}
 
 	@GetMapping(ApiUrls.Match.GET_BY_ID)
@@ -70,6 +82,7 @@ class MatchController(
 	fun mine(
 		auth: Authentication,
 		@RequestParam(required = false) state: EventState?,
+		@RequestParam(required = false) wantedTournamentTitleQuery: String?,
 		pageable: Pageable,
 	): Page<MatchResponse> {
 		val user = userRepository.findByNickname(auth.name)!!
@@ -86,6 +99,7 @@ class MatchController(
 		
 		return matchRepository.findAllById(matchIds)
 			.filter { state == null || it.state == state }
+			.filterByTournamentTitle(wantedTournamentTitleQuery)
 			.map { it.toResponse() }
 			.toPage(pageable)
 	}

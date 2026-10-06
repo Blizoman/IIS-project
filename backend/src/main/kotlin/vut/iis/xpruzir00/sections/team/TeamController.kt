@@ -19,6 +19,7 @@ import vut.iis.xpruzir00.endpointsConfig.ApiUrls
 import vut.iis.xpruzir00.endpointsConfig.ColumnMaxSize
 import vut.iis.xpruzir00.endpointsConfig.ColumnMinSize
 import vut.iis.xpruzir00.erroring.BadRequestException
+import vut.iis.xpruzir00.helpers.normalizedForSearch
 import vut.iis.xpruzir00.helpers.toPage
 import vut.iis.xpruzir00.sections.participant.ParticipantRepository
 import vut.iis.xpruzir00.sections.teammember.TeamMember
@@ -42,17 +43,24 @@ class TeamController(
 ) {
 	@GetMapping(ApiUrls.Team.GET_ALL)
 	fun getAll(
-		@RequestParam(required = false) getOnlyActive: Boolean?,
+		@RequestParam(required = false) wantActive: Boolean?,
+		@RequestParam(required = false) wantedNameQuery: String?,
 		pageable: Pageable,
-	): Page<TeamResponse> = teamRepository.findAll()
-		.filter { getOnlyActive != true || it.isActive }
-		.toPage(teamOrder, pageable)
-		.map {
-			it.toResponse(
-				members = teamMemberRepository.findByTeamId(it.id!!),
-				tournamentId = participantRepository.findByTeamId(it.id!!)?.tournament?.id,
-			)
-		}
+	): Page<TeamResponse> {
+		val normalizedQuery =
+			wantedNameQuery?.trim()?.takeUnless { it.isBlank() }?.normalizedForSearch()
+		
+		return teamRepository.findAll()
+			.filter { wantActive == null || it.isActive == wantActive }
+			.filter { normalizedQuery == null || it.name.normalizedForSearch().contains(normalizedQuery) }
+			.toPage(teamOrder, pageable)
+			.map {
+				it.toResponse(
+					members = teamMemberRepository.findByTeamId(it.id!!),
+					tournamentId = participantRepository.findByTeamId(it.id!!)?.tournament?.id,
+				)
+			}
+	}
 	
 	@GetMapping(ApiUrls.Team.GET_BY_ID)
 	fun getById(@PathVariable id: UUID): ResponseEntity<TeamResponse> {
