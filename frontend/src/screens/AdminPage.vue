@@ -277,7 +277,7 @@ onMounted(async () => {
               </td>
               <td>{{ item.isAdmin ? 'Admin' : 'User' }}</td>
               <td class="panel__action-cell">
-                <div class="admin-actions">
+                <div class="admin-user-actions">
                   <button
                     type="button"
                     :class="item.isActive ? 'admin-reject' : 'admin-approve'"
@@ -350,13 +350,30 @@ onMounted(async () => {
   gap: 16px;
 }
 
-/* shared flex row for an action cell holding more than one button - used by
-   both the tournament Approve/Reject cell and the user Activate/Make-admin
-   cell */
+/* flex row for the tournament Approve/Reject cell - just two buttons, no
+   need to keep either aligned across rows */
 .admin-actions {
   display: flex;
   gap: 8px;
   justify-content: center;
+}
+
+/* the user row's two action buttons (account action, role action) each vary
+   in label length per row ("Activate"/"Deactivate", "Make admin"/"Remove
+   admin") - fixed grid columns (not auto-sized) keep both buttons the same
+   width and aligned in the same spot on every row, regardless of that row's
+   own label, and the 24px gap keeps the two action groups from visually
+   merging into each other */
+.admin-user-actions {
+  display: grid;
+  grid-template-columns: 110px 140px;
+  gap: 24px;
+  justify-content: center;
+}
+
+.admin-user-actions .admin-approve,
+.admin-user-actions .admin-reject {
+  width: 100%;
 }
 
 .admin-approve,
