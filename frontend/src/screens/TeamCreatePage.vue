@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import axios from 'axios'
 import { useRouter } from 'vue-router'
 import NavBar from '../components/NavBar.vue'
@@ -10,6 +10,7 @@ import type { NavTab } from '../data/nav'
 import { teamApi } from '../sections/team/teamApi'
 import { teamMemberApi } from '../sections/teammember/teamMemberApi'
 import { userApi } from '../sections/user/userApi'
+import { currentUser } from '../data/session'
 import type { UserResponse } from '../sections/user/bodyClasses'
 import { useDebounced } from '../helpers/debouncedRef'
 import { teamLogoIcon, TEAM_ICON_COUNT } from '../helpers/teamIcons'
@@ -28,6 +29,22 @@ const router = useRouter()
 // optional, same as the logo
 const teamName = ref('')
 
+// backend assigns "Team ${teamRepository.count() + 1}" on create (see
+// TeamController.create) - shown as the placeholder so the user sees what
+// name they'll get before typing anything / even if they leave it blank.
+// Best-effort only: another team created between this fetch and Confirm
+// would shift the real number, this is just a preview.
+const namePlaceholder = ref('Team name')
+
+onMounted(async () => {
+  try {
+    const page = await teamApi.getAll({ size: 1 })
+    namePlaceholder.value = `Team ${page.totalElements + 1}`
+  } catch (e) {
+    console.error('failed to load team count for name preview', e)
+  }
+})
+
 // null = still showing the blank placeholder circle
 const selectedLogo = ref<number | null>(null)
 const showLogoPicker = ref(false)
@@ -43,6 +60,23 @@ interface PendingMember {
 }
 
 const pendingMembers = ref<PendingMember[]>([])
+
+// `POST /team/create` makes the logged-in user the team's leader straight
+// away (see TeamController.create) - shown here the same way as the
+// auto-generated name: visible from the start, not just after the real
+// create call. Not part of pendingMembers (that list is only the OTHER
+// members Confirm still has to add, and the creator can't remove themself).
+interface DisplayedMember extends PendingMember {
+  isCreator: boolean
+}
+
+const displayedMembers = computed<DisplayedMember[]>(() => {
+  const creator = currentUser.value
+  const rows: DisplayedMember[] = creator
+    ? [{ userId: creator.id, nickname: creator.nickname, isCreator: true }]
+    : []
+  return [...rows, ...pendingMembers.value.map((m) => ({ ...m, isCreator: false }))]
+})
 
 // visual cap at ~15 rows, then ListPanelGeneric scrolls internally (header
 // stays pinned) instead of growing the page - pendingMembers can still hold
@@ -195,7 +229,7 @@ function cancel() {
           v-model="teamName"
           type="text"
           class="team-create-name"
-          placeholder="Team name"
+          :placeholder="namePlaceholder"
           maxlength="16"
         />
 
@@ -223,7 +257,7 @@ function cancel() {
 
         <ListPanelGeneric
           title="Members"
-          :items="pendingMembers"
+          :items="displayedMembers"
           :col-widths="['', '', '64px']"
           :max-height="MEMBERS_MAX_HEIGHT"
           :row-hover="false"
@@ -236,9 +270,14 @@ function cancel() {
           <template #row="{ item }">
             <template v-if="item">
               <td>{{ item.nickname }}</td>
-              <td>Pending</td>
+              <td>{{ item.isCreator ? 'Leader' : 'Pending' }}</td>
               <td class="panel__action-cell">
-                <AddButton variant="remove" compact @click="removePendingMember(item.userId)" />
+                <AddButton
+                  v-if="!item.isCreator"
+                  variant="remove"
+                  compact
+                  @click="removePendingMember(item.userId)"
+                />
               </td>
             </template>
           </template>
