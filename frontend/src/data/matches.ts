@@ -85,22 +85,21 @@ async function toRow(m: MatchResponse, titles: Map<string, string>): Promise<Mat
  * filtered client-side
  * @param tournamentTitleQuery substring against the match's tournament title, searched across the
  * whole backend dataset (not just loaded pages)
+ * @param mineOnly false (default) = public `/match/getAll`; true = `/match/mine`
+ * (matches where the logged-in user plays, directly or via a team) - auth-only
  * @returns `StatePage<MatchRow>` - 200
  *
- * Errors: rejects when request fails (no codes expected, endpoint is public)
+ * Errors: rejects when request fails (no codes expected for public; `mineOnly` requires login)
  */
 export async function getMatchesPage(
 	state: EventState,
 	page: number,
 	tournamentTitleQuery?: string,
+	mineOnly = false,
 ): Promise<StatePage<MatchRow>> {
+	const params = { state, wantedTournamentTitleQuery: tournamentTitleQuery, page, size: PAGE_SIZE }
 	const [result, titles] = await Promise.all([
-		matchApi.getAll({
-			state,
-			wantedTournamentTitleQuery: tournamentTitleQuery,
-			page,
-			size: PAGE_SIZE,
-		}),
+		mineOnly ? matchApi.mine(params) : matchApi.getAll(params),
 		getTitles(),
 	])
 	const rows = await Promise.all(result.content.map((m) => toRow(m, titles)))

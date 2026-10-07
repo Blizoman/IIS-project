@@ -13,6 +13,7 @@ import { useDebounced } from '../helpers/debouncedRef'
 import { SORT_DEFAULT_DIR, defaultMatchFilter, type MatchSortField } from '../data/matchFilter'
 import { toggleSortField } from '../data/sortCycle'
 import { useStatePaging } from '../helpers/useStatePaging'
+import { isAuthenticated } from '../data/session'
 
 const activeTab: NavTab = 'matches'
 const router = useRouter()
@@ -22,8 +23,23 @@ const router = useRouter()
 const searchQuery = ref('')
 const appliedQuery = useDebounced(searchQuery, 300)
 
+// `/match/mine` (matches the user plays, directly or via a team) vs the
+// public `/match/getAll` - unlike tournaments there's only the one "mine"
+// relationship, no separate created/participating split
+const mineOnly = ref(false)
+
+function toggleMineOnly() {
+  mineOnly.value = !mineOnly.value
+}
+
+// logging out while "My Matches" is active would otherwise keep firing a
+// now-unauthorized request
+watch(isAuthenticated, (authenticated) => {
+  if (!authenticated) mineOnly.value = false
+})
+
 const { items: matches, visibleRows, hasMore, loadInitial, seeMore } = useStatePaging((state, page) =>
-  getMatchesPage(state, page, appliedQuery.value),
+  getMatchesPage(state, page, appliedQuery.value, mineOnly.value),
 )
 
 // reactive, not staged behind an "Apply" button - same pattern as TournamentsPage
@@ -59,9 +75,11 @@ onMounted(async () => {
 })
 
 // search runs server-side (`wantedTournamentTitleQuery`) so it covers every
-// match, not just the pages already loaded - a new query restarts paging
-// from page 0
-watch(appliedQuery, async () => {
+// match, not just the pages already loaded - a new query OR toggling "My
+// Matches" restarts paging from page 0, but (via :reset-page-token on
+// ListPanel, not a :key remount) leaves the selected LIVE/FINISHED/UPCOMING
+// tab alone
+watch([appliedQuery, mineOnly], async () => {
   matches.value = []
   try {
     await loadInitial()
@@ -98,11 +116,17 @@ function openMatch(match: MatchRow) {
           @click="toggleSort(opt.field)"
         />
 
-        <PillButton label="My Matches" active disabled style="flex: 0.5 1 0; min-width: 160px" />
+        <PillButton
+          v-if="isAuthenticated"
+          label="My Matches"
+          :active="mineOnly"
+          style="flex: 0.5 1 0; min-width: 160px"
+          @click="toggleMineOnly"
+        />
       </div>
 
       <ListPanel
-        :reset-page-token="appliedQuery"
+        :reset-page-token="`${appliedQuery}-${mineOnly}`"
         title="Matches"
         :items="matches"
         :classify="classify"
