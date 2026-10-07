@@ -14,12 +14,11 @@
     import { teamLogoSrc } from '../helpers/teamIcons';
     import AddPointForm from '../sections/point/AddPointForm.vue';
     import DisqualifyParticipant from '../sections/participant/DisqualifyParticipant.vue';
+    import { currentUser } from '../data/session';
 
     // define prop to which match to show
-    // TODO: (TEMPORARY) userID is there to see who is logged in
     const props = defineProps<{
         matchId: string
-        userId?: string
     }>()
 
     // mark matches as active tab on navbar
@@ -32,10 +31,13 @@
     const points = ref<PointResponse[]>([])
     const error = ref<string | null>(null)
 
-    // points can be added only by the tournament manager while the match is ongoing
+    // points can be added only by the tournament manager (its creator) while
+    // the match is ongoing - unauthenticated (currentUser === null) never
+    // matches a creatorId, so this naturally stays false for logged-out
+    // visitors - they can still view the match, just not manage it
     const canAddPoints = computed(() =>
-        !!props.userId
-        && tournament.value?.creatorId === props.userId
+        !!currentUser.value
+        && tournament.value?.creatorId === currentUser.value.id
         && match.value?.state === 'ONGOING'
     )
 

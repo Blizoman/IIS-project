@@ -14,13 +14,12 @@
     import type { TournamentResponse } from '../sections/tournament/bodyClasses';
     import { participantApi } from '../sections/participant/participantApi';
     import { teamLogoSrc } from '../helpers/teamIcons';
+    import { currentUser } from '../data/session';
 
     // props for which team to show, in which tournament (needed for optimalization)
-    // TODO: (TEMPORARY) userID is there to see who is logged in
     const props = defineProps<{
         teamId: string
         tournamentId?: string
-        userId?: string
     }>()
 
     // mark teams as active tab on navbar
@@ -40,9 +39,11 @@
     // did the tournament start
     const tournamentNotStarted = computed(() => tournament.value?.state === 'NOT_STARTED')
 
-    // TODO: (TEMPORARY) probably will be different when proper logging will be available
+    // unauthenticated (currentUser === null) never matches any real member's
+    // userId, so this naturally stays false for logged-out visitors - they
+    // can still see the team, just not manage it
     const isLeader = computed(() =>
-        members.value.some((m) => m.userId === props.userId && m.isLeader)
+        members.value.some((m) => m.userId === currentUser.value?.id && m.isLeader)
     )
 
     // leader can edit team only before the tournament starts
