@@ -7,6 +7,7 @@ import MatchesPage from './screens/MatchesPage.vue'
 import TeamsPage from './screens/TeamsPage.vue'
 import TeamCreatePage from './screens/TeamCreatePage.vue'
 import ProfilePage from './screens/ProfilePage.vue'
+import AdminPage from './screens/AdminPage.vue'
 import TeamInfoPage from './screens/TeamInfoPage.vue'
 import MatchInfoPage from './screens/MatchInfoPage.vue'
 
@@ -37,6 +38,7 @@ export const router = createRouter({
       }),
     },
     { path: '/profile', name: 'profile', component: ProfilePage },
+    { path: '/admin', name: 'admin', component: AdminPage },
     // unknown url -> home
     { path: '/:pathMatch(.*)*', redirect: '/' },
   ],

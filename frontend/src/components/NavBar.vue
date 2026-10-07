@@ -1,5 +1,7 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { navTabs, type NavTab } from '../data/nav'
+import { isAdmin } from '../data/session'
 import { useRouter } from 'vue-router'
 
 defineProps<{
@@ -7,6 +9,12 @@ defineProps<{
 }>()
 
 const router = useRouter()
+
+// admin-only tab, appended here rather than living in the shared `navTabs`
+// list - that list has no notion of "conditional on auth state"
+const visibleTabs = computed(() =>
+  isAdmin.value ? [...navTabs, { id: 'admin' as NavTab, label: 'Admin' }] : navTabs,
+)
 
 // route names match NavTab ids, see router.ts
 function go(tab: NavTab) {
@@ -17,7 +25,7 @@ function go(tab: NavTab) {
 <template>
   <nav class="navbar">
     <ul class="navbar__tabs">
-      <li v-for="tab in navTabs" :key="tab.id" class="navbar__item">
+      <li v-for="tab in visibleTabs" :key="tab.id" class="navbar__item">
         <button
           type="button"
           class="navbar__tab"
