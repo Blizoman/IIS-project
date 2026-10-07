@@ -11,6 +11,7 @@ import { getTeamsPage, type TeamRow } from '../data/teams'
 import type { NavTab } from '../data/nav'
 import { useDebounced } from '../helpers/debouncedRef'
 import { PAGE_SIZE } from '../helpers/useStatePaging'
+import { isAuthenticated } from '../data/session'
 import {
   SORT_DEFAULT_DIR,
   defaultTeamFilter,
@@ -142,7 +143,7 @@ function openTeam(team: TeamRow) {
           @click="toggleStatus('INACTIVE')"
         />
 
-        <AddButton @click="router.push({ name: 'teamCreate' })" />
+        <AddButton v-if="isAuthenticated" @click="router.push({ name: 'teamCreate' })" />
       </div>
 
       <ListPanelGeneric

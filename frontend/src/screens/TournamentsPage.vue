@@ -11,6 +11,7 @@ import { getTournamentsPage, type TournamentRow } from '../data/tournaments'
 import { compareByStartDate, type ListFilter } from '../data/filters'
 import type { NavTab } from '../data/nav'
 import { useDebounced } from '../helpers/debouncedRef'
+import { isAuthenticated } from '../data/session'
 import {
   SORT_DEFAULT_DIR,
   defaultTournamentFilter,
@@ -143,7 +144,7 @@ function compareTournaments(a: TournamentRow, b: TournamentRow, listFilter: List
           disabled
           style="flex: 0.5 1 0; min-width: 160px"
         />
-        <AddButton @click="router.push({ name: 'tournamentCreate' })" />
+        <AddButton v-if="isAuthenticated" @click="router.push({ name: 'tournamentCreate' })" />
       </div>
 
       <ListPanel

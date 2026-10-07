@@ -14,7 +14,7 @@
     import type { TournamentResponse } from '../sections/tournament/bodyClasses';
     import { participantApi } from '../sections/participant/participantApi';
     import { teamLogoSrc } from '../helpers/teamIcons';
-    import { currentUser } from '../data/session';
+    import { currentUser, isAuthenticated } from '../data/session';
 
     // props for which team to show, in which tournament (needed for optimalization)
     const props = defineProps<{
@@ -178,8 +178,11 @@
                     class="team-info-logo__img"
                 />
 
-                <!-- LEADER ACTIONS, only before the tournament starts-->
-                <div v-if="tournamentNotStarted" class="team-info-actions">
+                <!-- LEADER ACTIONS, only before the tournament starts and only for
+                     logged-in users - individual buttons stay disabled (not hidden)
+                     for a logged-in user who just isn't THIS team's leader, so the
+                     feature's existence is still visible to them -->
+                <div v-if="tournamentNotStarted && isAuthenticated" class="team-info-actions">
                     <button
                         type="button"
                         class="team-info-actions__btn team-info-actions__btn--join"
