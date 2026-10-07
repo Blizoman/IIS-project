@@ -5,7 +5,7 @@ import SearchBar from '../components/SearchBar.vue'
 import PillButton from '../components/PillButton.vue'
 import SortButton from '../components/SortButton.vue'
 import { onMounted, reactive, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { getMatchesPage, type MatchRow } from '../data/matches'
 import { compareByStartDate, type ListFilter } from '../data/filters'
 import type { NavTab } from '../data/nav'
@@ -17,6 +17,7 @@ import { isAuthenticated } from '../data/session'
 
 const activeTab: NavTab = 'matches'
 const router = useRouter()
+const route = useRoute()
 
 // bound to the input immediately; the backend call uses the debounced value
 // below so a fast typist doesn't fire a request per keystroke
@@ -25,17 +26,30 @@ const appliedQuery = useDebounced(searchQuery, 300)
 
 // `/match/mine` (matches the user plays, directly or via a team) vs the
 // public `/match/getAll` - unlike tournaments there's only the one "mine"
-// relationship, no separate created/participating split
-const mineOnly = ref(false)
+// relationship, no separate created/participating split. Router-addressable
+// (?mine=true), so ProfilePage's "My Matches" can link straight into it -
+// same pattern as TeamsPage/TournamentsPage.
+const mineOnly = ref(isAuthenticated.value && route.query.mine === 'true')
 
 function toggleMineOnly() {
   mineOnly.value = !mineOnly.value
 }
 
+// keeps the URL in sync so the current mode survives a refresh/share,
+// without polluting browser history on every toggle click
+watch(mineOnly, (mine) => {
+  router.replace({ query: { ...route.query, mine: mine ? 'true' : undefined } })
+})
+
 // logging out while "My Matches" is active would otherwise keep firing a
-// now-unauthorized request
+// now-unauthorized request. The other direction matters too: a hard
+// navigation straight to `?mine=true` mounts this page before
+// `refreshSession()` (fire-and-forget, see main.ts) has resolved, so
+// `isAuthenticated` is still false when `mineOnly`'s initial value is
+// computed above - re-check the URL once the session actually comes back.
 watch(isAuthenticated, (authenticated) => {
   if (!authenticated) mineOnly.value = false
+  else if (route.query.mine === 'true') mineOnly.value = true
 })
 
 const { items: matches, visibleRows, hasMore, loadInitial, seeMore } = useStatePaging((state, page) =>

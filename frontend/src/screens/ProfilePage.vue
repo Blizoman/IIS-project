@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import { useRouter } from 'vue-router'
 import NavBar from '../components/NavBar.vue'
 import PillButton from '../components/PillButton.vue'
 import type { NavTab } from '../data/nav'
@@ -10,6 +11,20 @@ import { userApi } from '../sections/user/userApi'
 import { extractErrorMessage } from '../helpers/apiErrors'
 
 const activeTab: NavTab = 'profile'
+const router = useRouter()
+
+// quick-nav - reuses the router/query support already wired into each page
+// (TeamsPage's ?mine=true, TournamentsPage's ?scope=created,
+// MatchesPage's ?mine=true) instead of duplicating any filtering logic here
+function goMyTeams() {
+  router.push({ name: 'teams', query: { mine: 'true' } })
+}
+function goMyTournaments() {
+  router.push({ name: 'tournaments', query: { scope: 'created' } })
+}
+function goMyMatches() {
+  router.push({ name: 'matches', query: { mine: 'true' } })
+}
 
 type AuthMode = 'login' | 'register'
 const authMode = ref<AuthMode>('login')
@@ -170,66 +185,76 @@ async function logout() {
   <div class="profile-page">
     <NavBar :active="activeTab" />
 
-    <main class="profile-main">
-      <template v-if="!currentUser">
-        <section class="profile-panel">
-          <div class="profile-auth-toggle">
-            <PillButton label="Log in" :active="authMode === 'login'" @click="authMode = 'login'" />
-            <PillButton label="Register" :active="authMode === 'register'" @click="authMode = 'register'" />
+    <main v-if="!currentUser" class="profile-main">
+      <section class="profile-panel">
+        <div class="profile-auth-toggle">
+          <PillButton label="Log in" :active="authMode === 'login'" @click="authMode = 'login'" />
+          <PillButton label="Register" :active="authMode === 'register'" @click="authMode = 'register'" />
+        </div>
+
+        <form v-if="authMode === 'login'" class="profile-form" @submit.prevent="submitLogin">
+          <label class="profile-field">
+            <span class="profile-label">Nickname</span>
+            <input v-model="loginNickname" type="text" autocomplete="username" />
+          </label>
+          <label class="profile-field">
+            <span class="profile-label">Password</span>
+            <input v-model="loginPassword" type="password" autocomplete="current-password" />
+          </label>
+          <p v-if="loginError" class="profile-error">{{ loginError }}</p>
+          <button type="submit" class="profile-submit" :disabled="loggingIn">Log in</button>
+        </form>
+
+        <form v-else class="profile-form" @submit.prevent="submitRegister">
+          <label class="profile-field">
+            <span class="profile-label">Nickname</span>
+            <input v-model="registerNickname" type="text" autocomplete="username" />
+          </label>
+          <label class="profile-field">
+            <span class="profile-label">Password</span>
+            <input v-model="registerPassword" type="password" autocomplete="new-password" />
+          </label>
+          <label class="profile-field">
+            <span class="profile-label">Date of birth</span>
+            <input v-model="registerDateOfBirth" type="text" placeholder="YYYY-MM-DD" />
+          </label>
+          <p v-if="registerError" class="profile-error">{{ registerError }}</p>
+          <button type="submit" class="profile-submit" :disabled="registering">Register</button>
+        </form>
+      </section>
+    </main>
+
+    <main v-else class="profile-dashboard">
+      <section class="profile-top">
+        <div class="profile-top__info">
+          <div class="profile-top__name-row">
+            <h1 class="profile-top__nickname">{{ currentUser.nickname }}</h1>
+            <span v-if="isAdmin" class="profile-admin-badge">Admin</span>
           </div>
 
-          <form v-if="authMode === 'login'" class="profile-form" @submit.prevent="submitLogin">
-            <label class="profile-field">
-              <span class="profile-label">Nickname</span>
-              <input v-model="loginNickname" type="text" autocomplete="username" />
-            </label>
-            <label class="profile-field">
-              <span class="profile-label">Password</span>
-              <input v-model="loginPassword" type="password" autocomplete="current-password" />
-            </label>
-            <p v-if="loginError" class="profile-error">{{ loginError }}</p>
-            <button type="submit" class="profile-submit" :disabled="loggingIn">Log in</button>
-          </form>
-
-          <form v-else class="profile-form" @submit.prevent="submitRegister">
-            <label class="profile-field">
-              <span class="profile-label">Nickname</span>
-              <input v-model="registerNickname" type="text" autocomplete="username" />
-            </label>
-            <label class="profile-field">
-              <span class="profile-label">Password</span>
-              <input v-model="registerPassword" type="password" autocomplete="new-password" />
-            </label>
-            <label class="profile-field">
-              <span class="profile-label">Date of birth</span>
-              <input v-model="registerDateOfBirth" type="text" placeholder="YYYY-MM-DD" />
-            </label>
-            <p v-if="registerError" class="profile-error">{{ registerError }}</p>
-            <button type="submit" class="profile-submit" :disabled="registering">Register</button>
-          </form>
-        </section>
-      </template>
-
-      <template v-else>
-        <section class="profile-panel">
-          <h2 class="profile-panel-title">Profile</h2>
           <dl class="profile-details">
-            <dt>Nickname</dt>
-            <dd>
-              {{ currentUser.nickname }}
-              <span v-if="isAdmin" class="profile-admin-badge">Admin</span>
-            </dd>
             <dt>Date of birth</dt>
             <dd>{{ formatDate(currentUser.dateOfBirth) }}</dd>
             <dt>Registered</dt>
             <dd>{{ formatDate(currentUser.regDate) }}</dd>
           </dl>
-          <button type="button" class="profile-logout" :disabled="loggingOut" @click="logout">
-            Log out
-          </button>
-        </section>
 
-        <section class="profile-panel">
+          <div class="profile-quicknav">
+            <button type="button" class="profile-quicknav-btn" @click="goMyTeams">My Teams</button>
+            <button type="button" class="profile-quicknav-btn" @click="goMyTournaments">
+              My Tournaments
+            </button>
+            <button type="button" class="profile-quicknav-btn" @click="goMyMatches">
+              My Matches
+            </button>
+          </div>
+        </div>
+
+        <img src="../assets/02_avatar_head.png" alt="" class="profile-top__avatar" />
+      </section>
+
+      <div class="profile-cards-grid">
+        <div class="profile-panel">
           <h2 class="profile-panel-title">Change nickname</h2>
           <form class="profile-form" @submit.prevent="submitNicknameChange">
             <label class="profile-field">
@@ -244,9 +269,9 @@ async function logout() {
             <p v-if="nicknameSuccess" class="profile-success">Nickname updated.</p>
             <button type="submit" class="profile-submit" :disabled="updatingNickname">Save</button>
           </form>
-        </section>
+        </div>
 
-        <section class="profile-panel">
+        <div class="profile-panel">
           <h2 class="profile-panel-title">Change password</h2>
           <form class="profile-form" @submit.prevent="submitPasswordChange">
             <label class="profile-field">
@@ -261,15 +286,22 @@ async function logout() {
             <p v-if="passwordSuccess" class="profile-success">Password updated.</p>
             <button type="submit" class="profile-submit" :disabled="updatingPassword">Save</button>
           </form>
-        </section>
-      </template>
+        </div>
+
+        <div class="profile-logout-slot">
+          <button type="button" class="profile-logout" :disabled="loggingOut" @click="logout">
+            Log out
+          </button>
+        </div>
+      </div>
     </main>
   </div>
 </template>
 
 <style scoped>
 .profile-page {
-  min-height: 100vh;
+  height: 100vh;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
 }
@@ -283,14 +315,115 @@ async function logout() {
   max-width: 480px;
 }
 
+/* logged-in dashboard - fits the viewport on normal desktop sizes (see
+   .profile-page's height:100vh/overflow:hidden above), unlike .profile-main
+   which is only ever used for the small, centered login/register form */
+.profile-dashboard {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 32px 100px;
+}
+
+.profile-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  padding: 28px 36px;
+}
+
+.profile-top__info {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+
+.profile-top__name-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.profile-top__nickname {
+  margin: 0;
+  font-size: 40px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--color-text);
+}
+
+/* fixed size regardless of viewport - "large" relative to the 56px navbar
+   icon it reuses, but never large enough on its own to force page scroll.
+   margin-right nudges it in from the card's edge instead of hugging it */
+.profile-top__avatar {
+  width: 132px;
+  height: 132px;
+  margin-right: 12px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.profile-quicknav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+/* same visual language as PillButton (border/radius/padding/weight match),
+   but background is var(--color-bg) instead of var(--color-surface) - these
+   sit on a .profile-top card that's already var(--color-surface), so
+   PillButton's own default background would be invisible against it (same
+   reason .profile-field input below uses --color-bg against the panel) */
+.profile-quicknav-btn {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font: inherit;
+  font-weight: 700;
+  padding: 8px 16px;
+  cursor: pointer;
+}
+
+.profile-quicknav-btn:hover {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-primary-text);
+}
+
+/* two equal-width edit cards + a third row holding just the logout button,
+   right-aligned under the password card - a grid (not flex) keeps that
+   alignment exact regardless of either card's content */
+.profile-cards-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px 24px;
+}
+
+.profile-logout-slot {
+  /* without this, grid auto-placement drops this third item back into
+     column 1 (under the nickname card) instead of column 2 (under the
+     password card, the alignment this is meant to match) */
+  grid-column: 2;
+  display: flex;
+  justify-content: flex-end;
+}
+
 .profile-panel {
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
-  padding: 20px;
+  padding: 28px 32px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 20px;
 }
 
 .profile-panel-title {
@@ -311,6 +444,14 @@ async function logout() {
   display: flex;
   flex-direction: column;
   gap: 16px;
+}
+
+/* the edit cards are wide (two balanced columns) but the inputs themselves
+   shouldn't stretch edge-to-edge - cap them to a readable width instead.
+   Scoped to the edit cards only, the logged-out login/register form (inside
+   the narrower .profile-main) is unaffected */
+.profile-cards-grid .profile-form {
+  max-width: 360px;
 }
 
 .profile-field {
@@ -372,13 +513,17 @@ async function logout() {
 
 .profile-details dt {
   color: var(--color-text-muted);
-  font-size: 14px;
+  font-size: 13px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
 }
 
 .profile-details dd {
   margin: 0;
   color: var(--color-text);
-  font-weight: 600;
+  font-size: 16px;
+  font-weight: 700;
 }
 
 .profile-admin-badge {
@@ -407,9 +552,36 @@ async function logout() {
 }
 
 @media (max-width: 900px) {
-  .profile-main {
+  /* narrow screens: scrolling is fine, the single-screen constraint is a
+     desktop requirement only */
+  .profile-page {
+    height: auto;
+    min-height: 100vh;
+    overflow: visible;
+  }
+
+  .profile-main,
+  .profile-dashboard {
     padding: 24px;
     max-width: none;
+  }
+
+  .profile-top {
+    flex-direction: column-reverse;
+    align-items: flex-start;
+  }
+
+  .profile-top__avatar {
+    width: 72px;
+    height: 72px;
+  }
+
+  .profile-cards-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .profile-logout-slot {
+    grid-column: 1;
   }
 }
 </style>
