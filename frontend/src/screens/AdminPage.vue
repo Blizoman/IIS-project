@@ -208,9 +208,17 @@ onMounted(async () => {
         </div>
 
         <ListPanelGeneric
+          :key="selectedApproval"
           title="Tournaments"
+          pager
           :items="tournamentsByApproval[selectedApproval]"
-          :col-widths="selectedApproval === 'PENDING' ? ['', '', '', '180px'] : ['', '', '']"
+          :max-rows="PAGE_SIZE"
+          :has-more="false"
+          :col-widths="
+            selectedApproval === 'PENDING'
+              ? ['1.2fr', '1fr', '1fr', '0.8fr']
+              : ['1fr', '1fr', '1fr']
+          "
           :row-hover="false"
         >
           <template #head>
@@ -224,13 +232,15 @@ onMounted(async () => {
               <td>{{ item.title }}</td>
               <td>{{ item.sport }}</td>
               <td>{{ item.creatorNickname }}</td>
-              <td v-if="selectedApproval === 'PENDING'" class="admin-tournament-actions">
-                <button type="button" class="admin-approve" @click="approveTournament(item)">
-                  Approve
-                </button>
-                <button type="button" class="admin-reject" @click="rejectTournament(item)">
-                  Reject
-                </button>
+              <td v-if="selectedApproval === 'PENDING'" class="panel__action-cell">
+                <div class="admin-actions">
+                  <button type="button" class="admin-approve" @click="approveTournament(item)">
+                    Approve
+                  </button>
+                  <button type="button" class="admin-reject" @click="rejectTournament(item)">
+                    Reject
+                  </button>
+                </div>
               </td>
             </template>
           </template>
@@ -238,7 +248,9 @@ onMounted(async () => {
       </section>
 
       <section v-else class="admin-body">
-        <SearchBar v-model="userSearchQuery" placeholder="Search users" />
+        <div class="admin-toolbar">
+          <SearchBar v-model="userSearchQuery" placeholder="Search users" />
+        </div>
 
         <ListPanelGeneric
           :key="appliedUserSearch"
@@ -247,7 +259,7 @@ onMounted(async () => {
           :items="users"
           :max-rows="PAGE_SIZE"
           :has-more="hasMoreUsers"
-          :col-widths="['', '140px', '140px', '280px']"
+          :col-widths="['', '', '', '']"
           :row-hover="false"
           @see-more="loadNextUsers"
         >
@@ -264,25 +276,27 @@ onMounted(async () => {
                 {{ item.isActive ? 'Active' : 'Inactive' }}
               </td>
               <td>{{ item.isAdmin ? 'Admin' : 'User' }}</td>
-              <td class="admin-user-actions">
-                <button
-                  type="button"
-                  class="admin-user-action"
-                  :disabled="isSelf(item)"
-                  :title="isSelf(item) ? 'Cannot change your own account' : ''"
-                  @click="toggleActive(item)"
-                >
-                  {{ item.isActive ? 'Deactivate' : 'Activate' }}
-                </button>
-                <button
-                  type="button"
-                  class="admin-user-action"
-                  :disabled="isSelf(item)"
-                  :title="isSelf(item) ? 'Cannot change your own account' : ''"
-                  @click="toggleAdmin(item)"
-                >
-                  {{ item.isAdmin ? 'Remove admin' : 'Make admin' }}
-                </button>
+              <td class="panel__action-cell">
+                <div class="admin-actions">
+                  <button
+                    type="button"
+                    :class="item.isActive ? 'admin-reject' : 'admin-approve'"
+                    :disabled="isSelf(item)"
+                    :title="isSelf(item) ? 'Cannot change your own account' : ''"
+                    @click="toggleActive(item)"
+                  >
+                    {{ item.isActive ? 'Deactivate' : 'Activate' }}
+                  </button>
+                  <button
+                    type="button"
+                    :class="item.isAdmin ? 'admin-reject' : 'admin-approve'"
+                    :disabled="isSelf(item)"
+                    :title="isSelf(item) ? 'Cannot change your own account' : ''"
+                    @click="toggleAdmin(item)"
+                  >
+                    {{ item.isAdmin ? 'Remove admin' : 'Make admin' }}
+                  </button>
+                </div>
               </td>
             </template>
           </template>
@@ -298,7 +312,8 @@ onMounted(async () => {
 
 <style scoped>
 .admin-page {
-  min-height: 100vh;
+  height: 100vh;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
 }
@@ -321,7 +336,8 @@ onMounted(async () => {
 }
 
 .admin-section-toggle,
-.admin-approval-toggle {
+.admin-approval-toggle,
+.admin-toolbar {
   display: flex;
   gap: 12px;
 }
@@ -334,21 +350,27 @@ onMounted(async () => {
   gap: 16px;
 }
 
-.admin-tournament-actions,
-.admin-user-actions {
+/* shared flex row for an action cell holding more than one button - used by
+   both the tournament Approve/Reject cell and the user Activate/Make-admin
+   cell */
+.admin-actions {
   display: flex;
   gap: 8px;
-  justify-content: flex-end;
+  justify-content: center;
 }
 
 .admin-approve,
-.admin-reject,
-.admin-user-action {
+.admin-reject {
   border: none;
   border-radius: var(--radius);
-  font: inherit;
+  /* the surrounding .panel__table cell text is 22px (sized for plain row
+     text elsewhere in the app) - way too large for a button label, it's
+     what was causing the clipping/overlap, so action buttons get their own
+     sane font-size instead of inheriting it */
+  font-family: inherit;
+  font-size: 14px;
   font-weight: 600;
-  padding: 6px 12px;
+  padding: 6px 10px;
   cursor: pointer;
   white-space: nowrap;
 }
@@ -363,13 +385,8 @@ onMounted(async () => {
   color: var(--color-primary-text);
 }
 
-.admin-user-action {
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  color: var(--color-text);
-}
-
-.admin-user-action:disabled {
+.admin-approve:disabled,
+.admin-reject:disabled {
   opacity: 0.4;
   cursor: not-allowed;
 }
