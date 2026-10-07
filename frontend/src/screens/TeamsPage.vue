@@ -6,12 +6,12 @@ import SortButton from '../components/SortButton.vue'
 import PillButton from '../components/PillButton.vue'
 import ListPanelGeneric from '../components/ListPanelGeneric.vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
-import { getTeamsPage, type TeamRow } from '../data/teams'
+import { useRoute, useRouter } from 'vue-router'
+import { getMyTeams, getTeamsPage, type TeamRow } from '../data/teams'
 import type { NavTab } from '../data/nav'
 import { useDebounced } from '../helpers/debouncedRef'
 import { PAGE_SIZE } from '../helpers/useStatePaging'
-import { isAuthenticated } from '../data/session'
+import { currentUser, isAuthenticated } from '../data/session'
 import {
   SORT_DEFAULT_DIR,
   defaultTeamFilter,
@@ -24,6 +24,7 @@ import { teamLogoSrc } from '../helpers/teamIcons'
 const activeTab: NavTab = 'teams'
 
 const router = useRouter()
+const route = useRoute()
 
 // one backend page at a time, per the current Active/Inactive selection -
 // real lazy paging now that the backend supports a real tristate filter
@@ -37,6 +38,55 @@ const searchQuery = ref('')
 // the query actually sent to the backend - updates 300ms after typing stops,
 // so a fast typist doesn't fire a request per keystroke
 const appliedQuery = useDebounced(searchQuery, 300)
+
+// "My Teams" - router-addressable (?mine=true) so ProfilePage can later link
+// straight into it. Only meaningful while logged in.
+const mineOnly = ref(isAuthenticated.value && route.query.mine === 'true')
+
+function toggleMine() {
+  if (!isAuthenticated.value) return
+  mineOnly.value = !mineOnly.value
+}
+
+// keeps the URL in sync so the current mode survives a refresh/share, without
+// polluting browser history on every toggle click
+watch(mineOnly, (mine) => {
+  router.replace({ query: { ...route.query, mine: mine ? 'true' : undefined } })
+})
+
+// logging out while "My Teams" is active would otherwise keep showing a now-
+// unauthorized endpoint's stale result. The other direction matters too: a
+// hard navigation straight to `?mine=true` mounts this page before
+// `refreshSession()` (fire-and-forget, see main.ts) has resolved, so
+// `isAuthenticated` is still false when `mineOnly`'s initial value is
+// computed above - re-check the URL once the session actually comes back.
+watch(isAuthenticated, (authenticated) => {
+  if (!authenticated) mineOnly.value = false
+  else if (route.query.mine === 'true') mineOnly.value = true
+})
+
+// GET /user/{id}/teams (unlike GET /team/getAll) returns the user's WHOLE
+// team list in one call - no backend pagination, no name-search param. Reuse
+// of the public endpoint's per-page fetching for "My Teams" isn't possible
+// for that reason, so this is loaded as one flat list and then paginated/
+// searched locally below (search only - the name query never hits the
+// backend in this mode, unlike the normal public search).
+const myTeamsAll = ref<TeamRow[]>([])
+
+async function loadMyTeams() {
+  if (!currentUser.value) return
+  try {
+    myTeamsAll.value = await getMyTeams(currentUser.value.id, wantActiveParam.value)
+  } catch (e) {
+    console.error('failed to load my teams', e)
+  }
+}
+
+const myTeamsFiltered = computed(() => {
+  const q = appliedQuery.value.trim().toLowerCase()
+  if (!q) return myTeamsAll.value
+  return myTeamsAll.value.filter((t) => t.name.toLowerCase().includes(q))
+})
 
 // reactive, not staged behind an "Apply" button - same pattern as Tournaments/Matches
 const filter = reactive(defaultTeamFilter())
@@ -77,9 +127,10 @@ function compareTeams(a: TeamRow, b: TeamRow): number {
 }
 
 // fetches the next backend page for the current status selection - called by
-// the pager's "Next" once it reaches the loaded frontier
+// the pager's "Next" once it reaches the loaded frontier. No-ops in "My
+// Teams" mode: that list is loaded whole by loadMyTeams, nothing more to fetch.
 async function loadNext() {
-  if (!hasMore.value || loadingPage) return
+  if (mineOnly.value || !hasMore.value || loadingPage) return
   loadingPage = true
   try {
     const result = await getTeamsPage(nextPage.value, wantActiveParam.value, appliedQuery.value)
@@ -93,8 +144,13 @@ async function loadNext() {
   }
 }
 
-// starts over from page 0 for a (new) status selection
+// starts over from page 0 for a (new) status selection, or reloads the whole
+// "My Teams" list - whichever mode is currently active
 async function resetAndLoad() {
+  if (mineOnly.value) {
+    await loadMyTeams()
+    return
+  }
   teams.value = []
   nextPage.value = 0
   hasMore.value = true
@@ -102,10 +158,14 @@ async function resetAndLoad() {
 }
 
 onMounted(resetAndLoad)
-// search runs server-side (`wantedNameQuery`) so it covers every team, not
-// just the pages already loaded - any change to the status filter or the
-// (debounced) query restarts paging from page 0
-watch([wantActiveParam, appliedQuery], resetAndLoad)
+// public mode: search runs server-side (`wantedNameQuery`), so changing it
+// restarts paging from page 0, same as a status-filter or mode change. "My
+// Teams" mode: the name query is filtered locally (see myTeamsFiltered) and
+// doesn't need a reload, only wantActiveParam/mineOnly do.
+watch([wantActiveParam, mineOnly], resetAndLoad)
+watch(appliedQuery, () => {
+  if (!mineOnly.value) resetAndLoad()
+})
 
 function openTeam(team: TeamRow) {
   router.push({ name: 'teamInfo', params: { teamId: team.id } })
@@ -143,19 +203,27 @@ function openTeam(team: TeamRow) {
           @click="toggleStatus('INACTIVE')"
         />
 
+        <PillButton
+          v-if="isAuthenticated"
+          label="My Teams"
+          :active="mineOnly"
+          style="flex: 0.5 1 0; min-width: 160px"
+          @click="toggleMine"
+        />
+
         <AddButton v-if="isAuthenticated" @click="router.push({ name: 'teamCreate' })" />
       </div>
 
       <ListPanelGeneric
-        :key="`${wantActiveParam}-${appliedQuery}`"
+        :key="`${wantActiveParam}-${appliedQuery}-${mineOnly}`"
         title="Teams"
         class="teams__panel"
         pager
-        :items="teams"
+        :items="mineOnly ? myTeamsFiltered : teams"
         :compare="compareTeams"
         :max-rows="PAGE_SIZE"
         :col-widths="['96px', '', '', '', '160px']"
-        :has-more="hasMore"
+        :has-more="mineOnly ? false : hasMore"
         @see-more="loadNext"
         @row-click="openTeam"
       >
