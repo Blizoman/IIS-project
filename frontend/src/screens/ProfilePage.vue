@@ -275,12 +275,12 @@ async function logout() {
           <h2 class="profile-panel-title">Change password</h2>
           <form class="profile-form" @submit.prevent="submitPasswordChange">
             <label class="profile-field">
-              <span class="profile-label">Current password</span>
-              <input v-model="oldPassword" type="password" autocomplete="current-password" />
-            </label>
-            <label class="profile-field">
               <span class="profile-label">New password</span>
               <input v-model="newPassword" type="password" autocomplete="new-password" />
+            </label>
+            <label class="profile-field">
+              <span class="profile-label">Current password</span>
+              <input v-model="oldPassword" type="password" autocomplete="current-password" />
             </label>
             <p v-if="passwordError" class="profile-error">{{ passwordError }}</p>
             <p v-if="passwordSuccess" class="profile-success">Password updated.</p>
