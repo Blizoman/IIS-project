@@ -306,13 +306,21 @@ async function logout() {
   flex-direction: column;
 }
 
+/* centers the login/register card in the full remaining viewport (NavBar
+   is its own row above .profile-page's flex column, so this already
+   excludes it) - the card's own width cap lives on .profile-panel below,
+   not here, so centering works regardless of viewport width */
 .profile-main {
   flex: 1;
   display: flex;
-  flex-direction: column;
-  gap: 24px;
-  padding: 32px 100px;
-  max-width: 480px;
+  align-items: center;
+  justify-content: center;
+  padding: 32px;
+}
+
+.profile-main .profile-panel {
+  width: 100%;
+  max-width: 420px;
 }
 
 /* logged-in dashboard - fits the viewport on normal desktop sizes (see
