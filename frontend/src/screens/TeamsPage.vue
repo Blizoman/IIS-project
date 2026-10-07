@@ -193,6 +193,10 @@ function openTeam(team: TeamRow) {
 </template>
 
 <style scoped>
+.teams :deep(.panel__row:not(.panel__row--empty)) {
+  cursor: pointer;
+}
+
 .teams {
   height: 100vh;
   overflow: hidden;

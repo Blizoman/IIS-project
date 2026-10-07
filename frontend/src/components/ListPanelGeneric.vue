@@ -2,40 +2,47 @@
 import { computed, ref } from 'vue'
 import Pager from './Pager.vue'
 
-const props = defineProps<{
-  // every item loaded so far - sorted/sliced here
-  items: T[]
-  // sort order of items, keeps given order if omitted
-  compare?: (a: T, b: T) => number
-  // optional header above the table, no header rendered if omitted
-  title?: string
-  // fixed row count - in `pager` mode this is also the page size ("next" pages
-  // through `items` maxRows at a time). Omitted -> every item is rendered, no filler rows.
-  maxRows?: number
-  // fixed width per column, same order as the #head/#row slots - keeps header/cell
-  // alignment stable. Omit an entry (empty string) to let that column share the
-  // remaining space.
-  colWidths?: string[]
-  // "is there another page beyond what's loaded so far" - lets the pager disable
-  // Next instead of paging into a page it knows will be empty. Omitted -> assumed
-  // true. Only read in `pager` mode.
-  hasMore?: boolean
-  // true: bidirectional ‹ N › pager, real backend pagination. false/omitted: plain
-  // "see more" link that just emits `seeMore` once.
-  pager?: boolean
-  // caps the table's rendered height (CSS length, e.g. "620px") and scrolls
-  // internally past it instead of growing the page (header scrolls together
-  // with the rows - see note below on why it isn't pinned). Independent of
-  // `maxRows`/`pager` (those control pagination; this is purely a height
-  // cap). Omitted (every other page today) -> table grows to fit every row,
-  // unchanged existing behavior.
-  maxHeight?: string
-  // true (default): rows get a hover background - meant for rows that emit
-  // `rowClick` (e.g. TeamsPage). Pass false for a plain, non-clickable list
-  // (e.g. a team's member roster) so hovering doesn't visually suggest
-  // interactivity that isn't there.
-  rowHover?: boolean
-}>()
+const props = withDefaults(
+  defineProps<{
+    // every item loaded so far - sorted/sliced here
+    items: T[]
+    // sort order of items, keeps given order if omitted
+    compare?: (a: T, b: T) => number
+    // optional header above the table, no header rendered if omitted
+    title?: string
+    // fixed row count - in `pager` mode this is also the page size ("next" pages
+    // through `items` maxRows at a time). Omitted -> every item is rendered, no filler rows.
+    maxRows?: number
+    // fixed width per column, same order as the #head/#row slots - keeps header/cell
+    // alignment stable. Omit an entry (empty string) to let that column share the
+    // remaining space.
+    colWidths?: string[]
+    // "is there another page beyond what's loaded so far" - lets the pager disable
+    // Next instead of paging into a page it knows will be empty. Omitted -> assumed
+    // true. Only read in `pager` mode.
+    hasMore?: boolean
+    // true: bidirectional ‹ N › pager, real backend pagination. false/omitted: plain
+    // "see more" link that just emits `seeMore` once.
+    pager?: boolean
+    // caps the table's rendered height (CSS length, e.g. "620px") and scrolls
+    // internally past it instead of growing the page (header scrolls together
+    // with the rows - see note below on why it isn't pinned). Independent of
+    // `maxRows`/`pager` (those control pagination; this is purely a height
+    // cap). Omitted (every other page today) -> table grows to fit every row,
+    // unchanged existing behavior.
+    maxHeight?: string
+    // true (default): rows get a hover background - meant for rows that emit
+    // `rowClick` (e.g. TeamsPage). Pass false for a plain, non-clickable list
+    // (e.g. a team's member roster) so hovering doesn't visually suggest
+    // interactivity that isn't there.
+    rowHover?: boolean
+  }>(),
+  // Vue casts an ABSENT Boolean-typed prop to `false` (not `undefined`) when
+  // no default is given - without this, `rowHover` was `false` for every
+  // caller (including ones that never mention it, like TeamsPage), not just
+  // ones that explicitly pass `false`, silently disabling hover everywhere.
+  { rowHover: true },
+)
 
 const emit = defineEmits<{
   // pager mode: "load the next page", otherwise: "see more" clicked
@@ -92,7 +99,7 @@ const rows = computed<(T | null)[]>(() => {
 </script>
 
 <template>
-  <section class="panel" :class="{ 'panel--no-row-hover': rowHover === false }">
+  <section class="panel" :class="{ 'panel--no-row-hover': !rowHover }">
     <!-- optional title bar -->
     <div v-if="title" class="panel__header">
       <span class="panel__header-accent" />
