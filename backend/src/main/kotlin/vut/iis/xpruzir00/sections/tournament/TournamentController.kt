@@ -48,12 +48,14 @@ class TournamentController(
 	@GetMapping(ApiUrls.Tournament.GET_ALL)
 	fun getAll(
 		@RequestParam(required = false) wantedState: EventState?,
+		@RequestParam(required = false) wantedApprovedState: ApprovedState?,
 		@RequestParam(required = false) wantedParticipantType: ParticipantType?,
 		@RequestParam(required = false) wantedSportQuery: String?,
 		@RequestParam(required = false) wantedTitleQuery: String?,
 		pageable: Pageable,
 	): Page<TournamentResponse> = tournamentRepository.findAll().filterToPage(
 			wantedState,
+			wantedApprovedState,
 			wantedParticipantType,
 			wantedSportQuery,
 			wantedTitleQuery,
@@ -64,6 +66,7 @@ class TournamentController(
 	fun mineParticipated(
 		auth: Authentication,
 		@RequestParam(required = false) wantedState: EventState?,
+		@RequestParam(required = false) wantedApprovedState: ApprovedState?,
 		@RequestParam(required = false) wantedParticipantType: ParticipantType?,
 		@RequestParam(required = false) wantedSportQuery: String?,
 		@RequestParam(required = false) wantedTitleQuery: String?,
@@ -79,6 +82,7 @@ class TournamentController(
 		return tournamentRepository.findAllById(participatingIds)
 			.filterToPage(
 				wantedState,
+				wantedApprovedState,
 				wantedParticipantType,
 				wantedSportQuery,
 				wantedTitleQuery,
@@ -90,6 +94,7 @@ class TournamentController(
 	fun mineCreated(
 		auth: Authentication,
 		@RequestParam(required = false) wantedState: EventState?,
+		@RequestParam(required = false) wantedApprovedState: ApprovedState?,
 		@RequestParam(required = false) wantedParticipantType: ParticipantType?,
 		@RequestParam(required = false) wantedSportQuery: String?,
 		@RequestParam(required = false) wantedTitleQuery: String?,
@@ -100,6 +105,7 @@ class TournamentController(
 		return tournamentRepository.findByCreatorId(user.id!!)
 			.filterToPage(
 				wantedState,
+				wantedApprovedState,
 				wantedParticipantType,
 				wantedSportQuery,
 				wantedTitleQuery,
@@ -107,9 +113,10 @@ class TournamentController(
 			)
 	}
 	
-	/** Keeps tournaments matching `state`, `participantType`, `sportQuery` and `titleQuery`, then pages them */
+	/** Keeps tournaments matching `state`, `approvedState`, `participantType`, `sportQuery` and `titleQuery`, then pages them */
 	private fun List<Tournament>.filterToPage(
 		state: EventState?,
+		approvedState: ApprovedState?,
 		participantType: ParticipantType?,
 		sportQuery: String?,
 		titleQuery: String?,
@@ -122,6 +129,7 @@ class TournamentController(
 		
 		return filter {
 			(state == null || it.state == state) &&
+				(approvedState == null || it.approvedState == approvedState) &&
 				(participantType == null || it.participantType == participantType) &&
 				(
 					normalizedSportQuery == null ||

@@ -17,7 +17,10 @@ class UserAsAdminController(
 	fun activate(@PathVariable id: UUID) = setUserActive(id, true)
 
 	@PutMapping(ApiUrls.UserAsAdmin.DEACTIVATE)
-	fun deactivate(@PathVariable id: UUID) = setUserActive(id, false)
+	fun deactivate(
+		auth: Authentication,
+		@PathVariable id: UUID,
+	) = setUserActive(id, false, auth)
 
 	@PutMapping(ApiUrls.UserAsAdmin.MAKE_ADMIN)
 	fun makeAdmin(
@@ -34,8 +37,11 @@ class UserAsAdminController(
 	private fun setUserActive(
 		id: UUID,
 		isActive: Boolean,
+		auth: Authentication? = null,
 	) {
 		val user = userRepository.findById(id).orNotFound()
+		if (!isActive && user.nickname == auth?.name)
+			throw AccessDeniedException("Cannot deactivate yourself")
 
 		user.isActive = isActive
 		userRepository.save(user)
