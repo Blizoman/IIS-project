@@ -21,8 +21,10 @@ import {
 import { toggleSortField } from '../data/sortCycle'
 import { teamLogoSrc } from '../helpers/teamIcons'
 
+// mark teams as active tab on navbar
 const activeTab: NavTab = 'teams'
 
+// router for navigation, route for reading/writing ?mine in the URL
 const router = useRouter()
 const route = useRoute()
 
@@ -43,6 +45,7 @@ const appliedQuery = useDebounced(searchQuery, 300)
 // straight into it. Only meaningful while logged in.
 const mineOnly = ref(isAuthenticated.value && route.query.mine === 'true')
 
+// callback for My Teams button
 function toggleMine() {
   if (!isAuthenticated.value) return
   mineOnly.value = !mineOnly.value
@@ -73,6 +76,7 @@ watch(isAuthenticated, (authenticated) => {
 // backend in this mode, unlike the normal public search).
 const myTeamsAll = ref<TeamRow[]>([])
 
+// load the whole My Teams list of the logged-in user
 async function loadMyTeams() {
   if (!currentUser.value) return
   try {
@@ -82,6 +86,7 @@ async function loadMyTeams() {
   }
 }
 
+// My Teams list filtered by the search query (locally, see above)
 const myTeamsFiltered = computed(() => {
   const q = appliedQuery.value.trim().toLowerCase()
   if (!q) return myTeamsAll.value
@@ -91,15 +96,18 @@ const myTeamsFiltered = computed(() => {
 // reactive, not staged behind an "Apply" button - same pattern as Tournaments/Matches
 const filter = reactive(defaultTeamFilter())
 
+// sort buttons shown in the toolbar
 const SORT_OPTIONS: { field: TeamSortField; label: string }[] = [
   { field: 'date', label: 'Date' },
   { field: 'name', label: 'Name' },
 ]
 
+// callback for sort buttons, clicking the same one again flips the direction
 function toggleSort(field: TeamSortField) {
   toggleSortField(filter, field, SORT_DEFAULT_DIR)
 }
 
+// callback for Active / Inactive buttons
 function toggleStatus(status: TeamStatus) {
   if (filter.statuses.includes(status)) {
     // keep at least one active - turning both off would just show nothing
@@ -117,6 +125,7 @@ const wantActiveParam = computed<boolean | undefined>(() => {
   return active === inactive ? undefined : active
 })
 
+// sort order of teams by the selected sort button, keeps backend order if none is selected
 function compareTeams(a: TeamRow, b: TeamRow): number {
   if (!filter.sortBy) return 0
 
@@ -157,7 +166,9 @@ async function resetAndLoad() {
   await loadNext()
 }
 
+// load first page of teams
 onMounted(resetAndLoad)
+
 // public mode: search runs server-side (`wantedNameQuery`), so changing it
 // restarts paging from page 0, same as a status-filter or mode change. "My
 // Teams" mode: the name query is filtered locally (see myTeamsFiltered) and
@@ -167,6 +178,7 @@ watch(appliedQuery, () => {
   if (!mineOnly.value) resetAndLoad()
 })
 
+// clicking a row opens the team detail
 function openTeam(team: TeamRow) {
   router.push({ name: 'teamInfo', params: { teamId: team.id } })
 }
@@ -174,12 +186,17 @@ function openTeam(team: TeamRow) {
 
 <template>
   <div class="teams">
+    <!-- NAVBAR -->
     <NavBar :active="activeTab" />
 
+    <!-- SITE BODY -->
     <main class="teams__body">
+      <!-- TOOLBAR -->
       <div class="teams__toolbar">
+        <!-- SEARCH -->
         <SearchBar v-model="searchQuery" placeholder="Search teams" :grow="2" />
 
+        <!-- SORTING -->
         <SortButton
           v-for="opt in SORT_OPTIONS"
           :key="opt.field"
@@ -190,6 +207,7 @@ function openTeam(team: TeamRow) {
           @click="toggleSort(opt.field)"
         />
 
+        <!-- ACTIVE / INACTIVE FILTER -->
         <PillButton
           label="Active"
           :active="filter.statuses.includes('ACTIVE')"
@@ -203,6 +221,7 @@ function openTeam(team: TeamRow) {
           @click="toggleStatus('INACTIVE')"
         />
 
+        <!-- MY TEAMS FILTER, only for logged-in users -->
         <PillButton
           v-if="isAuthenticated"
           label="My Teams"
@@ -211,9 +230,11 @@ function openTeam(team: TeamRow) {
           @click="toggleMine"
         />
 
+        <!-- CREATE TEAM -->
         <AddButton v-if="isAuthenticated" @click="router.push({ name: 'teamCreate' })" />
       </div>
 
+      <!-- LIST OF TEAMS -->
       <ListPanelGeneric
         :key="`${wantActiveParam}-${appliedQuery}-${mineOnly}`"
         title="Teams"
@@ -247,6 +268,7 @@ function openTeam(team: TeamRow) {
               {{ item.isActive ? 'Active' : 'Inactive' }}
             </td>
           </template>
+          <!-- empty filler row, keeps the panel height fixed -->
           <template v-else>
             <td>&nbsp;</td>
             <td>&nbsp;</td>
@@ -289,10 +311,6 @@ function openTeam(team: TeamRow) {
 
 .teams__status--active,
 .teams__status--inactive {
-  /* column widened to 160px (above) so "Inactive" always fits in full -
-     this just documents the intent locally, it doesn't fight anything:
-     ListPanelGeneric's shared cell rule already sets white-space: nowrap,
-     this column just needed more width, not different wrapping behavior */
   white-space: nowrap;
   font-weight: 700;
 }
@@ -306,18 +324,11 @@ function openTeam(team: TeamRow) {
 }
 
 .teams__logo {
-  /* same height as one text line, so logo cell highlights as tall as others */
   width: 1lh;
   height: 1lh;
   border-radius: 50%;
   object-fit: cover;
   display: block;
   margin: 0 auto;
-}
-
-@media (max-width: 900px) {
-  .teams__body {
-    padding: 24px;
-  }
 }
 </style>
