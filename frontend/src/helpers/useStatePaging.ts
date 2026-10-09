@@ -59,6 +59,10 @@ export function useStatePaging<T extends { id: string }>(
 		return result
 	})
 	let loading = false
+	// bumped on every loadInitial - a request started before the latest reload
+	// (e.g. still loading all matches when "My Matches" was clicked) is ignored
+	// when it finishes, otherwise it would merge stale rows into the new list
+	let generation = 0
 
 	function merge(rows: T[]) {
 		const seen = new Set(items.value.map((r) => r.id))
@@ -66,7 +70,11 @@ export function useStatePaging<T extends { id: string }>(
 	}
 
 	async function loadInitial() {
+		const current = ++generation
+		items.value = []
+		loading = false
 		const batches = await Promise.all(STATES.map((state) => fetchPage(state, 0)))
+		if (current !== generation) return
 		STATES.forEach((state, i) => {
 			merge(batches[i].rows)
 			hasMore[state] = batches[i].hasMore
@@ -81,16 +89,18 @@ export function useStatePaging<T extends { id: string }>(
 		const state = LIST_FILTER_TO_STATE[filter]
 		if (!hasMore[state] || loading) return
 
+		const current = generation
 		loading = true
 		try {
 			const batch = await fetchPage(state, nextPage[state])
+			if (current !== generation) return
 			merge(batch.rows)
 			hasMore[state] = batch.hasMore
 			nextPage[state]++
 		} catch (e) {
 			console.error('failed to load more items', e)
 		} finally {
-			loading = false
+			if (current === generation) loading = false
 		}
 	}
 
