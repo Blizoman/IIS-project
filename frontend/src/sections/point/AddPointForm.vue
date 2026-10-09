@@ -8,6 +8,7 @@
     import type { ParticipantResponse } from '../participant/bodyClasses';
     import { teamMemberApi } from '../teammember/teamMemberApi';
     import type { TeamMemberResponse } from '../teammember/bodyClasses';
+    import PillButton from '../../components/PillButton.vue';
 
     // form for the tournament manager to record a point in a running match
     const props = defineProps<{
@@ -107,9 +108,13 @@
                 />
             </label>
            
-            <button type="submit" class="add-point__submit" :disabled="sending || !scorerId">
-                Add
-            </button>
+            <PillButton
+                label="Add"
+                active
+                class="add-point__submit"
+                :disabled="sending || !scorerId"
+                @click="submit"
+            />
         </div>
     </form>
 </template>
@@ -176,20 +181,9 @@
     font-size: 18px;
 }
 
-.add-point__submit {
-    border: none;
-    border-radius: var(--radius);
-    padding: 12px 28px;
-    background: var(--color-primary);
-    color: var(--color-primary-text);
-    font: inherit;
-    font-weight: 700;
+/* same height as the inputs next to it */
+.add-point__body .add-point__submit {
+    padding: 10px 28px;
     font-size: 18px;
-    cursor: pointer;
-}
-
-.add-point__submit:disabled {
-    opacity: 0.4;
-    cursor: not-allowed;
 }
 </style>

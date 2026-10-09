@@ -214,7 +214,7 @@ const rows = computed<(T | null)[]>(() => {
 
 .panel__title {
   margin: 0;
-  font-size: 14px;
+  font-size: 20px;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -232,8 +232,9 @@ const rows = computed<(T | null)[]>(() => {
   background: transparent;
   color: var(--color-primary-text);
   font-weight: 700;
+  font-size: 17px;
   letter-spacing: 0.06em;
-  padding: 12px;
+  padding: 10px;
   cursor: pointer;
   opacity: 0.65;
 }

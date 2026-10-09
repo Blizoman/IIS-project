@@ -184,7 +184,7 @@ const rows = computed<(T | null)[]>(() => {
 
 .panel__title {
   margin: 0;
-  font-size: 14px;
+  font-size: 20px;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;

@@ -14,6 +14,7 @@
     import { teamLogoSrc } from '../helpers/teamIcons';
     import AddPointForm from '../sections/point/AddPointForm.vue';
     import DisqualifyParticipant from '../sections/participant/DisqualifyParticipant.vue';
+    import PillButton from '../components/PillButton.vue';
     import { currentUser } from '../data/session';
 
     // define prop to which match to show
@@ -31,8 +32,8 @@
     const points = ref<PointResponse[]>([])
     const error = ref<string | null>(null)
 
-    // points can be added only by the tournament manager (its creator) while the match is ongoing
-    const canAddPoints = computed(() =>
+    // is the logged user the tournament manager (its creator) while the match is ongoing
+    const tournametManager = computed(() =>
         !!currentUser.value
         && tournament.value?.creatorId === currentUser.value.id
         && match.value?.state === 'ONGOING'
@@ -83,6 +84,29 @@
         }
     }
 
+    // backend can't pick a winner from a tie, so finishing is blocked until someone leads
+    const isTied = computed(() => leftScore.value === rightScore.value)
+
+    // is finish request in progress, blocks double clicks
+    const finishing = ref(false)
+
+    // callback for finish match button, ends the match by current score
+    async function finishMatch() {
+        if (!confirm('Really finish the match? This can\'t be undone.')) return
+        finishing.value = true
+        try {
+            // finish match
+            await matchApi.end(props.matchId)
+            // load the new state of match
+            await loadMatch(props.matchId)
+        } catch (e) {
+            console.error('failed to finish match', e)
+            alert('Failed to finish match')
+        } finally {
+            finishing.value = false
+        }
+    }
+
     // disqualification ends the match -> load the new state of match
     function onDisqualified() {
         loadMatch(props.matchId)
@@ -126,16 +150,27 @@
 
                 <!-- ADD POINT FORM, tournament manager only -->
                 <AddPointForm
-                    v-if="canAddPoints && tournament"
+                    v-if="tournametManager && tournament"
                     :match-id="matchId"
                     :tournament-id="tournament.id"
                     :participants="participants"
                     @added="onPointAdded"
                 />
 
+                <!-- FINISH MATCH, tournament manager only -->
+                <PillButton
+                    v-if="tournametManager"
+                    label="Finish match"
+                    active
+                    class="match-info-finish"
+                    :disabled="isTied || finishing"
+                    :title="isTied ? 'Match can\'t end in a tie' : ''"
+                    @click="finishMatch"
+                />
+
                 <!-- DISQUALIFY PARTICIPANT, tournament manager only -->
                 <DisqualifyParticipant
-                    v-if="canAddPoints"
+                    v-if="tournametManager"
                     :participants="participants"
                     @disqualified="onDisqualified"
                 />
@@ -180,6 +215,10 @@
     display: flex;
     flex-direction: column;
     gap: 24px;
+}
+
+.match-info-finish {
+    align-self: flex-start;
 }
 
 .match-info-board {
@@ -255,12 +294,5 @@
 
 .match-info-history__score {
     font-weight: 700;
-}
-
-@media (max-width: 900px) {
-    .match-info-main {
-        grid-template-columns: 1fr;
-        padding: 24px;
-    }
 }
 </style>

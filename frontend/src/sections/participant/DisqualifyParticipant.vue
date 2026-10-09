@@ -4,7 +4,7 @@
     import type { MatchParticipantResponse } from '../match/bodyClasses';
 
     // tournament manager can disqualify one side of the match (opponent wins)
-    // hard to click on purpose: open -> pick side -> type its name -> confirm
+    // hidden on purpose: open -> pick side -> confirm
     const props = defineProps<{
         participants: MatchParticipantResponse[]
     }>()
@@ -15,22 +15,18 @@
 
     const open = ref(false)
     const participantId = ref(props.participants[0]?.participantId ?? '')
-    const typedName = ref('')
     const sending = ref(false)
 
     const selected = computed(() =>
         props.participants.find((p) => p.participantId === participantId.value) ?? null
     )
-    // button unlocks only when the exact name is typed
-    const confirmed = computed(() => !!selected.value && typedName.value === selected.value.displayName)
 
     function close() {
         open.value = false
-        typedName.value = ''
     }
 
     async function disqualify() {
-        if (!selected.value || !confirmed.value) return
+        if (!selected.value) return
         sending.value = true
         try {
             await participantApi.disqualify(selected.value.participantId)
@@ -58,21 +54,16 @@
 
             <label class="disqualify__field">
                 <span>Participant</span>
-                <select v-model="participantId" @change="typedName = ''">
+                <select v-model="participantId">
                     <option v-for="p in participants" :key="p.participantId" :value="p.participantId">
                         {{ p.displayName }}
                     </option>
                 </select>
             </label>
 
-            <label class="disqualify__field">
-                <span>Type <strong>{{ selected?.displayName }}</strong> to confirm</span>
-                <input v-model="typedName" type="text" autocomplete="off" />
-            </label>
-
             <div class="disqualify__actions">
                 <button type="button" class="disqualify__cancel" @click="close">Cancel</button>
-                <button type="submit" class="disqualify__confirm" :disabled="!confirmed || sending">
+                <button type="submit" class="disqualify__confirm" :disabled="!selected || sending">
                     Disqualify
                 </button>
             </div>
@@ -81,7 +72,6 @@
 </template>
 
 <style scoped>
-/* small muted link, so it doesn't look like the main action */
 .disqualify__open {
     border: none;
     background: transparent;
@@ -120,12 +110,7 @@
     font-weight: 600;
 }
 
-.disqualify__field strong {
-    color: var(--color-text);
-}
-
-.disqualify__field select,
-.disqualify__field input {
+.disqualify__field select {
     padding: 10px 12px;
     border: 1px solid var(--color-border);
     border-radius: var(--radius);

@@ -43,4 +43,9 @@ const emit = defineEmits<{
   border-color: var(--color-primary);
   color: var(--color-primary-text);
 }
+
+.pill-button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
 </style>
