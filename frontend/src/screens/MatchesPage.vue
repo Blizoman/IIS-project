@@ -15,7 +15,10 @@ import { toggleSortField } from '../data/sortCycle'
 import { useStatePaging } from '../helpers/useStatePaging'
 import { isAuthenticated } from '../data/session'
 
+// mark matches as active tab on navbar
 const activeTab: NavTab = 'matches'
+
+// router for navigation, route for reading/writing ?mine in the URL
 const router = useRouter()
 const route = useRoute()
 
@@ -31,6 +34,7 @@ const appliedQuery = useDebounced(searchQuery, 300)
 // same pattern as TeamsPage/TournamentsPage.
 const mineOnly = ref(isAuthenticated.value && route.query.mine === 'true')
 
+// callback for My Matches button
 function toggleMineOnly() {
   mineOnly.value = !mineOnly.value
 }
@@ -52,6 +56,7 @@ watch(isAuthenticated, (authenticated) => {
   else if (route.query.mine === 'true') mineOnly.value = true
 })
 
+// paged loading of matches from backend, separately for LIVE/FINISHED/UPCOMING
 const { items: matches, visibleRows, hasMore, loadInitial, seeMore } = useStatePaging((state, page) =>
   getMatchesPage(state, page, appliedQuery.value, mineOnly.value),
 )
@@ -59,18 +64,20 @@ const { items: matches, visibleRows, hasMore, loadInitial, seeMore } = useStateP
 // reactive, not staged behind an "Apply" button - same pattern as TournamentsPage
 const filter = reactive(defaultMatchFilter())
 
+// sort buttons shown in the toolbar
 const SORT_OPTIONS: { field: MatchSortField; label: string }[] = [
   { field: 'date', label: 'Date' },
   { field: 'tournament', label: 'Name' },
 ]
 
+// callback for sort buttons, clicking the same one again flips the direction
 function toggleSort(field: MatchSortField) {
   toggleSortField(filter, field, SORT_DEFAULT_DIR)
 }
 
 // Date/Name sort buttons override the default LIVE/FINISHED/UPCOMING date order.
 // "Name" sorts by tournament, since a match has no single name of its own
-// (Team1 vs Team2 is two names, not one) - user's call, see conversation.
+// (Team1 vs Team2 is two names, not one).
 function compareMatches(a: MatchRow, b: MatchRow, listFilter: ListFilter): number {
   const dir = filter.sortDir === 'asc' ? 1 : -1
 
@@ -80,6 +87,7 @@ function compareMatches(a: MatchRow, b: MatchRow, listFilter: ListFilter): numbe
   return compareByStartDate(a, b, listFilter)
 }
 
+// load first page of matches
 onMounted(async () => {
   try {
     await loadInitial()
@@ -102,6 +110,7 @@ watch([appliedQuery, mineOnly], async () => {
   }
 })
 
+// which tab (LIVE/FINISHED/UPCOMING) the match belongs to
 function classify(match: MatchRow): ListFilter {
   return match.filter
 }
@@ -114,12 +123,17 @@ function openMatch(match: MatchRow) {
 
 <template>
   <div class="matches">
+    <!-- NAVBAR -->
     <NavBar :active="activeTab" />
 
+    <!-- SITE BODY -->
     <main class="matches__body">
+      <!-- TOOLBAR -->
       <div class="matches__toolbar">
+        <!-- SEARCH -->
         <SearchBar v-model="searchQuery" placeholder="Search matches" :grow="2" />
 
+        <!-- SORTING -->
         <SortButton
           v-for="opt in SORT_OPTIONS"
           :key="opt.field"
@@ -130,6 +144,7 @@ function openMatch(match: MatchRow) {
           @click="toggleSort(opt.field)"
         />
 
+        <!-- MY MATCHES FILTER, only for logged-in users -->
         <PillButton
           v-if="isAuthenticated"
           label="My Matches"
@@ -139,6 +154,7 @@ function openMatch(match: MatchRow) {
         />
       </div>
 
+      <!-- LIST OF MATCHES -->
       <ListPanel
         :reset-page-token="`${appliedQuery}-${mineOnly}`"
         title="Matches"
@@ -168,6 +184,7 @@ function openMatch(match: MatchRow) {
             <td>{{ item.date }}</td>
             <td>{{ item.score }}</td>
           </template>
+          <!-- empty filler row, keeps the panel height fixed -->
           <template v-else>
             <td>&nbsp;</td>
             <td>&nbsp;</td>
@@ -206,11 +223,5 @@ function openMatch(match: MatchRow) {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
-}
-
-@media (max-width: 900px) {
-  .matches__body {
-    padding: 24px;
-  }
 }
 </style>
