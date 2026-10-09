@@ -22,7 +22,10 @@ import { toggleSortField } from '../data/sortCycle'
 import { useStatePaging } from '../helpers/useStatePaging'
 import type { ParticipantType } from '../sections/tournament/participantType'
 
+// mark tournaments as active tab on navbar
 const activeTab: NavTab = 'tournaments'
+
+// router for navigation, route for reading/writing ?scope in the URL
 const router = useRouter()
 const route = useRoute()
 
@@ -31,6 +34,7 @@ const route = useRoute()
 const searchQuery = ref('')
 const appliedQuery = useDebounced(searchQuery, 300)
 
+// read scope from the URL, anything unknown falls back to 'all'
 function scopeFromQuery(q: unknown): TournamentScope {
   return q === 'created' || q === 'participating' ? q : 'all'
 }
@@ -43,6 +47,7 @@ function scopeFromQuery(q: unknown): TournamentScope {
 // ?mine=true.
 const scope = ref<TournamentScope>(isAuthenticated.value ? scopeFromQuery(route.query.scope) : 'all')
 
+// callback for Created by me / Participating buttons
 function toggleScope(value: TournamentScope) {
   scope.value = scope.value === value ? 'all' : value
 }
@@ -64,6 +69,7 @@ watch(isAuthenticated, (authenticated) => {
   else scope.value = scopeFromQuery(route.query.scope)
 })
 
+// paged loading of tournaments from backend, separately for LIVE/FINISHED/UPCOMING
 const {
   items: tournaments,
   visibleRows,
@@ -76,16 +82,19 @@ const {
 // list immediately through the filteredTournaments/compareTournaments computeds
 const filter = reactive(defaultTournamentFilter())
 
+// sort buttons shown in the toolbar
 const SORT_OPTIONS: { field: TournamentSortField; label: string }[] = [
   { field: 'date', label: 'Date' },
   { field: 'name', label: 'Name' },
   { field: 'prize', label: 'Prize' },
 ]
 
+// callback for sort buttons, clicking the same one again flips the direction
 function toggleSort(field: TournamentSortField) {
   toggleSortField(filter, field, SORT_DEFAULT_DIR)
 }
 
+// callback for Solo / Team buttons
 function toggleType(type: ParticipantType) {
   if (filter.types.includes(type)) {
     // keep at least one active - turning both off would just show nothing
@@ -95,6 +104,7 @@ function toggleType(type: ParticipantType) {
   }
 }
 
+// load first page of tournaments
 onMounted(async () => {
   try {
     await loadInitial()
@@ -116,10 +126,12 @@ watch([appliedQuery, scope], async () => {
   }
 })
 
+// which tab (LIVE/FINISHED/UPCOMING) the tournament belongs to
 function classify(tournament: TournamentRow): ListFilter {
   return tournament.filter
 }
 
+// labels for the Type column
 const participantTypeLabel: Record<TournamentRow['participantType'], string> = {
   SOLO: 'Solo',
   TEAM: 'Team',
@@ -145,12 +157,17 @@ function compareTournaments(a: TournamentRow, b: TournamentRow, listFilter: List
 
 <template>
   <div class="tournaments">
+    <!-- NAVBAR -->
     <NavBar :active="activeTab" />
 
+    <!-- SITE BODY -->
     <main class="tournaments__body">
+      <!-- TOOLBAR -->
       <div class="tournaments__toolbar">
+        <!-- SEARCH -->
         <SearchBar v-model="searchQuery" placeholder="Search tournaments" :grow="2" />
 
+        <!-- SORTING -->
         <SortButton
           v-for="opt in SORT_OPTIONS"
           :key="opt.field"
@@ -161,6 +178,7 @@ function compareTournaments(a: TournamentRow, b: TournamentRow, listFilter: List
           @click="toggleSort(opt.field)"
         />
 
+        <!-- SOLO / TEAM FILTER -->
         <PillButton
           label="Solo"
           :active="filter.types.includes('SOLO')"
@@ -174,6 +192,7 @@ function compareTournaments(a: TournamentRow, b: TournamentRow, listFilter: List
           @click="toggleType('TEAM')"
         />
 
+        <!-- SCOPE FILTER, only for logged-in users -->
         <template v-if="isAuthenticated">
           <PillButton
             label="Created by me"
@@ -188,9 +207,11 @@ function compareTournaments(a: TournamentRow, b: TournamentRow, listFilter: List
             @click="toggleScope('participating')"
           />
         </template>
+        <!-- CREATE TOURNAMENT -->
         <AddButton v-if="isAuthenticated" @click="router.push({ name: 'tournamentCreate' })" />
       </div>
 
+      <!-- LIST OF TOURNAMENTS -->
       <ListPanel
         :reset-page-token="`${appliedQuery}-${scope}`"
         title="Tournaments"
@@ -219,6 +240,7 @@ function compareTournaments(a: TournamentRow, b: TournamentRow, listFilter: List
             <td>{{ item.dateRange }}</td>
             <td>{{ item.prize }}</td>
           </template>
+          <!-- empty filler row, keeps the panel height fixed -->
           <template v-else>
             <td>&nbsp;</td>
             <td>&nbsp;</td>
@@ -253,11 +275,5 @@ function compareTournaments(a: TournamentRow, b: TournamentRow, listFilter: List
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
-}
-
-@media (max-width: 900px) {
-  .tournaments__body {
-    padding: 24px;
-  }
 }
 </style>
