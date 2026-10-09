@@ -5,11 +5,13 @@ import SearchBar from '../components/SearchBar.vue'
 import PillButton from '../components/PillButton.vue'
 import SortButton from '../components/SortButton.vue'
 import AddButton from '../components/AddButton.vue'
-import { computed, onMounted, reactive, ref } from 'vue'
-import { getTournamentsPage, type TournamentRow } from '../data/tournaments'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { getTournamentsPage, type TournamentRow, type TournamentScope } from '../data/tournaments'
 import { compareByStartDate, type ListFilter } from '../data/filters'
 import type { NavTab } from '../data/nav'
-import { matchesQuery } from '../helpers/search'
+import { useDebounced } from '../helpers/debouncedRef'
+import { isAuthenticated } from '../data/session'
 import {
   SORT_DEFAULT_DIR,
   defaultTournamentFilter,
@@ -21,6 +23,46 @@ import { useStatePaging } from '../helpers/useStatePaging'
 import type { ParticipantType } from '../sections/tournament/participantType'
 
 const activeTab: NavTab = 'tournaments'
+const router = useRouter()
+const route = useRoute()
+
+// bound to the input immediately; the backend call uses the debounced value
+// below so a fast typist doesn't fire a request per keystroke
+const searchQuery = ref('')
+const appliedQuery = useDebounced(searchQuery, 300)
+
+function scopeFromQuery(q: unknown): TournamentScope {
+  return q === 'created' || q === 'participating' ? q : 'all'
+}
+
+// 'all' (default) / 'created' / 'participating' - maps 1:1 onto getAll/
+// mineCreated/mineParticipated, see data/tournaments.ts. Click the active one
+// again to go back to 'all' (exclusive, not additive like the Solo/Team pills).
+// Router-addressable (?scope=created|participating), so ProfilePage's "My
+// Tournaments" can link straight into it - same pattern as TeamsPage's
+// ?mine=true.
+const scope = ref<TournamentScope>(isAuthenticated.value ? scopeFromQuery(route.query.scope) : 'all')
+
+function toggleScope(value: TournamentScope) {
+  scope.value = scope.value === value ? 'all' : value
+}
+
+// keeps the URL in sync so the current scope survives a refresh/share,
+// without polluting browser history on every toggle click
+watch(scope, (s) => {
+  router.replace({ query: { ...route.query, scope: s === 'all' ? undefined : s } })
+})
+
+// logging out while a "mine" scope is active would otherwise keep firing
+// now-unauthorized requests. The other direction matters too: a hard
+// navigation straight to e.g. `?scope=created` mounts this page before
+// `refreshSession()` (fire-and-forget, see main.ts) has resolved, so
+// `isAuthenticated` is still false when `scope`'s initial value is computed
+// above - re-check the URL once the session actually comes back.
+watch(isAuthenticated, (authenticated) => {
+  if (!authenticated) scope.value = 'all'
+  else scope.value = scopeFromQuery(route.query.scope)
+})
 
 const {
   items: tournaments,
@@ -28,8 +70,7 @@ const {
   hasMore,
   loadInitial,
   seeMore,
-} = useStatePaging(getTournamentsPage)
-const searchQuery = ref('')
+} = useStatePaging((state, page) => getTournamentsPage(state, page, appliedQuery.value, scope.value))
 
 // reactive, not staged behind an "Apply" button - every click below updates the
 // list immediately through the filteredTournaments/compareTournaments computeds
@@ -62,6 +103,19 @@ onMounted(async () => {
   }
 })
 
+// search runs server-side (`wantedTitleQuery`) so it covers every tournament,
+// not just the pages already loaded - a new query OR a new scope restarts
+// paging from page 0, but (via :reset-page-token on ListPanel, not a :key
+// remount) leaves the currently selected LIVE/FINISHED/UPCOMING tab alone
+watch([appliedQuery, scope], async () => {
+  tournaments.value = []
+  try {
+    await loadInitial()
+  } catch (e) {
+    console.error('failed to load tournaments', e)
+  }
+})
+
 function classify(tournament: TournamentRow): ListFilter {
   return tournament.filter
 }
@@ -71,26 +125,10 @@ const participantTypeLabel: Record<TournamentRow['participantType'], string> = {
   TEAM: 'Team',
 }
 
-const stateLabel: Record<TournamentRow['state'], string> = {
-  NOT_STARTED: 'Upcoming',
-  ONGOING: 'Live',
-  FINISHED: 'Finished',
-}
-
-// search by name, sport, type (Solo/Team) or state - any field containing the query matches,
-// further narrowed by the Solo/Team toggle buttons
+// search (by title) runs server-side - this is just the Solo/Team toggle,
+// which the backend doesn't need to be involved in
 const filteredTournaments = computed(() =>
-  tournaments.value.filter(
-    (t) =>
-      filter.types.includes(t.participantType) &&
-      matchesQuery(
-        searchQuery.value,
-        t.title,
-        t.sport,
-        participantTypeLabel[t.participantType],
-        stateLabel[t.state],
-      ),
-  ),
+  tournaments.value.filter((t) => filter.types.includes(t.participantType)),
 )
 
 // Date/Name/Prize sort buttons override the default LIVE/FINISHED/UPCOMING date order
@@ -136,16 +174,25 @@ function compareTournaments(a: TournamentRow, b: TournamentRow, listFilter: List
           @click="toggleType('TEAM')"
         />
 
-        <PillButton
-          label="My Tournaments"
-          active
-          disabled
-          style="flex: 0.5 1 0; min-width: 160px"
-        />
-        <AddButton />
+        <template v-if="isAuthenticated">
+          <PillButton
+            label="Created by me"
+            :active="scope === 'created'"
+            style="flex: 0.5 1 0; min-width: 160px"
+            @click="toggleScope('created')"
+          />
+          <PillButton
+            label="Participating"
+            :active="scope === 'participating'"
+            style="flex: 0.5 1 0; min-width: 160px"
+            @click="toggleScope('participating')"
+          />
+        </template>
+        <AddButton v-if="isAuthenticated" @click="router.push({ name: 'tournamentCreate' })" />
       </div>
 
       <ListPanel
+        :reset-page-token="`${appliedQuery}-${scope}`"
         title="Tournaments"
         :items="filteredTournaments"
         :classify="classify"

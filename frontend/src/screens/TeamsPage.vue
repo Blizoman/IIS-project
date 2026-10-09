@@ -3,26 +3,90 @@ import NavBar from '../components/NavBar.vue'
 import SearchBar from '../components/SearchBar.vue'
 import AddButton from '../components/AddButton.vue'
 import SortButton from '../components/SortButton.vue'
+import PillButton from '../components/PillButton.vue'
 import ListPanelGeneric from '../components/ListPanelGeneric.vue'
-import { computed, onMounted, reactive, ref } from 'vue'
-import { useRouter } from 'vue-router'
-import { getTeamsPage, type TeamRow } from '../data/teams'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { getMyTeams, getTeamsPage, type TeamRow } from '../data/teams'
 import type { NavTab } from '../data/nav'
-import { matchesQuery } from '../helpers/search'
+import { useDebounced } from '../helpers/debouncedRef'
 import { PAGE_SIZE } from '../helpers/useStatePaging'
-import { SORT_DEFAULT_DIR, defaultTeamFilter, type TeamSortField } from '../data/teamFilter'
+import { currentUser, isAuthenticated } from '../data/session'
+import {
+  SORT_DEFAULT_DIR,
+  defaultTeamFilter,
+  type TeamSortField,
+  type TeamStatus,
+} from '../data/teamFilter'
 import { toggleSortField } from '../data/sortCycle'
 import { teamLogoSrc } from '../helpers/teamIcons'
 
 const activeTab: NavTab = 'teams'
 
 const router = useRouter()
+const route = useRoute()
 
-// every team loaded so far, grows with each backend page
+// one backend page at a time, per the current Active/Inactive selection -
+// real lazy paging now that the backend supports a real tristate filter
+// (`wantActive`: omit = all, true = only active, false = only inactive)
 const teams = ref<TeamRow[]>([])
 const nextPage = ref(0)
 const hasMore = ref(true)
+let loadingPage = false
+// bound to the input, reflects every keystroke immediately
 const searchQuery = ref('')
+// the query actually sent to the backend - updates 300ms after typing stops,
+// so a fast typist doesn't fire a request per keystroke
+const appliedQuery = useDebounced(searchQuery, 300)
+
+// "My Teams" - router-addressable (?mine=true) so ProfilePage can later link
+// straight into it. Only meaningful while logged in.
+const mineOnly = ref(isAuthenticated.value && route.query.mine === 'true')
+
+function toggleMine() {
+  if (!isAuthenticated.value) return
+  mineOnly.value = !mineOnly.value
+}
+
+// keeps the URL in sync so the current mode survives a refresh/share, without
+// polluting browser history on every toggle click
+watch(mineOnly, (mine) => {
+  router.replace({ query: { ...route.query, mine: mine ? 'true' : undefined } })
+})
+
+// logging out while "My Teams" is active would otherwise keep showing a now-
+// unauthorized endpoint's stale result. The other direction matters too: a
+// hard navigation straight to `?mine=true` mounts this page before
+// `refreshSession()` (fire-and-forget, see main.ts) has resolved, so
+// `isAuthenticated` is still false when `mineOnly`'s initial value is
+// computed above - re-check the URL once the session actually comes back.
+watch(isAuthenticated, (authenticated) => {
+  if (!authenticated) mineOnly.value = false
+  else if (route.query.mine === 'true') mineOnly.value = true
+})
+
+// GET /user/{id}/teams (unlike GET /team/getAll) returns the user's WHOLE
+// team list in one call - no backend pagination, no name-search param. Reuse
+// of the public endpoint's per-page fetching for "My Teams" isn't possible
+// for that reason, so this is loaded as one flat list and then paginated/
+// searched locally below (search only - the name query never hits the
+// backend in this mode, unlike the normal public search).
+const myTeamsAll = ref<TeamRow[]>([])
+
+async function loadMyTeams() {
+  if (!currentUser.value) return
+  try {
+    myTeamsAll.value = await getMyTeams(currentUser.value.id, wantActiveParam.value)
+  } catch (e) {
+    console.error('failed to load my teams', e)
+  }
+}
+
+const myTeamsFiltered = computed(() => {
+  const q = appliedQuery.value.trim().toLowerCase()
+  if (!q) return myTeamsAll.value
+  return myTeamsAll.value.filter((t) => t.name.toLowerCase().includes(q))
+})
 
 // reactive, not staged behind an "Apply" button - same pattern as Tournaments/Matches
 const filter = reactive(defaultTeamFilter())
@@ -36,10 +100,22 @@ function toggleSort(field: TeamSortField) {
   toggleSortField(filter, field, SORT_DEFAULT_DIR)
 }
 
-// search stays client-side, over loaded teams only
-const filteredTeams = computed(() =>
-  teams.value.filter((t) => matchesQuery(searchQuery.value, t.name, t.captain)),
-)
+function toggleStatus(status: TeamStatus) {
+  if (filter.statuses.includes(status)) {
+    // keep at least one active - turning both off would just show nothing
+    if (filter.statuses.length > 1) filter.statuses = filter.statuses.filter((s) => s !== status)
+  } else {
+    filter.statuses = [...filter.statuses, status]
+  }
+}
+
+// derives the backend `wantActive` param from the two toggle pills - both (or
+// neither, which can't actually happen, see toggleStatus) on means "all"
+const wantActiveParam = computed<boolean | undefined>(() => {
+  const active = filter.statuses.includes('ACTIVE')
+  const inactive = filter.statuses.includes('INACTIVE')
+  return active === inactive ? undefined : active
+})
 
 function compareTeams(a: TeamRow, b: TeamRow): number {
   if (!filter.sortBy) return 0
@@ -50,20 +126,46 @@ function compareTeams(a: TeamRow, b: TeamRow): number {
     : dir * a.creationDate.localeCompare(b.creationDate)
 }
 
+// fetches the next backend page for the current status selection - called by
+// the pager's "Next" once it reaches the loaded frontier. No-ops in "My
+// Teams" mode: that list is loaded whole by loadMyTeams, nothing more to fetch.
 async function loadNext() {
-  if (!hasMore.value) return
-
+  if (mineOnly.value || !hasMore.value || loadingPage) return
+  loadingPage = true
   try {
-    const result = await getTeamsPage(nextPage.value)
+    const result = await getTeamsPage(nextPage.value, wantActiveParam.value, appliedQuery.value)
     teams.value.push(...result.rows)
     hasMore.value = result.hasMore
     nextPage.value++
   } catch (e) {
     console.error('failed to load teams', e)
+  } finally {
+    loadingPage = false
   }
 }
 
-onMounted(loadNext)
+// starts over from page 0 for a (new) status selection, or reloads the whole
+// "My Teams" list - whichever mode is currently active
+async function resetAndLoad() {
+  if (mineOnly.value) {
+    await loadMyTeams()
+    return
+  }
+  teams.value = []
+  nextPage.value = 0
+  hasMore.value = true
+  await loadNext()
+}
+
+onMounted(resetAndLoad)
+// public mode: search runs server-side (`wantedNameQuery`), so changing it
+// restarts paging from page 0, same as a status-filter or mode change. "My
+// Teams" mode: the name query is filtered locally (see myTeamsFiltered) and
+// doesn't need a reload, only wantActiveParam/mineOnly do.
+watch([wantActiveParam, mineOnly], resetAndLoad)
+watch(appliedQuery, () => {
+  if (!mineOnly.value) resetAndLoad()
+})
 
 function openTeam(team: TeamRow) {
   router.push({ name: 'teamInfo', params: { teamId: team.id } })
@@ -88,18 +190,40 @@ function openTeam(team: TeamRow) {
           @click="toggleSort(opt.field)"
         />
 
-        <AddButton />
+        <PillButton
+          label="Active"
+          :active="filter.statuses.includes('ACTIVE')"
+          style="flex: 0.5 1 0; min-width: 160px"
+          @click="toggleStatus('ACTIVE')"
+        />
+        <PillButton
+          label="Inactive"
+          :active="filter.statuses.includes('INACTIVE')"
+          style="flex: 0.5 1 0; min-width: 160px"
+          @click="toggleStatus('INACTIVE')"
+        />
+
+        <PillButton
+          v-if="isAuthenticated"
+          label="My Teams"
+          :active="mineOnly"
+          style="flex: 0.5 1 0; min-width: 160px"
+          @click="toggleMine"
+        />
+
+        <AddButton v-if="isAuthenticated" @click="router.push({ name: 'teamCreate' })" />
       </div>
 
       <ListPanelGeneric
+        :key="`${wantActiveParam}-${appliedQuery}-${mineOnly}`"
         title="Teams"
         class="teams__panel"
         pager
-        :items="filteredTeams"
+        :items="mineOnly ? myTeamsFiltered : teams"
         :compare="compareTeams"
         :max-rows="PAGE_SIZE"
-        :col-widths="['96px', '', '', '']"
-        :has-more="hasMore"
+        :col-widths="['96px', '', '', '', '160px']"
+        :has-more="mineOnly ? false : hasMore"
         @see-more="loadNext"
         @row-click="openTeam"
       >
@@ -108,6 +232,7 @@ function openTeam(team: TeamRow) {
           <th>Name</th>
           <th>Captain</th>
           <th>Created</th>
+          <th>Status</th>
         </template>
         <template #row="{ item }">
           <template v-if="item">
@@ -115,8 +240,15 @@ function openTeam(team: TeamRow) {
             <td>{{ item.name }}</td>
             <td>{{ item.captain }}</td>
             <td>{{ item.createdAt }}</td>
+            <td
+              class="teams__status"
+              :class="item.isActive ? 'teams__status--active' : 'teams__status--inactive'"
+            >
+              {{ item.isActive ? 'Active' : 'Inactive' }}
+            </td>
           </template>
           <template v-else>
+            <td>&nbsp;</td>
             <td>&nbsp;</td>
             <td>&nbsp;</td>
             <td>&nbsp;</td>
@@ -129,6 +261,10 @@ function openTeam(team: TeamRow) {
 </template>
 
 <style scoped>
+.teams :deep(.panel__row:not(.panel__row--empty)) {
+  cursor: pointer;
+}
+
 .teams {
   height: 100vh;
   overflow: hidden;
@@ -147,7 +283,26 @@ function openTeam(team: TeamRow) {
 
 .teams__toolbar {
   display: flex;
+  flex-wrap: wrap;
   gap: 12px;
+}
+
+.teams__status--active,
+.teams__status--inactive {
+  /* column widened to 160px (above) so "Inactive" always fits in full -
+     this just documents the intent locally, it doesn't fight anything:
+     ListPanelGeneric's shared cell rule already sets white-space: nowrap,
+     this column just needed more width, not different wrapping behavior */
+  white-space: nowrap;
+  font-weight: 700;
+}
+
+.teams__status--active {
+  color: var(--color-text);
+}
+
+.teams__status--inactive {
+  color: var(--color-live);
 }
 
 .teams__logo {

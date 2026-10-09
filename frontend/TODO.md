@@ -29,6 +29,53 @@ changelog - pouzi ju ked chces nieco rucne prepisat sam.
 
 ---
 
+## 2026-10-06 - AddButton zelena cez spolocnu premennu + Teams Status stlpec/filter
+
+### Co bolo spravene
+- `src/style.css` - pridana `--color-green` (+ `--color-green-text`) do `:root`
+  theme configu. `--color-recent` uz len referencuje `--color-green` namiesto
+  vlastnej duplicitnej hex hodnoty. `src/components/AddButton.vue` - "+"
+  tlacidlo pouziva `--color-green`/`--color-green-text` namiesto
+  `--color-primary`, takze je zelene vsade (Teams aj Tournaments pouzivaju ten
+  isty komponent) a je to jedna zdielana premenna, nie zahardcodovana farba.
+- `src/screens/TeamsPage.vue` - novy stlpec "Status" v tabulke (Active/
+  Inactive; Active = normalna textova farba `--color-text` podla tvojho
+  feedbacku, Inactive = `--color-live` cervena), + 2 `PillButton`
+  ("Active"/"Inactive") vedla Date/Name sort tlacidiel na filtrovanie (rovnaky
+  vzor ako Solo/Team toggle na TournamentsPage, aspon jeden musi zostat
+  zapnuty). `src/data/teamFilter.ts` - prida `statuses: TeamStatus[]` do
+  filter state. `src/data/teams.ts` - `TeamRow.isActive` mapovane z uz
+  existujuceho `TeamResponse.isActive`.
+
+### Dolezite - BACKEND SOM NEMENIL (ani teraz nic nemenim)
+- Skusal som si pri oprave dvoch bugov (Inactive hned po loade nic nezobrazil;
+  pager sa dal preklikavat cez vsetky stranky, aj ked by filtrovanych teamov
+  malo byt len par) najprv pridat/zmenit `TeamController.getAll` (parameter
+  `getOnlyActive` -> `isActive` s tromi stavmi all/active/inactive), aby
+  filter fungoval poriadne cez API. Na tvoju poziadavku som to **vratil spat**
+  (`git checkout` na `TeamController.kt`) - BE je teraz presne v stave ako
+  pred touto session, bez diffu (over: `git status`/`git diff -- backend`).
+- Oba bugy su teraz opravene **len na FE**, bez volania nijakeho "len
+  inactive" endpointu (ten na BE neexistuje): `TeamsPage.vue` pri mounte
+  nacita **vsetky** teamy (loopuje existujuce `getTeamsPage(page)` - ten istý
+  `getAll` bez filter parametrov ako predtym - kym `hasMore` nie je `false`),
+  a filtrovanie podla statusu aj podla search robi uz len nad kompletne
+  nacitanym zoznamom v pamati (`filteredTeams` v `TeamsPage.vue`). Teda nic
+  volane navyse na BE, len "stiahni vsetko, filtruj v JS".
+- **Toto je docasny hack, nie cielovy stav** - nacitat celu tabulku do
+  prehliadaca nie je riesenie na produkciu/vacsi dataset, len obislo to, ze
+  BE nema ako filtrovat "len inactive". Poriadny postup (BE prida
+  `isActive`/ekvivalent tristate parameter na `Team/getAll`, FE sa vrati na
+  lazy paging per-status) je rozpisany v `PLAN.md` v korenovom adresari
+  projektu, bod 1.
+- Over: `npx vue-tsc --noEmit` bez chyb (FE), `./gradlew compileKotlin`
+  bez chyb (BE, nezmenene). Ziadny commit, ziadny push - commitujes si to ty.
+
+### Tvoj feedback (vyplň pred dalsim promptom)
+- [ ]
+
+---
+
 ## 2026-09-27 - vyssi panel (20 riadkov), nadpis nad prepinacom, see-more dole
 
 ### Co bolo zle a co som opravil

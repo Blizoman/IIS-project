@@ -14,13 +14,12 @@
     import type { TournamentResponse } from '../sections/tournament/bodyClasses';
     import { participantApi } from '../sections/participant/participantApi';
     import { teamLogoSrc } from '../helpers/teamIcons';
+    import { currentUser, isAuthenticated } from '../data/session';
 
     // props for which team to show, in which tournament (needed for optimalization)
-    // TODO: (TEMPORARY) userID is there to see who is logged in
     const props = defineProps<{
         teamId: string
         tournamentId?: string
-        userId?: string
     }>()
 
     // mark teams as active tab on navbar
@@ -40,9 +39,11 @@
     // did the tournament start
     const tournamentNotStarted = computed(() => tournament.value?.state === 'NOT_STARTED')
 
-    // TODO: (TEMPORARY) probably will be different when proper logging will be available
+    // unauthenticated (currentUser === null) never matches any real member's
+    // userId, so this naturally stays false for logged-out visitors - they
+    // can still see the team, just not manage it
     const isLeader = computed(() =>
-        members.value.some((m) => m.userId === props.userId && m.isLeader)
+        members.value.some((m) => m.userId === currentUser.value?.id && m.isLeader)
     )
 
     // leader can edit team only before the tournament starts
@@ -134,11 +135,12 @@
                 :title="team?.name"
                 :items="members"
                 :col-widths="canLeaderEdit ? ['', '', '64px'] : ['', '']"
+                :row-hover="false"
             >
                 <template #head>
                     <th>Members</th>
                     <th>Joined</th>
-                    <th v-if="canLeaderEdit" class="team-info-member__remove-cell"></th>
+                    <th v-if="canLeaderEdit" class="panel__action-cell"></th>
                 </template>
                 <template #row="{ item }">
                     <td class="team-info-member__name">
@@ -152,7 +154,7 @@
                         />
                     </td>
                     <td>{{ formatDate(item.joinedDate) }}</td>
-                    <td v-if="canLeaderEdit" class="team-info-member__remove-cell">
+                    <td v-if="canLeaderEdit" class="panel__action-cell">
                         <!-- leader can't remove themselves, team would end up without leader -->
                         <button
                             v-if="!item.isLeader"
@@ -176,8 +178,11 @@
                     class="team-info-logo__img"
                 />
 
-                <!-- LEADER ACTIONS, only before the tournament starts-->
-                <div v-if="tournamentNotStarted" class="team-info-actions">
+                <!-- LEADER ACTIONS, only before the tournament starts and only for
+                     logged-in users - individual buttons stay disabled (not hidden)
+                     for a logged-in user who just isn't THIS team's leader, so the
+                     feature's existence is still visible to them -->
+                <div v-if="tournamentNotStarted && isAuthenticated" class="team-info-actions">
                     <button
                         type="button"
                         class="team-info-actions__btn team-info-actions__btn--join"
@@ -202,6 +207,7 @@
                     :title="`Scored points in ${tournament?.title ?? ''}`"
                     :items="points"
                     :col-widths="['', '', '']"
+                    :row-hover="false"
                     class="team-info-points"
                 >
                     <template #head>
@@ -254,10 +260,6 @@
     height: 28px;
     padding-bottom: 5px;
     vertical-align: middle;
-}
-
-.team-info-member__remove-cell {
-    text-align: right;
 }
 
 .team-info-member__remove {

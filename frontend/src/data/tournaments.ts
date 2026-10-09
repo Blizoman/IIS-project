@@ -1,7 +1,6 @@
 import type { TournamentResponse } from '../sections/tournament/bodyClasses'
 import type { ParticipantType } from '../sections/tournament/participantType'
 import { tournamentApi } from '../sections/tournament/tournamentApi'
-import { ALL_PAGE_SIZE } from '../helpers/apiClient'
 import { PAGE_SIZE, type StatePage } from '../helpers/useStatePaging'
 import type { EventState } from '../states/eventState'
 import type { ListFilter } from './filters'
@@ -40,35 +39,47 @@ function toRow(t: TournamentResponse): TournamentRow {
 	}
 }
 
-/**
- * Loads a batch of approved tournaments as list rows - used by HomePage's small
- * preview panel, which doesn't paginate itself
- * @returns `TournamentRow[]` - 200
- *
- * Errors: rejects when request fails (no codes expected, endpoint is public)
- */
-export async function getTournaments(): Promise<TournamentRow[]> {
-	const page = await tournamentApi.getAll({ size: ALL_PAGE_SIZE })
-
-	return page.content.filter((t) => t.approvedState === 'APPROVED').map(toRow)
-}
+// 'all' = public getAll (every caller, logged in or not). 'created'/
+// 'participating' map 1:1 onto the backend's own `mineCreated`/
+// `mineParticipated` endpoints (both auth-only, same filter shape as
+// getAll) - no client-side merging of two paginated sources, so real
+// server-side pagination stays correct for every scope
+export type TournamentScope = 'all' | 'created' | 'participating'
 
 /**
- * Loads one real backend page of approved tournaments for a given LIVE/FINISHED/
- * UPCOMING tab (`EventState`) - used by TournamentsPage for actual "see more"
- * pagination instead of `getTournaments()`'s single all-up-front batch
+ * Loads one real backend page of tournaments for a given LIVE/FINISHED/
+ * UPCOMING tab (`EventState`) - used by TournamentsPage and HomePage's preview
+ * panel alike via `useStatePaging`, one real request per tab instead of one
+ * flat batch filtered client-side
+ * @param titleQuery substring against tournament title, searched across the whole backend dataset
+ * (not just loaded pages)
+ * @param scope 'all' (default), 'created' (mineCreated) or 'participating' (mineParticipated)
  * @returns `StatePage<TournamentRow>` - 200
  *
- * Errors: rejects when request fails (no codes expected, endpoint is public)
+ * Errors: rejects when request fails (no codes expected for 'all', which is public;
+ * 'created'/'participating' require being logged in)
  */
 export async function getTournamentsPage(
 	state: EventState,
 	page: number,
+	titleQuery?: string,
+	scope: TournamentScope = 'all',
 ): Promise<StatePage<TournamentRow>> {
-	const result = await tournamentApi.getAll({ wantedState: state, page, size: PAGE_SIZE })
+	const params = { wantedState: state, wantedTitleQuery: titleQuery, page, size: PAGE_SIZE }
+	const result =
+		scope === 'created'
+			? await tournamentApi.mineCreated(params)
+			: scope === 'participating'
+				? await tournamentApi.mineParticipated(params)
+				: await tournamentApi.getAll(params)
+
+	// public browsing (and 'participating') hides not-yet-approved tournaments -
+	// but "created by me" should still show the creator their own pending/
+	// rejected submissions, otherwise they couldn't see what they just made
+	const content = scope === 'created' ? result.content : result.content.filter((t) => t.approvedState === 'APPROVED')
 
 	return {
-		rows: result.content.filter((t) => t.approvedState === 'APPROVED').map(toRow),
+		rows: content.map(toRow),
 		hasMore: result.number + 1 < result.totalPages,
 	}
 }

@@ -3,7 +3,7 @@ import { api, type Page } from '../../helpers/apiClient'
 import type { TeamResponse, UpdateNameRequest } from './bodyClasses'
 
 export interface TeamFilters {
-	isActive?: boolean
+	wantActive?: boolean
 	wantedNameQuery?: string
 	page?: number
 	size?: number
@@ -12,7 +12,7 @@ export interface TeamFilters {
 export const teamApi = {
 	/**
 	 * Lists teams, active first, then by name
-	 * @param params optional `TeamFilters` - `isActive` (`true` = only active, `false` = only inactive, omit = all), `wantedNameQuery`,
+	 * @param params optional `TeamFilters` - `wantActive` (`true` = only active, `false` = only inactive, omit = all), `wantedNameQuery`,
 	 * `page`, `size`
 	 * @returns `Page<TeamResponse>` - 200
 	 */
