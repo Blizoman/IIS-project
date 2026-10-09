@@ -3,15 +3,20 @@ import { userApi } from '../sections/user/userApi'
 import type { TeamResponse } from '../sections/team/bodyClasses'
 import { PAGE_SIZE } from '../helpers/useStatePaging'
 import { formatDate } from './filters'
+import { getTournamentTitles } from './tournaments'
 
 export interface TeamRow {
 	id: string
 	name: string
+	// title of the tournament the team plays in, '-' if none
+	tournament: string
 	logo: number
 	captain: string
 	createdAt: string
 	creationDate: string
 	isActive: boolean
+	// tournament the team plays in, null until it joins one
+	tournamentId: string | null
 }
 
 export interface TeamPage {
@@ -19,15 +24,17 @@ export interface TeamPage {
 	hasMore: boolean
 }
 
-function toRow(t: TeamResponse): TeamRow {
+function toRow(t: TeamResponse, titles: Map<string, string>): TeamRow {
 	return {
 		id: t.id,
 		name: t.name,
+		tournament: (t.tournamentId && titles.get(t.tournamentId)) || '-',
 		logo: t.logo,
 		captain: t.users.find((m) => m.isLeader)?.nickname ?? '-',
 		createdAt: formatDate(t.creationDate),
 		creationDate: t.creationDate,
 		isActive: t.isActive,
+		tournamentId: t.tournamentId,
 	}
 }
 
@@ -46,14 +53,17 @@ export async function getTeamsPage(
 	wantActive?: boolean,
 	nameQuery?: string,
 ): Promise<TeamPage> {
-	const result = await teamApi.getAll({
-		page,
-		size: PAGE_SIZE,
-		wantActive,
-		wantedNameQuery: nameQuery,
-	})
+	const [result, titles] = await Promise.all([
+		teamApi.getAll({
+			page,
+			size: PAGE_SIZE,
+			wantActive,
+			wantedNameQuery: nameQuery,
+		}),
+		getTournamentTitles(),
+	])
 
-	return { rows: result.content.map(toRow), hasMore: result.number + 1 < result.totalPages }
+	return { rows: result.content.map((t) => toRow(t, titles)), hasMore: result.number + 1 < result.totalPages }
 }
 
 /**
@@ -68,6 +78,6 @@ export async function getTeamsPage(
  * @returns `TeamRow[]`
  */
 export async function getMyTeams(userId: string, wantActive?: boolean): Promise<TeamRow[]> {
-	const teams = await userApi.teams(userId, wantActive)
-	return teams.map(toRow)
+	const [teams, titles] = await Promise.all([userApi.teams(userId, wantActive), getTournamentTitles()])
+	return teams.map((t) => toRow(t, titles))
 }

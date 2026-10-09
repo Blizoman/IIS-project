@@ -1,7 +1,7 @@
 import { matchApi } from '../sections/match/matchApi'
 import type { MatchResponse } from '../sections/match/bodyClasses'
 import { pointApi } from '../sections/point/pointApi'
-import { tournamentApi } from '../sections/tournament/tournamentApi'
+import { getTournamentTitles } from './tournaments'
 import { PAGE_SIZE, type StatePage } from '../helpers/useStatePaging'
 import type { EventState } from '../states/eventState'
 import type { ListFilter } from './filters'
@@ -26,32 +26,6 @@ export function scoreFor(points: { participantId: string; value: number }[], par
 	return points
 		.filter((p) => p.participantId === participantId)
 		.reduce((sum, p) => sum + p.value, 0)
-}
-
-// every tournament id -> title, paged through fully (not a bounded ALL_PAGE_SIZE
-// batch - that silently dropped titles once there were more tournaments than fit
-// in one page, leaving some matches' Tournament column blank). A match can only
-// exist under an approved tournament (see TournamentController.start()), so this
-// intentionally doesn't filter by approvedState.
-async function fetchAllTournamentTitles(): Promise<Map<string, string>> {
-	const titles = new Map<string, string>()
-	let page = 0
-	let totalPages = 1
-	while (page < totalPages) {
-		const result = await tournamentApi.getAll({ page, size: 100 })
-		result.content.forEach((t) => titles.set(t.id, t.title))
-		totalPages = result.totalPages
-		page++
-	}
-	return titles
-}
-
-// fetched once and reused by every match page (titles rarely change mid-session,
-// not worth re-fetching on every "see more" click)
-let titlesCache: Promise<Map<string, string>> | null = null
-function getTitles(): Promise<Map<string, string>> {
-	if (!titlesCache) titlesCache = fetchAllTournamentTitles()
-	return titlesCache
 }
 
 async function toRow(m: MatchResponse, titles: Map<string, string>): Promise<MatchRow> {
@@ -100,7 +74,7 @@ export async function getMatchesPage(
 	const params = { state, wantedTournamentTitleQuery: tournamentTitleQuery, page, size: PAGE_SIZE }
 	const [result, titles] = await Promise.all([
 		mineOnly ? matchApi.mine(params) : matchApi.getAll(params),
-		getTitles(),
+		getTournamentTitles(),
 	])
 	const rows = await Promise.all(result.content.map((m) => toRow(m, titles)))
 

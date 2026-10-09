@@ -180,7 +180,11 @@ watch(appliedQuery, () => {
 
 // clicking a row opens the team detail
 function openTeam(team: TeamRow) {
-  router.push({ name: 'teamInfo', params: { teamId: team.id } })
+  router.push({
+    name: 'teamInfo',
+    params: { teamId: team.id },
+    query: { tournamentId: team.tournamentId ?? undefined },
+  })
 }
 </script>
 
@@ -243,7 +247,7 @@ function openTeam(team: TeamRow) {
         :items="mineOnly ? myTeamsFiltered : teams"
         :compare="compareTeams"
         :max-rows="PAGE_SIZE"
-        :col-widths="['96px', '', '', '', '160px']"
+        :col-widths="['96px', '', '', '', '', '160px']"
         :has-more="mineOnly ? false : hasMore"
         @see-more="loadNext"
         @row-click="openTeam"
@@ -251,6 +255,7 @@ function openTeam(team: TeamRow) {
         <template #head>
           <th>Logo</th>
           <th>Name</th>
+          <th>Tournament</th>
           <th>Captain</th>
           <th>Created</th>
           <th>Status</th>
@@ -259,6 +264,7 @@ function openTeam(team: TeamRow) {
           <template v-if="item">
             <td><img :src="teamLogoSrc(item.logo, item.id)" alt="" class="teams__logo" /></td>
             <td>{{ item.name }}</td>
+            <td>{{ item.tournament }}</td>
             <td>{{ item.captain }}</td>
             <td>{{ item.createdAt }}</td>
             <td
@@ -270,6 +276,7 @@ function openTeam(team: TeamRow) {
           </template>
           <!-- empty filler row, keeps the panel height fixed -->
           <template v-else>
+            <td>&nbsp;</td>
             <td>&nbsp;</td>
             <td>&nbsp;</td>
             <td>&nbsp;</td>

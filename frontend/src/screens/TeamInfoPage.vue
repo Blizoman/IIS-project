@@ -36,12 +36,10 @@
     const isJoined = ref(false)
     const isDeleted = ref(false)
 
-    // did the tournament start
+    // did the tournament start?
     const tournamentNotStarted = computed(() => tournament.value?.state === 'NOT_STARTED')
 
-    // unauthenticated (currentUser === null) never matches any real member's
-    // userId, so this naturally stays false for logged-out visitors - they
-    // can still see the team, just not manage it
+    // is current auth. user team leader?
     const isLeader = computed(() =>
         members.value.some((m) => m.userId === currentUser.value?.id && m.isLeader)
     )
