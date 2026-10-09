@@ -31,10 +31,7 @@
     const points = ref<PointResponse[]>([])
     const error = ref<string | null>(null)
 
-    // points can be added only by the tournament manager (its creator) while
-    // the match is ongoing - unauthenticated (currentUser === null) never
-    // matches a creatorId, so this naturally stays false for logged-out
-    // visitors - they can still view the match, just not manage it
+    // points can be added only by the tournament manager (its creator) while the match is ongoing
     const canAddPoints = computed(() =>
         !!currentUser.value
         && tournament.value?.creatorId === currentUser.value.id
@@ -145,16 +142,18 @@
             </div>
 
             <!-- SCORE HISTORY -->
-            <ListPanelGeneric title="Score history" :items="scoreHistory" :col-widths="['', '', '']">
+            <ListPanelGeneric title="Score history" :items="scoreHistory" :col-widths="['25%', '30%', '45%']">
                 <template #head>
                     <th>Score</th>
                     <th>Scored by</th>
                     <th>When</th>
                 </template>
                 <template #row="{ item }">
-                    <td class="match-info-history__score">{{ item.score }}</td>
-                    <td>{{ item.scoredByNickname }}</td>
-                    <td>{{ formatDate(item.dateTime) }} {{ formatTime(item.dateTime) }}</td>
+                    <template v-if="item">
+                        <td class="match-info-history__score">{{ item.score }}</td>
+                        <td>{{ item.scoredByNickname }}</td>
+                        <td>{{ formatDate(item.dateTime) }} {{ formatTime(item.dateTime) }}</td>
+                    </template>
                 </template>
             </ListPanelGeneric>
         </main>
@@ -171,7 +170,7 @@
 .match-info-main {
     flex: 1;
     display: grid;
-    grid-template-columns: 2fr 1fr;
+    grid-template-columns: 65% 35%;
     align-items: start;
     gap: 24px;
     padding: 32px 100px;

@@ -143,29 +143,31 @@
                     <th v-if="canLeaderEdit" class="panel__action-cell"></th>
                 </template>
                 <template #row="{ item }">
-                    <td class="team-info-member__name">
-                        {{ item.nickname }}
-                        <img
-                            v-if="item.isLeader"
-                            src="../assets/crown.svg"
-                            alt="Leader"
-                            title="Leader"
-                            class="team-info-member__crown"
-                        />
-                    </td>
-                    <td>{{ formatDate(item.joinedDate) }}</td>
-                    <td v-if="canLeaderEdit" class="panel__action-cell">
-                        <!-- leader can't remove themselves, team would end up without leader -->
-                        <button
-                            v-if="!item.isLeader"
-                            type="button"
-                            class="team-info-member__remove"
-                            :title="`Remove ${item.nickname}`"
-                            @click="removeMember(item)"
-                        >
-                            <img src="../assets/trash.svg" alt="Remove" />
-                        </button>
-                    </td>
+                    <template v-if="item">
+                        <td class="team-info-member__name">
+                            {{ item.nickname }}
+                            <img
+                                v-if="item.isLeader"
+                                src="../assets/crown.svg"
+                                alt="Leader"
+                                title="Leader"
+                                class="team-info-member__crown"
+                            />
+                        </td>
+                        <td>{{ formatDate(item.joinedDate) }}</td>
+                        <td v-if="canLeaderEdit" class="panel__action-cell">
+                            <!-- leader can't remove themselves, team would end up without leader -->
+                            <button
+                                v-if="!item.isLeader"
+                                type="button"
+                                class="team-info-member__remove"
+                                :title="`Remove ${item.nickname}`"
+                                @click="removeMember(item)"
+                            >
+                                <img src="../assets/trash.svg" alt="Remove" />
+                            </button>
+                        </td>
+                    </template>
                 </template>
             </ListPanelGeneric>
 
@@ -216,9 +218,11 @@
                         <th>When</th>
                     </template>
                     <template #row="{ item }">
-                        <td>{{ item.value }}</td>
-                        <td>{{ item.scoredByNickname }}</td>
-                        <td>{{ formatDate(item.dateTime) }} {{ formatTime(item.dateTime) }}</td>
+                        <template v-if="item">
+                            <td>{{ item.value }}</td>
+                            <td>{{ item.scoredByNickname }}</td>
+                            <td>{{ formatDate(item.dateTime) }} {{ formatTime(item.dateTime) }}</td>
+                        </template>
                     </template>
                 </ListPanelGeneric>
             </section>
