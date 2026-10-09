@@ -225,7 +225,6 @@ function compareTournaments(a: TournamentRow, b: TournamentRow, listFilter: List
             <td>&nbsp;</td>
             <td>&nbsp;</td>
             <td>&nbsp;</td>
-            <td>&nbsp;</td>
           </template>
         </template>
       </ListPanel>
