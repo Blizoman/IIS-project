@@ -17,48 +17,39 @@ import { useDebounced } from '../helpers/debouncedRef'
 import { teamLogoIcon, TEAM_ICON_COUNT } from '../helpers/teamIcons'
 import { formatDate } from '../data/filters'
 
-// teamId set = editing that team (route `teamEdit`), otherwise creating a new
-// one. tournamentId is only passed through so going back to teamInfo keeps
-// the tournament context.
+// props for create / edit mode
 const props = defineProps<{
+  // team to edit, not set = creating new team
   teamId?: string
+  // only passed back to team info page
   tournamentId?: string
 }>()
 
+// are we editing existing team?
 const isEdit = computed(() => !!props.teamId)
 
+// mark teams as active tab on navbar
 const activeTab: NavTab = 'teams'
 const router = useRouter()
 
-// Everything below is staged locally and only sent to the backend once
-// Confirm is clicked - `POST /team/create` takes no body at all (auto name +
-// random logo), so there is nothing to persist before the team actually
-// exists. Confirm then creates it and replays the staged name/logo/members as
-// real `updateName`/`updateLogo`/`teamMemberApi.add` calls (same endpoints
-// TeamInfoPage would use to edit an existing team - no new BE endpoint).
+// everything is kept locally and sent to backend only on Confirm
 
-// blank = keep the backend's auto-generated name ("Team <n>") - renaming is
-// optional, same as the logo
+// team name, blank = keep backend generated name ("Team <n>")
 const teamName = ref('')
 
-// backend assigns "Team ${teamRepository.count() + 1}" on create (see
-// TeamController.create) - shown as the placeholder so the user sees what
-// name they'll get before typing anything / even if they leave it blank.
-// Best-effort only: another team created between this fetch and Confirm
-// would shift the real number, this is just a preview.
+// placeholder of name input - generated name preview / current name when editing
 const namePlaceholder = ref('Team name')
 
-// edit mode only - values loaded from the team, Confirm sends name/logo only
-// if they differ from these
+// edit mode only - loaded values, Confirm sends only what changed
 const originalName = ref('')
 const originalLogo = ref<number | null>(null)
 const existingMembers = ref<TeamMemberResponse[]>([])
-// existing members removed in the UI, actually removed on Confirm
+// existing members removed in UI, removed on backend on Confirm
 const removedMemberIds = ref<string[]>([])
-// backend refuses roster changes once the team is registered to a tournament
-// (TeamMemberController.requireNotInTournament) - name/logo can still change
+// team registered to tournament - backend refuses member changes
 const rosterLocked = ref(false)
 
+// load team when editing, otherwise team count for name preview
 onMounted(async () => {
   if (props.teamId) {
     try {
@@ -84,15 +75,17 @@ onMounted(async () => {
   }
 })
 
-// null = still showing the blank placeholder circle
+// picked logo, null = empty placeholder circle
 const selectedLogo = ref<number | null>(null)
 const showLogoPicker = ref(false)
 
+// callback for logo picker
 function pickLogo(index: number) {
   selectedLogo.value = index
   showLogoPicker.value = false
 }
 
+// member added in UI, added on backend on Confirm
 interface PendingMember {
   userId: string
   nickname: string
@@ -100,19 +93,15 @@ interface PendingMember {
 
 const pendingMembers = ref<PendingMember[]>([])
 
-// `POST /team/create` makes the logged-in user the team's leader straight
-// away (see TeamController.create) - shown here the same way as the
-// auto-generated name: visible from the start, not just after the real
-// create call. Not part of pendingMembers (that list is only the OTHER
-// members Confirm still has to add, and the creator can't remove themself).
-// In edit mode the leader row comes from the loaded members instead, along
-// with every other existing member (minus the ones removed in the UI).
+// row of members table
 interface DisplayedMember extends PendingMember {
   isLeader: boolean
   // text in the "Joined" column
   joined: string
 }
 
+// members table - create: creator (becomes leader) + pending,
+// edit: existing (minus removed) + pending
 const displayedMembers = computed<DisplayedMember[]>(() => {
   const pending = pendingMembers.value.map((m) => ({ ...m, isLeader: false, joined: 'Pending' }))
   if (isEdit.value) {
@@ -133,15 +122,10 @@ const displayedMembers = computed<DisplayedMember[]>(() => {
   return [...rows, ...pending]
 })
 
-// visual cap at ~15 rows, then ListPanelGeneric scrolls internally (header
-// stays pinned) instead of growing the page - pendingMembers can still hold
-// more, this only limits rendered height. Derived from ListPanelGeneric's own
-// row metrics (`.panel__table` font-size: 22px, body `td` padding: 6px top/
-// bottom + 1px border ≈ 39px/row; header `th` padding: 8px top/bottom ≈ 43px):
-// 43 + 15 * 39 = 628px.
+// members table scrolls after ~15 rows (header 43px + 15 * 39px rows)
 const MEMBERS_MAX_HEIGHT = '628px'
 
-// pending member = just drop it, existing member = remember it for Confirm
+// callback for remove button - pending member is dropped, existing is removed on Confirm
 function removeMember(userId: string) {
   if (pendingMembers.value.some((m) => m.userId === userId)) {
     pendingMembers.value = pendingMembers.value.filter((m) => m.userId !== userId)
@@ -150,23 +134,18 @@ function removeMember(userId: string) {
   }
 }
 
-// bound to the input immediately; the actual lookup uses the debounced value
-// below so a fast typist doesn't fire a request per keystroke
+// user search, request is sent only after typing stops (debounced)
 const memberSearchQuery = ref('')
 const appliedMemberSearch = useDebounced(memberSearchQuery, 300)
 const searchResults = ref<UserResponse[]>([])
 
-// clicking a result only selects it (see selectUser) - + is what actually adds
-// them. Cleared eagerly the moment the query changes again (not debounced),
-// so a stale selection from a previous search can never be added by mistake.
+// clicked search result, + button adds it, cleared when query changes
 const selectedUser = ref<UserResponse | null>(null)
 watch(memberSearchQuery, () => {
   selectedUser.value = null
 })
 
-// NOTE: `/user/getAll` requires being logged in - until the real session/auth
-// flow exists (see PLAN.md), this needs an already-authenticated browser
-// session to return anything instead of 401
+// search users (requires login), hide those already in members table
 watch(appliedMemberSearch, async (query) => {
   if (!query.trim()) {
     searchResults.value = []
@@ -182,6 +161,7 @@ watch(appliedMemberSearch, async (query) => {
   }
 })
 
+// search result split around the matched part
 interface HighlightedResult {
   user: UserResponse
   before: string
@@ -189,8 +169,7 @@ interface HighlightedResult {
   after: string
 }
 
-// splits each result's nickname around the matched substring (original
-// casing kept) so the template can highlight it with a <span> - no v-html
+// highlights matched part of nickname in search results
 const highlightedResults = computed<HighlightedResult[]>(() => {
   const query = appliedMemberSearch.value.trim().toLowerCase()
   return searchResults.value.map((user) => {
@@ -205,16 +184,16 @@ const highlightedResults = computed<HighlightedResult[]>(() => {
   })
 })
 
+// callback for clicking search result
 function selectUser(user: UserResponse) {
   selectedUser.value = user
 }
 
-// the only way a user gets into pendingMembers - adds whichever result was
-// explicitly selected, never just "the first match"
+// callback for + button, adds selected user
 function addSelectedUser() {
   if (!selectedUser.value) return
   const userId = selectedUser.value.id
-  // re-adding an existing member removed earlier = just undo the removal
+  // re-adding removed existing member = undo the removal
   if (removedMemberIds.value.includes(userId)) {
     removedMemberIds.value = removedMemberIds.value.filter((id) => id !== userId)
   } else {
@@ -225,12 +204,10 @@ function addSelectedUser() {
   searchResults.value = []
 }
 
+// is Confirm request running?
 const confirming = ref(false)
 
-// `UpdateNameRequest.name` on the backend requires 4-16 chars, no leading/
-// trailing space (`PUT /team/{id}/name`) - but only IF a name is actually
-// sent; leaving the field blank is valid (keeps the auto-generated name), so
-// this only fires when the user typed something that doesn't fit the rule.
+// name must be 4-16 chars (same as backend), blank is ok
 function teamNameError(): string | null {
   const trimmed = teamName.value.trim()
   if (!trimmed) return null
@@ -238,10 +215,7 @@ function teamNameError(): string | null {
   return null
 }
 
-// NOTE: `POST /team/create` currently has no required fields at all (no name,
-// no logo) - so there's nothing else for Confirm to validate. Left
-// always-clickable otherwise on purpose; add a check here if the team later
-// decides something more should be required (e.g. a minimum member count).
+// callback for Confirm - creates team (create mode), then sends name, logo and members
 async function confirm() {
   const nameError = teamNameError()
   if (nameError) {
@@ -251,10 +225,9 @@ async function confirm() {
 
   confirming.value = true
   try {
-    // edit mode reuses the existing team, create mode makes a new one first
+    // create team first, edit mode uses existing one
     const teamId = props.teamId ?? (await teamApi.create()).id
-    // original* are empty/null in create mode, so this only skips unchanged
-    // values when editing
+    // send only changed values (original* are empty in create mode)
     const trimmedName = teamName.value.trim()
     if (trimmedName && trimmedName !== originalName.value) {
       await teamApi.updateName(teamId, { name: trimmedName })
@@ -269,21 +242,14 @@ async function confirm() {
       try {
         await teamMemberApi.add(teamId, { userId: member.userId })
       } catch (e) {
-        // `POST /team/create` already made the creator (the logged-in user)
-        // a member - if that same person also ends up in pendingMembers
-        // (e.g. they searched for and added themselves), this call 409s
-        // ("already a member"). That's a harmless no-op, not a real failure -
-        // swallowing it here is what lets every OTHER queued member still
-        // get added instead of the whole loop aborting on the first 409.
+        // 409 = already member (e.g. creator added themselves), ignore it
         if (!(axios.isAxiosError(e) && e.response?.status === 409)) throw e
       }
     }
-    // TODO: where Confirm should send the user next isn't decided yet -
-    // teamInfo is a reasonable placeholder until that's settled
     goToTeamInfo(teamId)
   } catch (e) {
     console.error('failed to save team', e)
-    // backend sends error messages as a list of strings - show them if present
+    // show backend error messages if present
     const data = axios.isAxiosError(e) ? e.response?.data : null
     const reason = Array.isArray(data) ? `: ${data.join(', ')}` : ''
     alert((isEdit.value ? 'Failed to save team' : 'Failed to create team') + reason)
@@ -292,6 +258,7 @@ async function confirm() {
   }
 }
 
+// go to team info page, keeps tournament context
 function goToTeamInfo(teamId: string) {
   router.push({
     name: 'teamInfo',
@@ -300,7 +267,7 @@ function goToTeamInfo(teamId: string) {
   })
 }
 
-// nothing was persisted before Confirm, so cancelling is just leaving
+// callback for Cancel - nothing is saved before Confirm, just leave
 function cancel() {
   if (props.teamId) goToTeamInfo(props.teamId)
   else router.push({ name: 'teams' })
@@ -309,10 +276,13 @@ function cancel() {
 
 <template>
   <div class="team-create-page">
+    <!-- NAVBAR -->
     <NavBar :active="activeTab" />
 
+    <!-- SITE BODY -->
     <main class="team-create-main">
       <section class="team-create-members">
+        <!-- TEAM NAME -->
         <input
           v-model="teamName"
           type="text"
@@ -321,6 +291,7 @@ function cancel() {
           maxlength="16"
         />
 
+        <!-- USER SEARCH, hidden when members can't be changed -->
         <p v-if="rosterLocked" class="team-create-locked">
           Team is registered to a tournament, members can't be changed
         </p>
@@ -328,6 +299,7 @@ function cancel() {
           <div class="team-create-search__bar">
             <SearchBar v-model="memberSearchQuery" placeholder="Search users to add" />
 
+            <!-- SEARCH RESULTS -->
             <ul v-if="highlightedResults.length" class="team-create-results">
               <li
                 v-for="r in highlightedResults"
@@ -346,6 +318,7 @@ function cancel() {
           <AddButton stretch :disabled="!selectedUser" @click="addSelectedUser" />
         </div>
 
+        <!-- MEMBERS OF THE TEAM -->
         <ListPanelGeneric
           title="Members"
           :items="displayedMembers"
@@ -376,6 +349,7 @@ function cancel() {
         </ListPanelGeneric>
       </section>
 
+      <!-- TEAM LOGO + PICKER -->
       <section class="team-create-logo">
         <div class="team-create-logo__wrap">
           <button
@@ -403,6 +377,7 @@ function cancel() {
       </section>
     </main>
 
+    <!-- CANCEL + CONFIRM -->
     <div class="team-create-actions">
       <button type="button" class="team-create-cancel" @click="cancel">Cancel</button>
       <button
@@ -440,7 +415,6 @@ function cancel() {
 }
 
 .team-create-name {
-  /* same visual language as SearchBar's own `.search-bar` */
   width: 100%;
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
@@ -448,6 +422,7 @@ function cancel() {
   color: var(--color-text);
   padding: 10px 14px;
   font: inherit;
+  font-size: 40px;
 }
 
 .team-create-locked {
@@ -456,12 +431,6 @@ function cancel() {
 }
 
 .team-create-search {
-  /* search bar + button together span the full column width (same as the
-     Members table below) - the bar (flex: 1, its own default) takes
-     whatever's left after the button claims its own square width. The
-     explicit height is what lets AddButton's `stretch` variant (height:100%
-     + aspect-ratio) resolve to a real square - see AddButton.vue. Picked to
-     match SearchBar's own natural rendered height (padding + border + line). */
   display: flex;
   align-items: stretch;
   gap: 12px;
@@ -469,8 +438,7 @@ function cancel() {
 }
 
 .team-create-search__bar {
-  /* anchors the results dropdown below - flex:1 + display:flex lets SearchBar's
-     own `flex: 1` still fill this wrapper's width exactly as before */
+  /* anchor for results dropdown */
   position: relative;
   flex: 1;
   min-width: 0;
@@ -478,8 +446,6 @@ function cancel() {
 }
 
 .team-create-results {
-  /* overlay: same width as the search bar (not the + button), floats above
-     the Members table instead of pushing it down */
   position: absolute;
   top: calc(100% + 8px);
   left: 0;
@@ -514,12 +480,6 @@ function cancel() {
   color: var(--color-primary-text);
 }
 
-/* `.row:hover` (class + pseudo-class, specificity 0-2-0) would otherwise beat
-   `.row--selected` alone (0-1-0) and win on a hovered selected row - swapping
-   its background back to --color-bg while the text stayed --color-primary-text
-   (which happens to equal --color-bg exactly), making the nickname invisible.
-   Combining both classes on one compound selector (0-3-0) always wins instead,
-   regardless of declaration order. */
 .team-create-results__row.team-create-results__row--selected:hover {
   background: var(--color-primary);
   color: var(--color-primary-text);
@@ -531,8 +491,6 @@ function cancel() {
 }
 
 .team-create-results__row--selected .team-create-results__match {
-  /* the row's own background is already --color-primary - inherit the
-     selected row's (high-contrast) text color instead of disappearing */
   color: inherit;
 }
 
@@ -546,17 +504,12 @@ function cancel() {
 }
 
 .team-create-logo__wrap {
-  /* gives the circle below (width: 100%) an actual width to resolve against -
-     without this, a flex column with align-items: center sizes a child with
-     no explicit width to its own (empty) content, collapsing it to ~0 */
   width: 100%;
   max-width: 400px;
   position: relative;
 }
 
 .team-create-logo__circle {
-  /* same size/position as `.team-info-logo__img` in TeamInfoPage.vue (max-width
-     capped on the wrap above, this just fills that reserved box) */
   width: 100%;
   aspect-ratio: 1;
   border-radius: 50%;
