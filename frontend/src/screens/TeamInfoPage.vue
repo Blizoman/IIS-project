@@ -1,5 +1,6 @@
 <script setup lang="ts">
     import { computed, ref, watch } from 'vue';
+    import { useRouter } from 'vue-router';
     import NavBar from '../components/NavBar.vue';
     import ListPanelGeneric from '../components/ListPanelGeneric.vue';
     import type { NavTab } from '../data/nav';
@@ -25,6 +26,7 @@
 
     // mark teams as active tab on navbar
     const activeTab: NavTab = "teams"
+    const router = useRouter()
 
     // helper variables
     const team = ref<TeamResponse | null>(null)
@@ -35,7 +37,6 @@
 
     // is the team already a participant of the tournament
     const isJoined = ref(false)
-    const isDeleted = ref(false)
 
     // did the tournament start?
     const tournamentNotStarted = computed(() => tournament.value == null || tournament.value?.state === 'NOT_STARTED')
@@ -59,8 +60,8 @@
         try {
             // delete team
             await teamApi.delete(props.teamId)
-            // mark it as deleted
-            isDeleted.value = true
+            // team is gone, go back to teams list
+            router.push({ name: 'teams' })
 
         } catch (e) {
             console.error('Failed to delete team :(', e)
@@ -100,8 +101,7 @@
         <NavBar :active="activeTab"></NavBar>
 
         <!-- SITE BODY -->
-        <p v-if="isDeleted" class="team-info-status">Team was deleted :(</p>
-        <p v-else-if="error">{{ error }}</p>
+        <p v-if="error">{{ error }}</p>
         <main v-else class="team-info-main">
             <!-- LIST MEMBERS OF THE TEAM -->
             <ListPanelGeneric
@@ -198,15 +198,6 @@
 </template>
 
 <style scoped>
-.team-info-status {
-    display: flex;
-    gap: 32px;
-    margin: 16px 100px 0;
-    color: var(--color-text);
-    font-size: 24px;
-    font-weight: 700;
-}
-
 .team-info-page {
     min-height: 100vh;
     display: flex;
