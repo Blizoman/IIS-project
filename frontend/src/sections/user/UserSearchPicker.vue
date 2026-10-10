@@ -113,7 +113,13 @@
     display: flex;
     align-items: stretch;
     gap: 12px;
-    height: 42px;
+    /* fits SearchBar with 24px text, + button is square of this height */
+    height: 52px;
+}
+
+/* bigger text in search bar (SearchBar is child component, needs :deep) */
+.user-search__bar :deep(.search-bar) {
+    font-size: 24px;
 }
 
 .user-search__bar {
@@ -129,7 +135,7 @@
     left: 0;
     right: 0;
     z-index: 20;
-    max-height: 320px;
+    max-height: 480px;
     overflow-y: auto;
     list-style: none;
     margin: 0;
@@ -145,6 +151,7 @@
 
 .user-search__row {
     padding: 8px 14px;
+    font-size: 24px;
     border-radius: var(--radius);
     cursor: pointer;
 }
