@@ -3,7 +3,6 @@ import { computed, onMounted, ref } from 'vue'
 import axios from 'axios'
 import { useRouter } from 'vue-router'
 import NavBar from '../components/NavBar.vue'
-import AddButton from '../components/AddButton.vue'
 import ListPanelGeneric from '../components/ListPanelGeneric.vue'
 import type { NavTab } from '../data/nav'
 import { teamApi } from '../sections/team/teamApi'
@@ -267,13 +266,15 @@ function cancel() {
               <td class="team-create-member__name">{{ item.nickname }}</td>
               <td>{{ item.joined }}</td>
               <td class="panel__action-cell">
-                <!-- leader can't be removed, team would end up without leader -->
-                <AddButton
+                <button
                   v-if="!item.isLeader && !inTournament"
-                  variant="remove"
-                  compact
+                  type="button"
+                  class="team-create-member__remove"
+                  :title="`Remove ${item.nickname}`"
                   @click="removeMember(item.userId)"
-                />
+                >
+                  <img src="../assets/trash.svg" alt="Remove" />
+                </button>
               </td>
             </template>
           </template>
@@ -349,6 +350,24 @@ function cancel() {
   font-size: 28px;
 }
 
+.team-create-member__remove {
+  border: none;
+  background: transparent;
+  padding: 4px;
+  cursor: pointer;
+  opacity: 0.8;
+}
+
+.team-create-member__remove:hover {
+  opacity: 1;
+}
+
+.team-create-member__remove img {
+  display: block;
+  width: 24px;
+  height: 24px;
+}
+
 .team-create-name {
   width: 100%;
   border: 1px solid var(--color-border);
@@ -408,22 +427,22 @@ function cancel() {
 
 .team-create-logo__picker {
   position: absolute;
-  top: 50%;
-  left: calc(100% + 24px);
-  transform: translateY(-50%);
+  top: calc(100% + 16px);
+  left: 50%;
+  transform: translateX(-50%);
   display: grid;
   grid-template-columns: repeat(5, 1fr);
-  gap: 8px;
+  gap: 16px;
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
-  padding: 12px;
+  padding: 20px;
   z-index: 1;
 }
 
 .team-create-logo__option {
-  width: 48px;
-  height: 48px;
+  width: 88px;
+  height: 88px;
   border-radius: 50%;
   border: 1px solid var(--color-border);
   background: var(--color-bg);
@@ -476,12 +495,6 @@ function cancel() {
   .team-create-main {
     grid-template-columns: 1fr;
     padding: 24px;
-  }
-
-  .team-create-logo__picker {
-    left: 50%;
-    top: calc(100% + 16px);
-    transform: translateX(-50%);
   }
 
   .team-create-actions {
