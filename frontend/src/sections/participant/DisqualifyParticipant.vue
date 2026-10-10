@@ -51,17 +51,16 @@
             <p class="disqualify__warning">
                 Disqualified participant loses the match and is out of the tournament. This can't be undone.
             </p>
-
-            <label class="disqualify__field">
-                <span>Participant</span>
-                <select v-model="participantId">
-                    <option v-for="p in participants" :key="p.participantId" :value="p.participantId">
-                        {{ p.displayName }}
-                    </option>
-                </select>
-            </label>
-
+            
             <div class="disqualify__actions">
+                <label class="disqualify__field">
+                    <span>Participant</span>
+                    <select v-model="participantId">
+                        <option v-for="p in participants" :key="p.participantId" :value="p.participantId">
+                            {{ p.displayName }}
+                        </option>
+                    </select>
+                </label>
                 <button type="button" class="disqualify__cancel" @click="close">Cancel</button>
                 <button type="submit" class="disqualify__confirm" :disabled="!selected || sending">
                     Disqualify
@@ -105,9 +104,14 @@
 .disqualify__field {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 10px;
     color: var(--color-text-muted);
     font-weight: 600;
+    flex-grow: 1;
+}
+
+.disqualify__field span {
+    font-size: 22px;
 }
 
 .disqualify__field select {
@@ -122,16 +126,18 @@
 
 .disqualify__actions {
     display: flex;
-    justify-content: flex-end;
+    justify-content: flex-start;
+    align-items: flex-end;
     gap: 16px;
 }
 
 .disqualify__cancel,
 .disqualify__confirm {
-    border: none;
+    border: 1px solid transparent;
     border-radius: var(--radius);
-    padding: 10px 20px;
+    padding: 10px 28px;
     font: inherit;
+    font-size: 18px;
     font-weight: 700;
     cursor: pointer;
 }

@@ -155,17 +155,21 @@
     flex-wrap: wrap;
     align-items: flex-end;
     gap: 16px;
-    padding: 24px;
+    padding: 12px 24px 20px 24px;
 }
 
 .join-tournament__field {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 10px;
     flex: 1;
     min-width: 140px;
     color: var(--color-text-muted);
     font-weight: 600;
+}
+
+.join-tournament__field span {
+    font-size: 22px;
 }
 
 .join-tournament__field select {
