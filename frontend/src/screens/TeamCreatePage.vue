@@ -12,8 +12,20 @@ import { teamMemberApi } from '../sections/teammember/teamMemberApi'
 import { userApi } from '../sections/user/userApi'
 import { currentUser } from '../data/session'
 import type { UserResponse } from '../sections/user/bodyClasses'
+import type { TeamMemberResponse } from '../sections/teammember/bodyClasses'
 import { useDebounced } from '../helpers/debouncedRef'
 import { teamLogoIcon, TEAM_ICON_COUNT } from '../helpers/teamIcons'
+import { formatDate } from '../data/filters'
+
+// teamId set = editing that team (route `teamEdit`), otherwise creating a new
+// one. tournamentId is only passed through so going back to teamInfo keeps
+// the tournament context.
+const props = defineProps<{
+  teamId?: string
+  tournamentId?: string
+}>()
+
+const isEdit = computed(() => !!props.teamId)
 
 const activeTab: NavTab = 'teams'
 const router = useRouter()
@@ -36,7 +48,34 @@ const teamName = ref('')
 // would shift the real number, this is just a preview.
 const namePlaceholder = ref('Team name')
 
+// edit mode only - values loaded from the team, Confirm sends name/logo only
+// if they differ from these
+const originalName = ref('')
+const originalLogo = ref<number | null>(null)
+const existingMembers = ref<TeamMemberResponse[]>([])
+// existing members removed in the UI, actually removed on Confirm
+const removedMemberIds = ref<string[]>([])
+// backend refuses roster changes once the team is registered to a tournament
+// (TeamMemberController.requireNotInTournament) - name/logo can still change
+const rosterLocked = ref(false)
+
 onMounted(async () => {
+  if (props.teamId) {
+    try {
+      const team = await teamApi.getById(props.teamId)
+      teamName.value = team.name
+      namePlaceholder.value = team.name
+      originalName.value = team.name
+      selectedLogo.value = team.logo
+      originalLogo.value = team.logo
+      existingMembers.value = team.users
+      rosterLocked.value = team.tournamentId !== null
+    } catch (e) {
+      console.error('failed to load team', e)
+      alert('Failed to load team')
+    }
+    return
+  }
   try {
     const page = await teamApi.getAll({ size: 1 })
     namePlaceholder.value = `Team ${page.totalElements + 1}`
@@ -66,16 +105,32 @@ const pendingMembers = ref<PendingMember[]>([])
 // auto-generated name: visible from the start, not just after the real
 // create call. Not part of pendingMembers (that list is only the OTHER
 // members Confirm still has to add, and the creator can't remove themself).
+// In edit mode the leader row comes from the loaded members instead, along
+// with every other existing member (minus the ones removed in the UI).
 interface DisplayedMember extends PendingMember {
-  isCreator: boolean
+  isLeader: boolean
+  // text in the "Joined" column
+  joined: string
 }
 
 const displayedMembers = computed<DisplayedMember[]>(() => {
+  const pending = pendingMembers.value.map((m) => ({ ...m, isLeader: false, joined: 'Pending' }))
+  if (isEdit.value) {
+    const existing = existingMembers.value
+      .filter((m) => !removedMemberIds.value.includes(m.userId))
+      .map((m) => ({
+        userId: m.userId,
+        nickname: m.nickname,
+        isLeader: m.isLeader,
+        joined: m.isLeader ? 'Leader' : formatDate(m.joinedDate),
+      }))
+    return [...existing, ...pending]
+  }
   const creator = currentUser.value
   const rows: DisplayedMember[] = creator
-    ? [{ userId: creator.id, nickname: creator.nickname, isCreator: true }]
+    ? [{ userId: creator.id, nickname: creator.nickname, isLeader: true, joined: 'Leader' }]
     : []
-  return [...rows, ...pendingMembers.value.map((m) => ({ ...m, isCreator: false }))]
+  return [...rows, ...pending]
 })
 
 // visual cap at ~15 rows, then ListPanelGeneric scrolls internally (header
@@ -86,8 +141,13 @@ const displayedMembers = computed<DisplayedMember[]>(() => {
 // 43 + 15 * 39 = 628px.
 const MEMBERS_MAX_HEIGHT = '628px'
 
-function removePendingMember(userId: string) {
-  pendingMembers.value = pendingMembers.value.filter((m) => m.userId !== userId)
+// pending member = just drop it, existing member = remember it for Confirm
+function removeMember(userId: string) {
+  if (pendingMembers.value.some((m) => m.userId === userId)) {
+    pendingMembers.value = pendingMembers.value.filter((m) => m.userId !== userId)
+  } else {
+    removedMemberIds.value.push(userId)
+  }
 }
 
 // bound to the input immediately; the actual lookup uses the debounced value
@@ -115,7 +175,7 @@ watch(appliedMemberSearch, async (query) => {
   try {
     const page = await userApi.getAll({ wantedNicknameQuery: query })
     searchResults.value = page.content.filter(
-      (u) => !pendingMembers.value.some((m) => m.userId === u.id),
+      (u) => !displayedMembers.value.some((m) => m.userId === u.id),
     )
   } catch (e) {
     console.error('failed to search users', e)
@@ -153,7 +213,13 @@ function selectUser(user: UserResponse) {
 // explicitly selected, never just "the first match"
 function addSelectedUser() {
   if (!selectedUser.value) return
-  pendingMembers.value.push({ userId: selectedUser.value.id, nickname: selectedUser.value.nickname })
+  const userId = selectedUser.value.id
+  // re-adding an existing member removed earlier = just undo the removal
+  if (removedMemberIds.value.includes(userId)) {
+    removedMemberIds.value = removedMemberIds.value.filter((id) => id !== userId)
+  } else {
+    pendingMembers.value.push({ userId, nickname: selectedUser.value.nickname })
+  }
   selectedUser.value = null
   memberSearchQuery.value = ''
   searchResults.value = []
@@ -185,13 +251,23 @@ async function confirm() {
 
   confirming.value = true
   try {
-    const team = await teamApi.create()
+    // edit mode reuses the existing team, create mode makes a new one first
+    const teamId = props.teamId ?? (await teamApi.create()).id
+    // original* are empty/null in create mode, so this only skips unchanged
+    // values when editing
     const trimmedName = teamName.value.trim()
-    if (trimmedName) await teamApi.updateName(team.id, { name: trimmedName })
-    if (selectedLogo.value !== null) await teamApi.updateLogo(team.id, selectedLogo.value)
+    if (trimmedName && trimmedName !== originalName.value) {
+      await teamApi.updateName(teamId, { name: trimmedName })
+    }
+    if (selectedLogo.value !== null && selectedLogo.value !== originalLogo.value) {
+      await teamApi.updateLogo(teamId, selectedLogo.value)
+    }
+    for (const userId of removedMemberIds.value) {
+      await teamMemberApi.remove(teamId, userId)
+    }
     for (const member of pendingMembers.value) {
       try {
-        await teamMemberApi.add(team.id, { userId: member.userId })
+        await teamMemberApi.add(teamId, { userId: member.userId })
       } catch (e) {
         // `POST /team/create` already made the creator (the logged-in user)
         // a member - if that same person also ends up in pendingMembers
@@ -204,18 +280,30 @@ async function confirm() {
     }
     // TODO: where Confirm should send the user next isn't decided yet -
     // teamInfo is a reasonable placeholder until that's settled
-    router.push({ name: 'teamInfo', params: { teamId: team.id } })
+    goToTeamInfo(teamId)
   } catch (e) {
-    console.error('failed to create team', e)
-    alert('Failed to create team')
+    console.error('failed to save team', e)
+    // backend sends error messages as a list of strings - show them if present
+    const data = axios.isAxiosError(e) ? e.response?.data : null
+    const reason = Array.isArray(data) ? `: ${data.join(', ')}` : ''
+    alert((isEdit.value ? 'Failed to save team' : 'Failed to create team') + reason)
   } finally {
     confirming.value = false
   }
 }
 
+function goToTeamInfo(teamId: string) {
+  router.push({
+    name: 'teamInfo',
+    params: { teamId },
+    query: props.tournamentId ? { tournamentId: props.tournamentId } : {},
+  })
+}
+
 // nothing was persisted before Confirm, so cancelling is just leaving
 function cancel() {
-  router.push({ name: 'teams' })
+  if (props.teamId) goToTeamInfo(props.teamId)
+  else router.push({ name: 'teams' })
 }
 </script>
 
@@ -233,7 +321,10 @@ function cancel() {
           maxlength="16"
         />
 
-        <div class="team-create-search">
+        <p v-if="rosterLocked" class="team-create-locked">
+          Team is registered to a tournament, members can't be changed
+        </p>
+        <div v-else class="team-create-search">
           <div class="team-create-search__bar">
             <SearchBar v-model="memberSearchQuery" placeholder="Search users to add" />
 
@@ -270,13 +361,14 @@ function cancel() {
           <template #row="{ item }">
             <template v-if="item">
               <td>{{ item.nickname }}</td>
-              <td>{{ item.isCreator ? 'Leader' : 'Pending' }}</td>
+              <td>{{ item.joined }}</td>
               <td class="panel__action-cell">
+                <!-- leader can't be removed, team would end up without leader -->
                 <AddButton
-                  v-if="!item.isCreator"
+                  v-if="!item.isLeader && !rosterLocked"
                   variant="remove"
                   compact
-                  @click="removePendingMember(item.userId)"
+                  @click="removeMember(item.userId)"
                 />
               </td>
             </template>
@@ -356,6 +448,11 @@ function cancel() {
   color: var(--color-text);
   padding: 10px 14px;
   font: inherit;
+}
+
+.team-create-locked {
+  margin: 0;
+  color: var(--color-text-muted);
 }
 
 .team-create-search {

@@ -28,6 +28,16 @@ export const router = createRouter({
     { path: '/matches/:matchId', name: 'matchInfo', component: MatchInfoPage, props: true },
     { path: '/teams', name: 'teams', component: TeamsPage },
     { path: '/teams/create', name: 'teamCreate', component: TeamCreatePage },
+    // same page as create, prefilled with the existing team
+    {
+      path: '/teams/:teamId/edit',
+      name: 'teamEdit',
+      component: TeamCreatePage,
+      props: (route) => ({
+        teamId: route.params.teamId,
+        tournamentId: route.query.tournamentId,
+      }),
+    },
     {
       path: '/teams/:teamId',
       name: 'teamInfo',

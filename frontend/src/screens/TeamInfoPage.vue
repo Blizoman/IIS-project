@@ -7,18 +7,19 @@
     import { getTeamPoints } from '../data/points';
     import { teamApi } from '../sections/team/teamApi';
     import type { TeamResponse } from '../sections/team/bodyClasses';
-    import { teamMemberApi } from '../sections/teammember/teamMemberApi';
     import type { TeamMemberResponse } from '../sections/teammember/bodyClasses';
     import type { PointResponse } from '../sections/point/bodyClasses';
     import { tournamentApi } from '../sections/tournament/tournamentApi';
     import type { TournamentResponse } from '../sections/tournament/bodyClasses';
-    import { participantApi } from '../sections/participant/participantApi';
     import { teamLogoSrc } from '../helpers/teamIcons';
     import { currentUser, isAuthenticated } from '../data/session';
+    import JoinTournamentForm from '../sections/participant/JoinTournamentForm.vue';
 
     // props for which team to show, in which tournament (needed for optimalization)
     const props = defineProps<{
+        // what team to show
         teamId: string
+        // in which tournament is the team joined (for optimalization)
         tournamentId?: string
     }>()
 
@@ -37,33 +38,22 @@
     const isDeleted = ref(false)
 
     // did the tournament start?
-    const tournamentNotStarted = computed(() => tournament.value?.state === 'NOT_STARTED')
+    const tournamentNotStarted = computed(() => tournament.value == null || tournament.value?.state === 'NOT_STARTED')
 
     // is current auth. user team leader?
     const isLeader = computed(() =>
         members.value.some((m) => m.userId === currentUser.value?.id && m.isLeader)
     )
 
-    // leader can edit team only before the tournament starts
-    const canLeaderEdit = computed(() =>
-        isLeader.value && tournamentNotStarted.value
-    )
-
-    // callback for join tournament button
-    async function joinTournament() {
-        if (!props.tournamentId) return
-        try {
-            // join tournament
-            await participantApi.add(props.tournamentId, { teamId: props.teamId })
-            // mark it as joined
-            isJoined.value = true
-        } catch (e) {
-            console.error('failed to join tournament', e)
-            alert('Failed to join tournament')
-        }
+    // callback for joining the tournament
+    // updates the helper variables
+    function onJoined(joinedTournament: TournamentResponse) {
+        isJoined.value = true
+        tournament.value = joinedTournament
     }
 
     // callback for deletion of team
+    // tries to delete the team
     async function deleteTeam() {
         if (!confirm(`Really delete team ${team.value?.name}?`)) return
         try {
@@ -71,22 +61,10 @@
             await teamApi.delete(props.teamId)
             // mark it as deleted
             isDeleted.value = true
-        } catch (e) {
-            console.error('failed to delete team', e)
-            alert('Failed to delete team')
-        }
-    }
 
-    // callback for removal of team member
-    async function removeMember(member: TeamMemberResponse) {
-        try {
-            // remove team member
-            await teamMemberApi.remove(props.teamId, member.userId)
-            // remove it from member list
-            members.value = members.value.filter((m) => m.userId !== member.userId)
         } catch (e) {
-            console.error('failed to remove member', e)
-            alert(`Failed to remove ${member.nickname}`)
+            console.error('Failed to delete team :(', e)
+            alert('ERROR: Failed to delete team!')
         }
     }
 
@@ -95,20 +73,23 @@
         error.value = null
         try {
             // get team and tournament info
-            let participants
-            [team.value, points.value, tournament.value, participants] = await Promise.all([
+            [team.value, points.value, tournament.value] = await Promise.all([
                 teamApi.getById(teamId),
                 tournamentId ? getTeamPoints(teamId, tournamentId) : [],
                 tournamentId ? tournamentApi.getById(tournamentId) : null,
-                tournamentId ? participantApi.getAll(tournamentId) : [],
             ])
             // team response already contains its members
             members.value = team.value.users
-            // check if the team is in some tournament
-            isJoined.value = participants.some((p) => p.teamId === teamId)
+            // team can be in only one tournament, response says which
+            isJoined.value = team.value.tournamentId !== null
+            // opened without tournament but team already joined one - load it for its title/state
+            if (!tournament.value && team.value.tournamentId) {
+                tournament.value = await tournamentApi.getById(team.value.tournamentId)
+            }
+
         } catch (e) {
-            console.error('failed to load team', e)
-            error.value = 'Failed to load team'
+            console.error('Failed to load team :(', e)
+            error.value = 'Failed to load team :('
         }
     }, { immediate: true })
 </script>
@@ -118,12 +99,6 @@
         <!-- NAVBAR -->
         <NavBar :active="activeTab"></NavBar>
 
-        <!-- TODO: DEBUG print -->
-        <div v-if="isLeader || tournament" class="team-info-status">
-            <span v-if="isLeader">Leader</span>
-            <span v-if="tournament">{{ tournament.state }}</span>
-        </div>
-
         <!-- SITE BODY -->
         <p v-if="isDeleted" class="team-info-status">Team was deleted :(</p>
         <p v-else-if="error">{{ error }}</p>
@@ -132,13 +107,12 @@
             <ListPanelGeneric
                 :title="team?.name"
                 :items="members"
-                :col-widths="canLeaderEdit ? ['', '', '64px'] : ['', '']"
+                :col-widths="['50%', '50%']"
                 :row-hover="false"
             >
                 <template #head>
                     <th>Members</th>
                     <th>Joined</th>
-                    <th v-if="canLeaderEdit" class="panel__action-cell"></th>
                 </template>
                 <template #row="{ item }">
                     <template v-if="item">
@@ -153,18 +127,6 @@
                             />
                         </td>
                         <td>{{ formatDate(item.joinedDate) }}</td>
-                        <td v-if="canLeaderEdit" class="panel__action-cell">
-                            <!-- leader can't remove themselves, team would end up without leader -->
-                            <button
-                                v-if="!item.isLeader"
-                                type="button"
-                                class="team-info-member__remove"
-                                :title="`Remove ${item.nickname}`"
-                                @click="removeMember(item)"
-                            >
-                                <img src="../assets/trash.svg" alt="Remove" />
-                            </button>
-                        </td>
                     </template>
                 </template>
             </ListPanelGeneric>
@@ -178,28 +140,35 @@
                     class="team-info-logo__img"
                 />
 
-                <!-- LEADER ACTIONS, only before the tournament starts and only for
-                     logged-in users - individual buttons stay disabled (not hidden)
-                     for a logged-in user who just isn't THIS team's leader, so the
-                     feature's existence is still visible to them -->
-                <div v-if="tournamentNotStarted && isAuthenticated" class="team-info-actions">
-                    <button
-                        type="button"
-                        class="team-info-actions__btn team-info-actions__btn--join"
-                        :disabled="!isLeader || isJoined"
-                        @click="joinTournament"
-                    >
-                        {{ isJoined ? 'Already joined' : 'Join tournament' }}
-                    </button>
-                    <button
-                        type="button"
-                        class="team-info-actions__btn team-info-actions__btn--delete"
-                        :disabled="!isLeader"
-                        @click="deleteTeam"
-                    >
-                        Delete team
-                    </button>
-                </div>
+                <!-- LEADER ACTIONS, only before the tournament starts -->
+                <template v-if="tournamentNotStarted && isAuthenticated && isLeader">
+                    <!-- JOIN TOURNAMENT FORM -->
+                    <JoinTournamentForm
+                        :team-id="teamId"
+                        :member-count="members.length"
+                        :joined-tournament="isJoined ? tournament : null"
+                        @joined="onJoined"
+                    />
+
+                    <!-- EDIT + DELETE, team buttons-->
+                    <div class="team-info-actions">
+                        <RouterLink
+                            :to="{ name: 'teamEdit', params: { teamId }, query: { tournamentId } }"
+                            class="team-info-actions__btn team-info-actions__btn--edit"
+                        >
+                            Edit team
+                        </RouterLink>
+                        <!-- backend refuses deleting a team registered to tournament -->
+                        <button
+                            v-if="!isJoined"
+                            type="button"
+                            class="team-info-actions__btn team-info-actions__btn--delete"
+                            @click="deleteTeam"
+                        >
+                            Delete team
+                        </button>
+                    </div>
+                </template>
 
                 <!-- POINTS OF THE TEAM IN THE TOURNAMENT -->
                 <ListPanelGeneric
@@ -287,7 +256,7 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 16px;
+    gap: 30px;
 }
 
 .team-info-points {
@@ -310,8 +279,11 @@
     cursor: pointer;
 }
 
-.team-info-actions__btn--join {
-    background: var(--color-primary);
+.team-info-actions__btn--edit {
+    background: var(--color-surface);
+    color: var(--color-text);
+    border: 1px solid var(--color-border);
+    text-decoration: none;
 }
 
 .team-info-actions__btn--delete {
