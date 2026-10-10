@@ -1,27 +1,25 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import axios from 'axios'
 import { useRouter } from 'vue-router'
 import NavBar from '../components/NavBar.vue'
-import SearchBar from '../components/SearchBar.vue'
 import AddButton from '../components/AddButton.vue'
 import ListPanelGeneric from '../components/ListPanelGeneric.vue'
 import type { NavTab } from '../data/nav'
 import { teamApi } from '../sections/team/teamApi'
 import { teamMemberApi } from '../sections/teammember/teamMemberApi'
-import { userApi } from '../sections/user/userApi'
 import { currentUser } from '../data/session'
 import type { UserResponse } from '../sections/user/bodyClasses'
 import type { TeamMemberResponse } from '../sections/teammember/bodyClasses'
-import { useDebounced } from '../helpers/debouncedRef'
 import { teamLogoIcon, TEAM_ICON_COUNT } from '../helpers/teamIcons'
 import { formatDate } from '../data/filters'
+import UserSearchPicker from '../sections/user/UserSearchPicker.vue'
 
 // props for create / edit mode
 const props = defineProps<{
   // team to edit, not set = creating new team
   teamId?: string
-  // only passed back to team info page
+  // only passed back to team info page when comming back
   tournamentId?: string
 }>()
 
@@ -32,25 +30,24 @@ const isEdit = computed(() => !!props.teamId)
 const activeTab: NavTab = 'teams'
 const router = useRouter()
 
-// everything is kept locally and sent to backend only on Confirm
-
-// team name, blank = keep backend generated name ("Team <n>")
+// team name
 const teamName = ref('')
 
-// placeholder of name input - generated name preview / current name when editing
+// placeholder of name input
 const namePlaceholder = ref('Team name')
 
-// edit mode only - loaded values, Confirm sends only what changed
+// helper variables for edit mode only
 const originalName = ref('')
 const originalLogo = ref<number | null>(null)
 const existingMembers = ref<TeamMemberResponse[]>([])
 // existing members removed in UI, removed on backend on Confirm
 const removedMemberIds = ref<string[]>([])
-// team registered to tournament - backend refuses member changes
-const rosterLocked = ref(false)
+// registered to tournament?
+const inTournament = ref(false)
 
-// load team when editing, otherwise team count for name preview
+// load team when editing
 onMounted(async () => {
+  // get team when editing one
   if (props.teamId) {
     try {
       const team = await teamApi.getById(props.teamId)
@@ -60,22 +57,17 @@ onMounted(async () => {
       selectedLogo.value = team.logo
       originalLogo.value = team.logo
       existingMembers.value = team.users
-      rosterLocked.value = team.tournamentId !== null
+      inTournament.value = team.tournamentId !== null
+
     } catch (e) {
-      console.error('failed to load team', e)
-      alert('Failed to load team')
+      console.error('Failed to load team :(', e)
+      alert('Failed to load team!')
     }
     return
   }
-  try {
-    const page = await teamApi.getAll({ size: 1 })
-    namePlaceholder.value = `Team ${page.totalElements + 1}`
-  } catch (e) {
-    console.error('failed to load team count for name preview', e)
-  }
 })
 
-// picked logo, null = empty placeholder circle
+// helper variables for logo picking
 const selectedLogo = ref<number | null>(null)
 const showLogoPicker = ref(false)
 
@@ -85,12 +77,11 @@ function pickLogo(index: number) {
   showLogoPicker.value = false
 }
 
-// member added in UI, added on backend on Confirm
+// member added in UI (added on backend after confirm)
 interface PendingMember {
   userId: string
   nickname: string
 }
-
 const pendingMembers = ref<PendingMember[]>([])
 
 // row of members table
@@ -100,10 +91,11 @@ interface DisplayedMember extends PendingMember {
   joined: string
 }
 
-// members table - create: creator (becomes leader) + pending,
-// edit: existing (minus removed) + pending
+// members shown in member table (existing (minus removed) + pending)
 const displayedMembers = computed<DisplayedMember[]>(() => {
+  // add pending members
   const pending = pendingMembers.value.map((m) => ({ ...m, isLeader: false, joined: 'Pending' }))
+  // add existing members (minus removed) when in edit mode
   if (isEdit.value) {
     const existing = existingMembers.value
       .filter((m) => !removedMemberIds.value.includes(m.userId))
@@ -113,121 +105,69 @@ const displayedMembers = computed<DisplayedMember[]>(() => {
         isLeader: m.isLeader,
         joined: m.isLeader ? 'Leader' : formatDate(m.joinedDate),
       }))
+
+    // first existing and then pending members
     return [...existing, ...pending]
   }
+
+  // change text in joined column to 'Leader' next to team creator
   const creator = currentUser.value
   const rows: DisplayedMember[] = creator
     ? [{ userId: creator.id, nickname: creator.nickname, isLeader: true, joined: 'Leader' }]
     : []
+  // first creator then pending members
   return [...rows, ...pending]
 })
 
-// members table scrolls after ~15 rows (header 43px + 15 * 39px rows)
-const MEMBERS_MAX_HEIGHT = '628px'
-
-// callback for remove button - pending member is dropped, existing is removed on Confirm
+// callback for remove button
 function removeMember(userId: string) {
   if (pendingMembers.value.some((m) => m.userId === userId)) {
+    // remove member from pending add of members
     pendingMembers.value = pendingMembers.value.filter((m) => m.userId !== userId)
   } else {
+    // remove member from real members (after confirm)
     removedMemberIds.value.push(userId)
   }
 }
 
-// user search, request is sent only after typing stops (debounced)
-const memberSearchQuery = ref('')
-const appliedMemberSearch = useDebounced(memberSearchQuery, 300)
-const searchResults = ref<UserResponse[]>([])
-
-// clicked search result, + button adds it, cleared when query changes
-const selectedUser = ref<UserResponse | null>(null)
-watch(memberSearchQuery, () => {
-  selectedUser.value = null
-})
-
-// search users (requires login), hide those already in members table
-watch(appliedMemberSearch, async (query) => {
-  if (!query.trim()) {
-    searchResults.value = []
-    return
-  }
-  try {
-    const page = await userApi.getAll({ wantedNicknameQuery: query })
-    searchResults.value = page.content.filter(
-      (u) => !displayedMembers.value.some((m) => m.userId === u.id),
-    )
-  } catch (e) {
-    console.error('failed to search users', e)
-  }
-})
-
-// search result split around the matched part
-interface HighlightedResult {
-  user: UserResponse
-  before: string
-  match: string
-  after: string
-}
-
-// highlights matched part of nickname in search results
-const highlightedResults = computed<HighlightedResult[]>(() => {
-  const query = appliedMemberSearch.value.trim().toLowerCase()
-  return searchResults.value.map((user) => {
-    const index = query ? user.nickname.toLowerCase().indexOf(query) : -1
-    if (index === -1) return { user, before: user.nickname, match: '', after: '' }
-    return {
-      user,
-      before: user.nickname.slice(0, index),
-      match: user.nickname.slice(index, index + query.length),
-      after: user.nickname.slice(index + query.length),
-    }
-  })
-})
-
-// callback for clicking search result
-function selectUser(user: UserResponse) {
-  selectedUser.value = user
-}
-
-// callback for + button, adds selected user
-function addSelectedUser() {
-  if (!selectedUser.value) return
-  const userId = selectedUser.value.id
-  // re-adding removed existing member = undo the removal
-  if (removedMemberIds.value.includes(userId)) {
-    removedMemberIds.value = removedMemberIds.value.filter((id) => id !== userId)
+// callback for user search picker, adds picked user
+function addMember(user: UserResponse) {
+  if (removedMemberIds.value.includes(user.id)) {
+    // remove member from pending removals
+    removedMemberIds.value = removedMemberIds.value.filter((id) => id !== user.id)
   } else {
-    pendingMembers.value.push({ userId, nickname: selectedUser.value.nickname })
+    // add member to pending add of members
+    pendingMembers.value.push({ userId: user.id, nickname: user.nickname })
   }
-  selectedUser.value = null
-  memberSearchQuery.value = ''
-  searchResults.value = []
 }
 
 // is Confirm request running?
 const confirming = ref(false)
 
-// name must be 4-16 chars (same as backend), blank is ok
+// name must be 4-16 chars (backend policy), blank is ok (backend will generate)
 function teamNameError(): string | null {
   const trimmed = teamName.value.trim()
   if (!trimmed) return null
-  if (trimmed.length < 4 || trimmed.length > 16) return 'Team name must be 4-16 characters'
+  if (trimmed.length < 4 || trimmed.length > 16) return 'ERROR: Team name must be 4-16 characters!'
   return null
 }
 
-// callback for Confirm - creates team (create mode), then sends name, logo and members
+// callback for Confirm button
 async function confirm() {
+  // check if the name is correct
   const nameError = teamNameError()
   if (nameError) {
     alert(nameError)
     return
   }
 
+  // start confirming changes
   confirming.value = true
   try {
-    // create team first, edit mode uses existing one
+    // create team when it doesnt already exist
     const teamId = props.teamId ?? (await teamApi.create()).id
-    // send only changed values (original* are empty in create mode)
+
+    // send only changed values
     const trimmedName = teamName.value.trim()
     if (trimmedName && trimmedName !== originalName.value) {
       await teamApi.updateName(teamId, { name: trimmedName })
@@ -235,30 +175,38 @@ async function confirm() {
     if (selectedLogo.value !== null && selectedLogo.value !== originalLogo.value) {
       await teamApi.updateLogo(teamId, selectedLogo.value)
     }
+
+    // remove members pending for removal
     for (const userId of removedMemberIds.value) {
       await teamMemberApi.remove(teamId, userId)
     }
+
+    // add members pending for adding
     for (const member of pendingMembers.value) {
       try {
         await teamMemberApi.add(teamId, { userId: member.userId })
       } catch (e) {
-        // 409 = already member (e.g. creator added themselves), ignore it
+        // 409 = already member, ignore it
         if (!(axios.isAxiosError(e) && e.response?.status === 409)) throw e
       }
     }
+
+    // redirect user to TeamInfoPage
     goToTeamInfo(teamId)
+
   } catch (e) {
-    console.error('failed to save team', e)
+    console.error('Failed to save team :(', e)
     // show backend error messages if present
     const data = axios.isAxiosError(e) ? e.response?.data : null
     const reason = Array.isArray(data) ? `: ${data.join(', ')}` : ''
-    alert((isEdit.value ? 'Failed to save team' : 'Failed to create team') + reason)
+    alert((isEdit.value ? 'ERROR: Failed to save team!' : 'ERROR: Failed to create team!') + reason)
+
   } finally {
     confirming.value = false
   }
 }
 
-// go to team info page, keeps tournament context
+// go to team info page and keep tournament
 function goToTeamInfo(teamId: string) {
   router.push({
     name: 'teamInfo',
@@ -267,7 +215,7 @@ function goToTeamInfo(teamId: string) {
   })
 }
 
-// callback for Cancel - nothing is saved before Confirm, just leave
+// callback for Cancel button
 function cancel() {
   if (props.teamId) goToTeamInfo(props.teamId)
   else router.push({ name: 'teams' })
@@ -292,38 +240,21 @@ function cancel() {
         />
 
         <!-- USER SEARCH, hidden when members can't be changed -->
-        <p v-if="rosterLocked" class="team-create-locked">
+        <p v-if="inTournament" class="team-create-locked">
           Team is registered to a tournament, members can't be changed
         </p>
-        <div v-else class="team-create-search">
-          <div class="team-create-search__bar">
-            <SearchBar v-model="memberSearchQuery" placeholder="Search users to add" />
-
-            <!-- SEARCH RESULTS -->
-            <ul v-if="highlightedResults.length" class="team-create-results">
-              <li
-                v-for="r in highlightedResults"
-                :key="r.user.id"
-                class="team-create-results__row"
-                :class="{ 'team-create-results__row--selected': selectedUser?.id === r.user.id }"
-                @click="selectUser(r.user)"
-              >
-                <span>{{ r.before }}</span
-                ><span class="team-create-results__match">{{ r.match }}</span
-                ><span>{{ r.after }}</span>
-              </li>
-            </ul>
-          </div>
-
-          <AddButton stretch :disabled="!selectedUser" @click="addSelectedUser" />
-        </div>
+        <UserSearchPicker
+          v-else
+          :excluded-user-ids="displayedMembers.map((m) => m.userId)"
+          placeholder="Search users to add"
+          @add="addMember"
+        />
 
         <!-- MEMBERS OF THE TEAM -->
         <ListPanelGeneric
           title="Members"
           :items="displayedMembers"
           :col-widths="['', '', '64px']"
-          :max-height="MEMBERS_MAX_HEIGHT"
           :row-hover="false"
         >
           <template #head>
@@ -333,12 +264,12 @@ function cancel() {
           </template>
           <template #row="{ item }">
             <template v-if="item">
-              <td>{{ item.nickname }}</td>
+              <td class="team-create-member__name">{{ item.nickname }}</td>
               <td>{{ item.joined }}</td>
               <td class="panel__action-cell">
                 <!-- leader can't be removed, team would end up without leader -->
                 <AddButton
-                  v-if="!item.isLeader && !rosterLocked"
+                  v-if="!item.isLeader && !inTournament"
                   variant="remove"
                   compact
                   @click="removeMember(item.userId)"
@@ -414,6 +345,10 @@ function cancel() {
   gap: 16px;
 }
 
+.team-create-members .team-create-member__name {
+  font-size: 28px;
+}
+
 .team-create-name {
   width: 100%;
   border: 1px solid var(--color-border);
@@ -428,70 +363,6 @@ function cancel() {
 .team-create-locked {
   margin: 0;
   color: var(--color-text-muted);
-}
-
-.team-create-search {
-  display: flex;
-  align-items: stretch;
-  gap: 12px;
-  height: 42px;
-}
-
-.team-create-search__bar {
-  /* anchor for results dropdown */
-  position: relative;
-  flex: 1;
-  min-width: 0;
-  display: flex;
-}
-
-.team-create-results {
-  position: absolute;
-  top: calc(100% + 8px);
-  left: 0;
-  right: 0;
-  z-index: 20;
-  max-height: 320px;
-  overflow-y: auto;
-  list-style: none;
-  margin: 0;
-  padding: 6px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.35);
-}
-
-.team-create-results__row {
-  padding: 8px 14px;
-  border-radius: var(--radius);
-  cursor: pointer;
-}
-
-.team-create-results__row:hover {
-  background: var(--color-bg);
-}
-
-.team-create-results__row--selected {
-  background: var(--color-primary);
-  color: var(--color-primary-text);
-}
-
-.team-create-results__row.team-create-results__row--selected:hover {
-  background: var(--color-primary);
-  color: var(--color-primary-text);
-}
-
-.team-create-results__match {
-  color: var(--color-primary);
-  font-weight: 700;
-}
-
-.team-create-results__row--selected .team-create-results__match {
-  color: inherit;
 }
 
 .team-create-logo {
