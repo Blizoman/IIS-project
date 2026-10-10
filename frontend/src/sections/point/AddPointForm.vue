@@ -9,6 +9,7 @@
     import { teamMemberApi } from '../teammember/teamMemberApi';
     import type { TeamMemberResponse } from '../teammember/bodyClasses';
     import PillButton from '../../components/PillButton.vue';
+    import PanelBox from '../../components/PanelBox.vue';
 
     // form for the tournament manager to record a point in a running match
     const props = defineProps<{
@@ -71,13 +72,8 @@
 </script>
 
 <template>
-    <form class="add-point" @submit.prevent="submit">
-        <div class="add-point__header">
-            <span class="add-point__header-accent" />
-            <h2 class="add-point__title">Add point</h2>
-        </div>
-
-        <div class="add-point__body">
+    <PanelBox title="Add point">
+        <form class="add-point__body" @submit.prevent="submit">
             <label class="add-point__field">
                 <span>Participant</span>
                 <select v-model="participantId" required>
@@ -115,43 +111,11 @@
                 :disabled="sending || !scorerId"
                 @click="submit"
             />
-        </div>
-    </form>
+        </form>
+    </PanelBox>
 </template>
 
 <style scoped>
-/* looks like the ListPanel panels */
-.add-point {
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius);
-    overflow: hidden;
-}
-
-.add-point__header {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 14px 16px;
-    background: var(--color-nav-bg);
-}
-
-.add-point__header-accent {
-    width: 4px;
-    height: 16px;
-    border-radius: 2px;
-    background: var(--color-primary);
-}
-
-.add-point__title {
-    margin: 0;
-    font-size: 20px;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--color-text);
-}
-
 .add-point__body {
     display: flex;
     flex-wrap: wrap;

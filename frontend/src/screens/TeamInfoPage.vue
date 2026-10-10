@@ -224,24 +224,6 @@
     vertical-align: middle;
 }
 
-.team-info-member__remove {
-    border: none;
-    background: transparent;
-    padding: 4px;
-    cursor: pointer;
-    opacity: 0.8;
-}
-
-.team-info-member__remove:hover {
-    opacity: 1;
-}
-
-.team-info-member__remove img {
-    display: block;
-    width: 24px;
-    height: 24px;
-}
-
 .team-info-logo {
     display: flex;
     flex-direction: column;
@@ -279,11 +261,6 @@
 
 .team-info-actions__btn--delete {
     background: var(--color-live);
-}
-
-.team-info-actions__btn:disabled {
-    opacity: 0.4;
-    cursor: not-allowed;
 }
 
 .team-info-logo__img {

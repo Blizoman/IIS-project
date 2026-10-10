@@ -1,6 +1,7 @@
 <script setup lang="ts" generic="T">
 import { computed, ref } from 'vue'
 import Pager from './Pager.vue'
+import PanelBox from './PanelBox.vue'
 
 const props = withDefaults(
   defineProps<{
@@ -99,13 +100,7 @@ const rows = computed<(T | null)[]>(() => {
 </script>
 
 <template>
-  <section class="panel" :class="{ 'panel--no-row-hover': !rowHover }">
-    <!-- optional title bar -->
-    <div v-if="title" class="panel__header">
-      <span class="panel__header-accent" />
-      <h2 class="panel__title">{{ title }}</h2>
-    </div>
-
+  <PanelBox :title="title" class="panel" :class="{ 'panel--no-row-hover': !rowHover }">
     <!-- columns/cells come from the parent via #head and #row slots; grid
          template is set inline so column widths and row count stay fixed -->
     <table
@@ -148,47 +143,18 @@ const rows = computed<(T | null)[]>(() => {
     <button v-else-if="maxRows" type="button" class="panel__see-more" @click="seeMore">
       see more
     </button>
-  </section>
+  </PanelBox>
 </template>
 
 <style scoped>
+/* box + title bar come from PanelBox, this only stacks header/table/pager */
 .panel {
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  overflow: hidden;
   display: flex;
   flex-direction: column;
   /* fills the full height handed down by the page (matches Home's 2-panel layout) -
      no-op on a grid parent that already stretches via align-items: stretch */
   flex: 1;
   min-height: 0;
-}
-
-.panel__header {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 14px 16px;
-  background: var(--color-nav-bg);
-  border-bottom: 1px solid var(--color-border);
-}
-
-/* small colored bar left of the title */
-.panel__header-accent {
-  width: 4px;
-  height: 16px;
-  border-radius: 2px;
-  background: var(--color-primary);
-}
-
-.panel__title {
-  margin: 0;
-  font-size: 20px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--color-text);
 }
 
 .panel__table {

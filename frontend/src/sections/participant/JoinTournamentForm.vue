@@ -5,6 +5,7 @@
     import { tournamentApi } from '../tournament/tournamentApi';
     import type { TournamentResponse } from '../tournament/bodyClasses';
     import PillButton from '../../components/PillButton.vue';
+    import PanelBox from '../../components/PanelBox.vue';
 
     // props for the team leader to register the team to a tournament
     const props = defineProps<{
@@ -72,15 +73,9 @@
 </script>
 
 <template>
-    <form class="join-tournament" @submit.prevent="submit">
-        <!-- FORM HEADER -->
-        <div class="join-tournament__header">
-            <span class="join-tournament__header-accent" />
-            <h2 class="join-tournament__title">Join tournament</h2>
-        </div>
-
+    <PanelBox title="Join tournament" class="join-tournament">
         <!-- FORM BODY -->
-        <div class="join-tournament__body">
+        <form class="join-tournament__body" @submit.prevent="submit">
             <!-- ALREADY JOINED -->
             <p v-if="joinedTournament" class="join-tournament__text">
                 Joined in
@@ -113,41 +108,13 @@
                     @click="submit"
                 />
             </template>
-        </div>
-    </form>
+        </form>
+    </PanelBox>
 </template>
 
 <style scoped>
 .join-tournament {
     width: 100%;
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius);
-    overflow: hidden;
-}
-
-.join-tournament__header {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 14px 16px;
-    background: var(--color-nav-bg);
-}
-
-.join-tournament__header-accent {
-    width: 4px;
-    height: 16px;
-    border-radius: 2px;
-    background: var(--color-primary);
-}
-
-.join-tournament__title {
-    margin: 0;
-    font-size: 20px;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--color-text);
 }
 
 .join-tournament__body {

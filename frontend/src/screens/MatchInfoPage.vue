@@ -15,6 +15,7 @@
     import AddPointForm from '../sections/point/AddPointForm.vue';
     import DisqualifyParticipant from '../sections/participant/DisqualifyParticipant.vue';
     import PillButton from '../components/PillButton.vue';
+    import PanelBox from '../components/PanelBox.vue';
     import { currentUser } from '../data/session';
 
     // define prop to which match to show
@@ -126,12 +127,10 @@
         <main v-else class="match-info-main">
             <div class="match-info-left">
                 <!-- SCOREBOARD -->
-                <section class="match-info-board">
-                    <div class="match-info-board__header">
-                        <span class="match-info-board__header-accent" />
-                        <h2 class="match-info-board__title">{{ tournament?.title }}</h2>
+                <PanelBox :title="tournament?.title">
+                    <template #header-extra>
                         <span v-if="match" class="match-info-board__round">Round {{ match.round }}</span>
-                    </div>
+                    </template>
 
                     <div class="match-info-board__body">
                         <div class="match-info-side">
@@ -146,7 +145,7 @@
                             <span class="match-info-side__name">{{ right?.displayName ?? 'TBD' }}</span>
                         </div>
                     </div>
-                </section>
+                </PanelBox>
 
                 <!-- ADD POINT FORM, tournament manager only -->
                 <AddPointForm
@@ -219,37 +218,6 @@
 
 .match-info-finish {
     align-self: flex-start;
-}
-
-.match-info-board {
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius);
-    overflow: hidden;
-}
-
-.match-info-board__header {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 14px 16px;
-    background: var(--color-nav-bg);
-}
-
-.match-info-board__header-accent {
-    width: 4px;
-    height: 16px;
-    border-radius: 2px;
-    background: var(--color-primary);
-}
-
-.match-info-board__title {
-    margin: 0;
-    font-size: 20px;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--color-text);
 }
 
 .match-info-board__round {

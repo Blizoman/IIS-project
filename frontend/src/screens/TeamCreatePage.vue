@@ -13,6 +13,8 @@ import type { TeamMemberResponse } from '../sections/teammember/bodyClasses'
 import { teamLogoIcon, TEAM_ICON_COUNT } from '../helpers/teamIcons'
 import { formatDate } from '../data/filters'
 import UserSearchPicker from '../sections/user/UserSearchPicker.vue'
+import { extractErrorMessage } from '../helpers/apiErrors'
+import { ColumnMaxSize, ColumnMinSize } from '../config/columnSizes'
 
 // props for create / edit mode
 const props = defineProps<{
@@ -147,7 +149,9 @@ const confirming = ref(false)
 function teamNameError(): string | null {
   const trimmed = teamName.value.trim()
   if (!trimmed) return null
-  if (trimmed.length < 4 || trimmed.length > 16) return 'ERROR: Team name must be 4-16 characters!'
+  if (trimmed.length < ColumnMinSize.Team.NAME || trimmed.length > ColumnMaxSize.Team.NAME) {
+    return `ERROR: Team name must be ${ColumnMinSize.Team.NAME}-${ColumnMaxSize.Team.NAME} characters!`
+  }
   return null
 }
 
@@ -196,9 +200,7 @@ async function confirm() {
   } catch (e) {
     console.error('Failed to save team :(', e)
     // show backend error messages if present
-    const data = axios.isAxiosError(e) ? e.response?.data : null
-    const reason = Array.isArray(data) ? `: ${data.join(', ')}` : ''
-    alert((isEdit.value ? 'ERROR: Failed to save team!' : 'ERROR: Failed to create team!') + reason)
+    alert(extractErrorMessage(e, isEdit.value ? 'ERROR: Failed to save team!' : 'ERROR: Failed to create team!'))
 
   } finally {
     confirming.value = false
@@ -235,7 +237,7 @@ function cancel() {
           type="text"
           class="team-create-name"
           :placeholder="namePlaceholder"
-          maxlength="16"
+          :maxlength="ColumnMaxSize.Team.NAME"
         />
 
         <!-- USER SEARCH, hidden when members can't be changed -->

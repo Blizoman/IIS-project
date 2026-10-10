@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { LIST_FILTERS, type ListFilter } from '../data/filters'
 import Pager from './Pager.vue'
+import PanelBox from './PanelBox.vue'
 
 const props = defineProps<{
   // every item loaded so far, across all tabs - filtered/sorted/sliced here
@@ -119,13 +120,7 @@ const rows = computed<(T | null)[]>(() => {
 </script>
 
 <template>
-  <section class="panel">
-    <!-- optional title bar -->
-    <div v-if="title" class="panel__header">
-      <span class="panel__header-accent" />
-      <h2 class="panel__title">{{ title }}</h2>
-    </div>
-
+  <PanelBox :title="title" class="panel">
     <!-- LIVE / FINISHED / UPCOMING tab switcher -->
     <div class="panel__toggle">
       <button
@@ -178,47 +173,18 @@ const rows = computed<(T | null)[]>(() => {
       @next="nextPage"
     />
     <button v-else type="button" class="panel__see-more" @click="seeMore">see more</button>
-  </section>
+  </PanelBox>
 </template>
 
 <style scoped>
+/* box + title bar come from PanelBox, this only stacks header/table/pager */
 .panel {
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  overflow: hidden;
   display: flex;
   flex-direction: column;
   /* fills the full height handed down by the page (matches Home's 2-panel layout) -
      no-op on a grid parent that already stretches via align-items: stretch */
   flex: 1;
   min-height: 0;
-}
-
-.panel__header {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 14px 16px;
-  background: var(--color-nav-bg);
-  border-bottom: 1px solid var(--color-border);
-}
-
-/* small colored bar left of the title */
-.panel__header-accent {
-  width: 4px;
-  height: 16px;
-  border-radius: 2px;
-  background: var(--color-primary);
-}
-
-.panel__title {
-  margin: 0;
-  font-size: 20px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--color-text);
 }
 
 .panel__toggle {
