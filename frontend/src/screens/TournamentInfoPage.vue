@@ -55,7 +55,7 @@
     const showJoinButton = computed(() =>
         isAuthenticated.value
         && tournament.value?.participantType === 'SOLO'
-        && tournamentNotStarted
+        && tournamentNotStarted.value
     )
 
     // label of join button
@@ -167,7 +167,6 @@
                     <span class="tournament-info-prize">Prize: {{ tournament.prize }}</span>
                     <span class="tournament-info-prize">Manager: {{ tournament.creatorNickname }}</span>
                 </div>
-
                 <!-- JOIN BUTTON, only solo and logged in user -->
                 <button
                     v-if="showJoinButton"
