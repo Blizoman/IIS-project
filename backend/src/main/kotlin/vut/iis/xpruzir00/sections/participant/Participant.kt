@@ -16,6 +16,7 @@ import vut.iis.xpruzir00.sections.team.Team
 import vut.iis.xpruzir00.sections.tournament.Tournament
 import vut.iis.xpruzir00.sections.user.User
 import vut.iis.xpruzir00.states.ApprovedState
+import java.time.LocalDateTime
 import java.util.UUID
 
 @Entity
@@ -50,4 +51,7 @@ class Participant(
 	
 	@Column(nullable = false)
 	var disqualified: Boolean = false,
+	
+	@Column(nullable = false)
+	val joinedDate: LocalDateTime = LocalDateTime.now(),
 )

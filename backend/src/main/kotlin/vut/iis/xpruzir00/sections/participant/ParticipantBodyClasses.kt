@@ -1,6 +1,7 @@
 package vut.iis.xpruzir00.sections.participant
 
 import vut.iis.xpruzir00.states.ApprovedState
+import java.time.LocalDateTime
 import java.util.UUID
 
 data class AddParticipantRequest(
@@ -15,6 +16,7 @@ data class ParticipantResponse(
 	val teamName: String?,
 	val approvedState: ApprovedState,
 	val disqualified: Boolean,
+	val joinedDate: LocalDateTime,
 )
 
 fun Participant.toResponse() = ParticipantResponse(
@@ -25,4 +27,5 @@ fun Participant.toResponse() = ParticipantResponse(
 	teamName = team?.name,
 	approvedState = approvedState,
 	disqualified = disqualified,
+	joinedDate = joinedDate,
 )

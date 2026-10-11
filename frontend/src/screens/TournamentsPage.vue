@@ -153,6 +153,11 @@ function compareTournaments(a: TournamentRow, b: TournamentRow, listFilter: List
 
   return compareByStartDate(a, b, listFilter)
 }
+
+// clicking a row opens the tournament detail
+function openTournament(tournament: TournamentRow) {
+  router.push({ name: 'tournamentInfo', params: { tournamentId: tournament.id } })
+}
 </script>
 
 <template>
@@ -224,6 +229,7 @@ function compareTournaments(a: TournamentRow, b: TournamentRow, listFilter: List
         :col-widths="['30%', '14%', '14%', '25%', '17%']"
         default-filter="LIVE"
         @see-more="seeMore"
+        @row-click="openTournament"
       >
         <template #head>
           <th>Name</th>
@@ -275,5 +281,9 @@ function compareTournaments(a: TournamentRow, b: TournamentRow, listFilter: List
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
+}
+
+.tournaments :deep(.panel__row:not(.panel__row--empty)) {
+  cursor: pointer;
 }
 </style>
