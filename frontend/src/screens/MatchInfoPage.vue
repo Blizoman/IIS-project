@@ -40,6 +40,38 @@
         && match.value?.state === 'ONGOING'
     )
 
+    // can the logged user (tournament creator) start this match - tournament started, match not yet
+    const canStart = computed(() =>
+        !!currentUser.value
+        && tournament.value?.creatorId === currentUser.value.id
+        && tournament.value?.state === 'ONGOING'
+        && match.value?.state === 'NOT_STARTED'
+    )
+
+    // backend needs exactly 2 participants to start the match
+    const hasBothSides = computed(() => participants.value.length === 2)
+
+    // is start request in progress, blocks double clicks
+    const starting = ref(false)
+
+    // callback for start match button
+    async function startMatch() {
+        starting.value = true
+        try {
+            // start match
+            await matchApi.start(props.matchId)
+            // load the new state of match
+            await loadMatch(props.matchId)
+
+        } catch (e) {
+            console.error('Failed to start match :(', e)
+            alert('ERROR: Failed to start match!')
+
+        } finally {
+            starting.value = false
+        }
+    }
+
     // callback function which adds point into points list
     function onPointAdded(point: PointResponse) {
         points.value = [...points.value, point]
@@ -146,6 +178,17 @@
                         </div>
                     </div>
                 </PanelBox>
+
+                <!-- START MATCH, tournament manager only, once the tournament is started -->
+                <PillButton
+                    v-if="canStart"
+                    label="Start match"
+                    active
+                    class="match-info-finish"
+                    :disabled="!hasBothSides || starting"
+                    :title="hasBothSides ? '' : 'Match needs both participants'"
+                    @click="startMatch"
+                />
 
                 <!-- ADD POINT FORM, tournament manager only -->
                 <AddPointForm
