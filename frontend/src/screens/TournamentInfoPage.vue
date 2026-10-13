@@ -10,6 +10,7 @@
     import { participantApi } from '../sections/participant/participantApi';
     import type { ParticipantResponse } from '../sections/participant/bodyClasses';
     import { currentUser, isAuthenticated } from '../data/session';
+    import { extractErrorMessage } from '../helpers/apiErrors';
     import { userApi } from '../sections/user/userApi';
 
     // define prop to which tournament to show
@@ -116,7 +117,8 @@
             await loadTournament(props.tournamentId)
         } catch (e) {
             console.error(failMessage, e)
-            alert(failMessage)
+            // backend 400 carries the reason (e.g. "Only allowed before tournament start")
+            alert(extractErrorMessage(e, failMessage))
         } finally {
             busy.value = false
         }
@@ -176,9 +178,19 @@
                         <span class="tournament-info-type">
                             {{ tournament.participantType === 'SOLO' ? 'Solo' : `Team (${tournament.peopleInTeam})` }}
                         </span>
+                        <!-- shown only until admin approves the tournament -->
+                        <span
+                            v-if="tournament.approvedState !== 'APPROVED'"
+                            class="tournament-info-unapproved"
+                        >
+                            {{ tournament.approvedState === 'REJECTED' ? 'Rejected by admin' : 'Waiting for admin approval' }}
+                        </span>
                     </div>
                     <span class="tournament-info-prize">Prize: {{ tournament.prize }}</span>
                     <span class="tournament-info-prize">Manager: {{ tournament.creatorNickname }}</span>
+                    <p v-if="tournament.description" class="tournament-info-description">
+                        {{ tournament.description }}
+                    </p>
                 </div>
                 <!-- JOIN BUTTON, only solo and logged in user -->
                 <button
@@ -348,6 +360,23 @@
     margin-top: 8px;
     font-size: 24px;
     color: var(--color-text-muted);
+}
+
+.tournament-info-unapproved {
+    padding: 2px 10px;
+    border: 1px solid var(--color-future);
+    border-radius: var(--radius);
+    color: var(--color-future);
+    font-size: 18px;
+}
+
+.tournament-info-description {
+    margin: 16px 0 0;
+    max-width: 900px;
+    font-size: 20px;
+    color: var(--color-text);
+    white-space: pre-line;
+    overflow-wrap: anywhere;
 }
 
 .tournament-info-type {
