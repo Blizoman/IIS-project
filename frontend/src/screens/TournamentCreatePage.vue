@@ -6,6 +6,7 @@ import PillButton from '../components/PillButton.vue'
 import type { NavTab } from '../data/nav'
 import { tournamentApi } from '../sections/tournament/tournamentApi'
 import type { ParticipantType } from '../sections/tournament/participantType'
+import { ColumnMaxSize, ColumnMinSize } from '../config/columnSizes'
 
 const activeTab: NavTab = 'tournaments'
 const router = useRouter()
@@ -59,30 +60,38 @@ function toBackendDateTime(value: string): string {
 
 const confirming = ref(false)
 
-// mirrors the backend's own validation (`CreateTournamentRequest` in
-// TournamentBodyClasses.kt: title 8-32, sport 4-32, prize 4-64, peopleInTeam
-// 1-16 iff TEAM, description max 512, startDate < endDate) so Confirm fails
-// fast with a clear message instead of round-tripping a 400
+// mirrors the backend's own validation (`CreateTournamentRequest` in TournamentBodyClasses.kt,
+// sizes from config/columnSizes.ts) so Confirm fails fast with a clear message instead of
+// round-tripping a 400
 function validate(): string | null {
-  if (title.value.trim().length < 8 || title.value.trim().length > 32) {
-    return 'Title must be 8-32 characters'
+  const min = ColumnMinSize.Tournament
+  const max = ColumnMaxSize.Tournament
+  const titleLength = title.value.trim().length
+  if (titleLength < min.TITLE || titleLength > max.TITLE) {
+    return `Title must be ${min.TITLE}-${max.TITLE} characters`
   }
-  if (sport.value.trim().length < 4 || sport.value.trim().length > 32) {
-    return 'Sport must be 4-32 characters'
+  const sportLength = sport.value.trim().length
+  if (sportLength < min.SPORT || sportLength > max.SPORT) {
+    return `Sport must be ${min.SPORT}-${max.SPORT} characters`
   }
   const start = parseDateTimeText(startDate.value)
   const end = parseDateTimeText(endDate.value)
   if (!start) return `Start date must be in format ${DATE_TIME_FORMAT}`
   if (!end) return `End date must be in format ${DATE_TIME_FORMAT}`
   if (start >= end) return 'Start date must be before end date'
-  if (prize.value.trim().length < 4 || prize.value.trim().length > 64) {
-    return 'Prize must be 4-64 characters'
+  const prizeLength = prize.value.trim().length
+  if (prizeLength < min.PRIZE || prizeLength > max.PRIZE) {
+    return `Prize must be ${min.PRIZE}-${max.PRIZE} characters`
   }
   if (participantType.value === 'TEAM') {
     const count = peopleInTeam.value
-    if (!count || count < 1 || count > 16) return 'People per team must be between 1 and 16'
+    if (!count || count < min.PEOPLE_IN_TEAM_MIN || count > max.PEOPLE_IN_TEAM_MAX) {
+      return `People per team must be between ${min.PEOPLE_IN_TEAM_MIN} and ${max.PEOPLE_IN_TEAM_MAX}`
+    }
   }
-  if (description.value.trim().length > 512) return 'Description must be at most 512 characters'
+  if (description.value.trim().length > max.DESCRIPTION) {
+    return `Description must be at most ${max.DESCRIPTION} characters`
+  }
   return null
 }
 

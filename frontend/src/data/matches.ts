@@ -1,7 +1,6 @@
 import { matchApi } from '../sections/match/matchApi'
 import type { MatchResponse } from '../sections/match/bodyClasses'
 import { pointApi } from '../sections/point/pointApi'
-import { getTournamentTitles } from './tournaments'
 import { PAGE_SIZE, type StatePage } from '../helpers/useStatePaging'
 import type { EventState } from '../states/eventState'
 import type { ListFilter } from './filters'
@@ -29,7 +28,7 @@ export function scoreFor(points: { participantId: string; value: number }[], par
 		.reduce((sum, p) => sum + p.value, 0)
 }
 
-async function toRow(m: MatchResponse, titles: Map<string, string>): Promise<MatchRow> {
+async function toRow(m: MatchResponse): Promise<MatchRow> {
 	const [[p1, p2], points] = await Promise.all([
 		matchApi.participants(m.id),
 		pointApi.allPoints(m.id),
@@ -37,7 +36,7 @@ async function toRow(m: MatchResponse, titles: Map<string, string>): Promise<Mat
 
 	return {
 		id: m.id,
-		tournament: titles.get(m.tournamentId) ?? '',
+		tournament: m.tournamentTitle,
 		team1: p1?.displayName ?? '?',
 		team2: p2?.displayName ?? '?',
 		time: m.startDate ? formatTime(m.startDate) : '-',
@@ -81,11 +80,8 @@ export async function getMatchesPage(
 		page,
 		size: PAGE_SIZE,
 	}
-	const [result, titles] = await Promise.all([
-		mineOnly ? matchApi.mine(params) : matchApi.getAll(params),
-		getTournamentTitles(),
-	])
-	const rows = await Promise.all(result.content.map((m) => toRow(m, titles)))
+	const result = await (mineOnly ? matchApi.mine(params) : matchApi.getAll(params))
+	const rows = await Promise.all(result.content.map(toRow))
 
 	return { rows, hasMore: result.number + 1 < result.totalPages }
 }

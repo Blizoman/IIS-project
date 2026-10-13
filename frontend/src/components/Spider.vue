@@ -9,8 +9,6 @@
     // box size is computed from that space. Look can be changed in <style> (CSS variables on top).
     const props = defineProps<{
         tournamentId: string
-        // names of approved participants (used for preview before tournament start)
-        names?: string[]
         // started tournament has real matches in backend
         started: boolean
     }>()
@@ -80,33 +78,9 @@
         }
     }
 
-    // same algorithm as backend, but without shuffle (draw happens on start)
-    const previewMatches = computed(() => {
-        const result: BracketMatch[] = []
-        let competitors: (string | null)[] = [...(props.names ?? [])]
-        let round = 1
-        while (competitors.length > 1) {
-            const active = 2 ** Math.floor(Math.log2(competitors.length))
-            const playing = competitors.slice(0, active)
-            const progressing = competitors.slice(active)
-            const winners: (string | null)[] = []
-            for (let i = 0; i < playing.length; i += 2) {
-                result.push({
-                    round, order: i / 2 + 1, matchId: null, state: null,
-                    slots: [{ name: playing[i], teamId: null }, { name: playing[i + 1], teamId: null }],
-                    x: 0, y: 0,
-                })
-                winners.push(null)
-            }
-            competitors = [...winners, ...progressing]
-            round++
-        }
-        return result
-    })
-
     // matches grouped to columns by round (without positions)
     const columns = computed(() => {
-        const source = props.started ? realMatches.value : previewMatches.value
+        const source = realMatches.value
         const cols: BracketMatch[][] = []
         for (const m of source) (cols[m.round - 1] ??= []).push(m)
         return cols.filter(Boolean).map((col) => col.sort((a, b) => a.order - b.order))

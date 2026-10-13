@@ -32,8 +32,8 @@ export interface StatePage<T> {
  * was the bug: `ALL_PAGE_SIZE` silently truncated anything past the first 40
  * rows (e.g. matches has 327).
  *
- * Search/sort/Solo-Team-toggle stay client-side exactly as before, now just
- * operating over a pool that grows via real requests instead of a fixed batch.
+ * Search, sort and filters are sent to the backend by `fetchPage` - this only merges the loaded
+ * pages of all three tabs into one pool that grows via real requests.
  */
 export function useStatePaging<T extends { id: string }>(
 	fetchPage: (state: EventState, page: number) => Promise<StatePage<T>>,

@@ -12,6 +12,8 @@
         excludedUserIds: string[]
         // placeholder for search picker
         placeholder?: string
+        // existing team - backend leaves out its members (excludedUserIds then only holds unsaved ones)
+        teamId?: string
     }>()
 
     // which user is selected
@@ -40,7 +42,10 @@
         }
         try {
             // show every user which partially meets the search
-            const page = await userApi.getAll({ wantedNicknameQuery: value })
+            const page = await userApi.getAll({
+                wantedNicknameQuery: value,
+                ignoreMembersOfTeam: props.teamId,
+            })
             results.value = page.content.filter((u) => !props.excludedUserIds.includes(u.id))
 
         } catch (e) {
