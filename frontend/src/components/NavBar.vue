@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { navTabs, type NavTab } from '../data/nav'
-import { isAdmin } from '../data/session'
+import { isAdmin, isAuthenticated } from '../data/session'
 import { useRouter } from 'vue-router'
 
 defineProps<{
@@ -44,7 +44,9 @@ function go(tab: NavTab) {
     </ul>
 
     <div class="navbar__right">
+      <!-- logged in: avatar, logged out: Login / Register (ProfilePage shows the login form) -->
       <button
+        v-if="isAuthenticated"
         type="button"
         class="navbar__tab navbar__profile"
         :class="{ 'navbar__tab--active': active === 'profile' }"
@@ -57,6 +59,15 @@ function go(tab: NavTab) {
           alt="Profile"
           class="navbar__icon navbar__icon--profile"
         />
+      </button>
+      <button
+        v-else
+        type="button"
+        class="navbar__tab navbar__login"
+        :class="{ 'navbar__tab--active': active === 'profile' }"
+        @click="go('profile')"
+      >
+        Login / Register
       </button>
     </div>
   </nav>
@@ -114,6 +125,10 @@ function go(tab: NavTab) {
 .navbar__profile {
   width: 90px;
   padding: 0;
+}
+
+.navbar__login {
+  white-space: nowrap;
 }
 
 .navbar__icon {
