@@ -18,7 +18,8 @@ private val stateOrder = listOf(EventState.ONGOING, EventState.NOT_STARTED, Even
 private val startDateAsc = nullsLast<LocalDateTime>(naturalOrder())
 private val startDateDesc = nullsLast<LocalDateTime>(reverseOrder())
 
-private val schedulableOrder = Comparator<Schedulable> { a, b ->
+/** Orders by state, `startDate` and `id` */
+val schedulableOrder = Comparator<Schedulable> { a, b ->
 	val byState = stateOrder.indexOf(a.state).compareTo(stateOrder.indexOf(b.state))
 	if (byState != 0) return@Comparator byState
 	
