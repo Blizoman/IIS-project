@@ -3,8 +3,10 @@ import { onMounted, ref, watch } from 'vue'
 import NavBar from '../components/NavBar.vue'
 import SearchBar from '../components/SearchBar.vue'
 import PillButton from '../components/PillButton.vue'
+import AdminActionButton from '../buttons/AdminActionButton.vue'
 import ListPanelGeneric from '../components/ListPanelGeneric.vue'
 import type { NavTab } from '../data/nav'
+import { formatDate } from '../data/filters'
 import { currentUser, isAdmin } from '../data/session'
 import { useDebounced } from '../helpers/debouncedRef'
 import { PAGE_SIZE } from '../helpers/useStatePaging'
@@ -219,7 +221,6 @@ onMounted(async () => {
               ? ['1.2fr', '1fr', '1fr', '0.8fr']
               : ['1fr', '1fr', '1fr']
           "
-          :row-hover="false"
         >
           <template #head>
             <th>Title</th>
@@ -234,12 +235,8 @@ onMounted(async () => {
               <td>{{ item.creatorNickname }}</td>
               <td v-if="selectedApproval === 'PENDING'" class="panel__action-cell">
                 <div class="admin-actions">
-                  <button type="button" class="admin-approve" @click="approveTournament(item)">
-                    Approve
-                  </button>
-                  <button type="button" class="admin-reject" @click="rejectTournament(item)">
-                    Reject
-                  </button>
+                  <AdminActionButton label="Approve" color="green" @click="approveTournament(item)" />
+                  <AdminActionButton label="Reject" color="red" @click="rejectTournament(item)" />
                 </div>
               </td>
             </template>
@@ -259,12 +256,13 @@ onMounted(async () => {
           :items="users"
           :max-rows="PAGE_SIZE"
           :has-more="hasMoreUsers"
-          :col-widths="['', '', '', '']"
-          :row-hover="false"
+          :col-widths="['1fr', '0.8fr', '0.8fr', '0.7fr', '0.6fr', '300px']"
           @see-more="loadNextUsers"
         >
           <template #head>
             <th>Nickname</th>
+            <th>Date of birth</th>
+            <th>Registered</th>
             <th>Status</th>
             <th>Role</th>
             <th class="panel__action-cell"></th>
@@ -272,30 +270,28 @@ onMounted(async () => {
           <template #row="{ item }">
             <template v-if="item">
               <td>{{ item.nickname }}</td>
+              <td>{{ formatDate(item.dateOfBirth) }}</td>
+              <td>{{ formatDate(item.regDate) }}</td>
               <td :class="item.isActive ? 'admin-status--active' : 'admin-status--inactive'">
                 {{ item.isActive ? 'Active' : 'Inactive' }}
               </td>
               <td>{{ item.isAdmin ? 'Admin' : 'User' }}</td>
               <td class="panel__action-cell">
                 <div class="admin-user-actions">
-                  <button
-                    type="button"
-                    :class="item.isActive ? 'admin-reject' : 'admin-approve'"
+                  <AdminActionButton
+                    :label="item.isActive ? 'Deactivate' : 'Activate'"
+                    :color="item.isActive ? 'red' : 'green'"
                     :disabled="isSelf(item)"
                     :title="isSelf(item) ? 'Cannot change your own account' : ''"
                     @click="toggleActive(item)"
-                  >
-                    {{ item.isActive ? 'Deactivate' : 'Activate' }}
-                  </button>
-                  <button
-                    type="button"
-                    :class="item.isAdmin ? 'admin-reject' : 'admin-approve'"
+                  />
+                  <AdminActionButton
+                    :label="item.isAdmin ? 'Remove admin' : 'Make admin'"
+                    :color="item.isAdmin ? 'red' : 'green'"
                     :disabled="isSelf(item)"
                     :title="isSelf(item) ? 'Cannot change your own account' : ''"
                     @click="toggleAdmin(item)"
-                  >
-                    {{ item.isAdmin ? 'Remove admin' : 'Make admin' }}
-                  </button>
+                  />
                 </div>
               </td>
             </template>
@@ -353,7 +349,8 @@ onMounted(async () => {
 /* flex row for the tournament Approve/Reject cell - just two buttons, no
    need to keep either aligned across rows */
 .admin-actions {
-  display: flex;
+  display: grid;
+  grid-template-columns: 90px 90px;
   gap: 8px;
   justify-content: center;
 }
@@ -369,43 +366,6 @@ onMounted(async () => {
   grid-template-columns: 110px 140px;
   gap: 24px;
   justify-content: center;
-}
-
-.admin-user-actions .admin-approve,
-.admin-user-actions .admin-reject {
-  width: 100%;
-}
-
-.admin-approve,
-.admin-reject {
-  border: none;
-  border-radius: var(--radius);
-  /* the surrounding .panel__table cell text is 22px (sized for plain row
-     text elsewhere in the app) - way too large for a button label, it's
-     what was causing the clipping/overlap, so action buttons get their own
-     sane font-size instead of inheriting it */
-  font-family: inherit;
-  font-size: 14px;
-  font-weight: 600;
-  padding: 6px 10px;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.admin-approve {
-  background: var(--color-green);
-  color: var(--color-green-text);
-}
-
-.admin-reject {
-  background: var(--color-live);
-  color: var(--color-primary-text);
-}
-
-.admin-approve:disabled,
-.admin-reject:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
 }
 
 .admin-status--active {
