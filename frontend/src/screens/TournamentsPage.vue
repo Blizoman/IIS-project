@@ -6,7 +6,7 @@ import SearchBar from '../components/SearchBar.vue'
 import PillButton from '../components/PillButton.vue'
 import SortButton from '../components/SortButton.vue'
 import AddButton from '../components/AddButton.vue'
-import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { getTournamentsPage, type TournamentRow, type TournamentScope } from '../data/tournaments'
 import { compareByStartDate, type ListFilter } from '../data/filters'
@@ -18,7 +18,7 @@ import {
   defaultTournamentFilter,
   type TournamentSortField,
 } from '../data/tournamentFilter'
-import { toggleSortField } from '../data/sortCycle'
+import { toSortParams, toggleSortField } from '../data/sortCycle'
 import { useStatePaging } from '../helpers/useStatePaging'
 import type { ParticipantType } from '../sections/tournament/participantType'
 
@@ -69,6 +69,18 @@ watch(isAuthenticated, (authenticated) => {
   else scope.value = scopeFromQuery(route.query.scope)
 })
 
+// reactive, not staged behind an "Apply" button - every click below updates the
+// list immediately (filters/sort are sent to the backend)
+const filter = persistedReactive('tournaments.filter', defaultTournamentFilter())
+
+// backend `sortDate`/`sortName` of the selected sort button
+const sortParams = computed(() => toSortParams(filter, 'date', 'name'))
+
+// backend `wantedParticipantType`: set when only one of the Solo/Team buttons is on, both = all
+const participantTypeParam = computed<ParticipantType | undefined>(() =>
+  filter.types.length === 1 ? filter.types[0] : undefined,
+)
+
 // paged loading of tournaments from backend, separately for LIVE/FINISHED/UPCOMING
 const {
   items: tournaments,
@@ -76,11 +88,16 @@ const {
   hasMore,
   loadInitial,
   seeMore,
-} = useStatePaging((state, page) => getTournamentsPage(state, page, appliedQuery.value, scope.value))
-
-// reactive, not staged behind an "Apply" button - every click below updates the
-// list immediately through the filteredTournaments/compareTournaments computeds
-const filter = persistedReactive('tournaments.filter', defaultTournamentFilter())
+} = useStatePaging((state, page) =>
+  getTournamentsPage(
+    state,
+    page,
+    appliedQuery.value,
+    scope.value,
+    sortParams.value,
+    participantTypeParam.value,
+  ),
+)
 
 // sort buttons shown in the toolbar
 const SORT_OPTIONS: { field: TournamentSortField; label: string }[] = [
@@ -116,7 +133,7 @@ onMounted(async () => {
 // not just the pages already loaded - a new query OR a new scope restarts
 // paging from page 0, but (via :reset-page-token on ListPanel, not a :key
 // remount) leaves the currently selected LIVE/FINISHED/UPCOMING tab alone
-watch([appliedQuery, scope], async () => {
+watch([appliedQuery, scope, sortParams, participantTypeParam], async () => {
   tournaments.value = []
   try {
     await loadInitial()
@@ -136,18 +153,11 @@ const participantTypeLabel: Record<TournamentRow['participantType'], string> = {
   TEAM: 'Team',
 }
 
-// search (by title) runs server-side - this is just the Solo/Team toggle,
-// which the backend doesn't need to be involved in
-const filteredTournaments = computed(() =>
-  tournaments.value.filter((t) => filter.types.includes(t.participantType)),
-)
-
-// Date/Name/Prize sort buttons override the default LIVE/FINISHED/UPCOMING date order
+// Date/Name sort buttons are sorted by backend, keeps its order then, otherwise
+// default LIVE/FINISHED/UPCOMING date order
 function compareTournaments(a: TournamentRow, b: TournamentRow, listFilter: ListFilter): number {
-  const dir = filter.sortDir === 'asc' ? 1 : -1
-
-  if (filter.sortBy === 'date') return dir * a.startDate.localeCompare(b.startDate)
-  if (filter.sortBy === 'name') return dir * a.title.localeCompare(b.title)
+  // date/name are sorted by backend
+  if (filter.sortBy === 'date' || filter.sortBy === 'name') return 0
 
   return compareByStartDate(a, b, listFilter)
 }
@@ -216,9 +226,9 @@ function openTournament(tournament: TournamentRow) {
 
       <!-- LIST OF TOURNAMENTS -->
       <ListPanel
-        :reset-page-token="`${appliedQuery}-${scope}`"
+        :reset-page-token="`${appliedQuery}-${scope}-${sortParams.sortDate}-${sortParams.sortName}-${participantTypeParam}`"
         title="Tournaments"
-        :items="filteredTournaments"
+        :items="tournaments"
         :classify="classify"
         :compare="compareTournaments"
         :max-rows="visibleRows"

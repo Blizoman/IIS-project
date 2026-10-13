@@ -1,6 +1,7 @@
 import { ApiUrls } from "../../config/apiUrls";
 import { api, type Page } from "../../helpers/apiClient";
 import type { EventState } from "../../states/eventState";
+import type { SortingType } from "../../states/sortingType";
 import type {
 	MatchParticipantResponse,
 	MatchResponse,
@@ -10,6 +11,8 @@ import type {
 export interface MatchFilters {
 	state?: EventState;
 	wantedTournamentTitleQuery?: string;
+	sortDate?: SortingType;
+	sortName?: SortingType;
 	page?: number;
 	size?: number;
 }
@@ -18,7 +21,8 @@ export const matchApi = {
 	/**
 	 * Lists matches
 	 * @param params optional `state` (omitting returns all), `wantedTournamentTitleQuery` (substring
-	 * against the match's tournament title), `page`, `size`
+	 * against the match's tournament title), `sortDate` (by start date), `sortName` (by tournament
+	 * title), `page`, `size`
 	 * @returns `Page<MatchResponse>` - 200
 	 */
 	getAll: (params?: MatchFilters) =>
@@ -43,7 +47,8 @@ export const matchApi = {
 
 	/**
 	 * Lists matches of logged-in user (direct or via team)
-	 * @param params optional `state` (omitting returns all), `wantedTournamentTitleQuery`, `page`, `size`
+	 * @param params optional `state` (omitting returns all), `wantedTournamentTitleQuery`, `sortDate`,
+	 * `sortName`, `page`, `size`
 	 * @returns `Page<MatchResponse>` - 200
 	 */
 	mine: (params?: MatchFilters) =>

@@ -5,7 +5,7 @@ import AddButton from '../components/AddButton.vue'
 import SortButton from '../components/SortButton.vue'
 import PillButton from '../components/PillButton.vue'
 import ListPanelGeneric from '../components/ListPanelGeneric.vue'
-import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { getMyTeams, getTeamsPage, type TeamRow } from '../data/teams'
 import type { NavTab } from '../data/nav'
@@ -19,7 +19,7 @@ import {
   type TeamStatus,
 } from '../data/teamFilter'
 import { persistedReactive, persistedRef } from '../helpers/persistedState'
-import { toggleSortField } from '../data/sortCycle'
+import { toSortParams, toggleSortField } from '../data/sortCycle'
 import { teamLogoSrc } from '../helpers/teamIcons'
 
 // mark teams as active tab on navbar
@@ -111,6 +111,9 @@ function toggleSort(field: TeamSortField) {
   toggleSortField(filter, field, SORT_DEFAULT_DIR)
 }
 
+// backend `sortDate`/`sortName` of the selected sort button
+const sortParams = computed(() => toSortParams(filter, 'date', 'name'))
+
 // callback for Active / Inactive buttons
 function toggleStatus(status: TeamStatus) {
   if (filter.statuses.includes(status)) {
@@ -129,9 +132,9 @@ const wantActiveParam = computed<boolean | undefined>(() => {
   return active === inactive ? undefined : active
 })
 
-// sort order of teams by the selected sort button, keeps backend order if none is selected
+// sort order of "My Teams" by the selected sort button, public list is sorted by backend
 function compareTeams(a: TeamRow, b: TeamRow): number {
-  if (!filter.sortBy) return 0
+  if (!mineOnly.value || !filter.sortBy) return 0
 
   const dir = filter.sortDir === 'asc' ? 1 : -1
   return filter.sortBy === 'name'
@@ -146,7 +149,12 @@ async function loadNext() {
   if (mineOnly.value || !hasMore.value || loadingPage) return
   loadingPage = true
   try {
-    const result = await getTeamsPage(nextPage.value, wantActiveParam.value, appliedQuery.value)
+    const result = await getTeamsPage(
+      nextPage.value,
+      wantActiveParam.value,
+      appliedQuery.value,
+      sortParams.value,
+    )
     teams.value.push(...result.rows)
     hasMore.value = result.hasMore
     nextPage.value++
@@ -178,7 +186,7 @@ onMounted(resetAndLoad)
 // Teams" mode: the name query is filtered locally (see myTeamsFiltered) and
 // doesn't need a reload, only wantActiveParam/mineOnly do.
 watch([wantActiveParam, mineOnly], resetAndLoad)
-watch(appliedQuery, () => {
+watch([appliedQuery, sortParams], () => {
   if (!mineOnly.value) resetAndLoad()
 })
 
@@ -244,7 +252,7 @@ function openTeam(team: TeamRow) {
 
       <!-- LIST OF TEAMS -->
       <ListPanelGeneric
-        :key="`${wantActiveParam}-${appliedQuery}-${mineOnly}`"
+        :key="`${wantActiveParam}-${appliedQuery}-${mineOnly}-${sortParams.sortDate}-${sortParams.sortName}`"
         title="Teams"
         class="teams__panel"
         pager

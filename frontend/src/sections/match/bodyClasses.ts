@@ -13,6 +13,7 @@ export interface MatchResponse {
 	startDate: string | null
 	endDate: string | null
 	tournamentId: string
+	tournamentTitle: string
 }
 
 export interface MatchParticipantResponse {

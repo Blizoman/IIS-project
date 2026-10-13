@@ -83,6 +83,7 @@ class SecurityConfig(
 				.requestMatchers(
 					/* ...patterns = */
 					ApiUrls.Miscs.PING,
+					ApiUrls.User.PING_LOGGED_IN,
 					ApiUrls.User.LOGIN,
 					ApiUrls.User.REGISTER,
 				).permitAll()

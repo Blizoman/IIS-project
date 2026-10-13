@@ -4,6 +4,12 @@ import type { LoginRequest } from './bodyClasses'
 
 export const authApi = {
 	/**
+	 * Tells if user is logged in
+	 * @returns `boolean` - 200
+	 */
+	pingLoggedIn: () => api.get<boolean>(ApiUrls.User.PING_LOGGED_IN).then((r) => r.data),
+
+	/**
 	 * Logs user in
 	 * @param body `LoginRequest` with `nickname` and `password`
 	 * @returns empty - 200

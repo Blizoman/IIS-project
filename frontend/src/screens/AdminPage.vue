@@ -26,74 +26,45 @@ const section = ref<AdminSection>('tournaments')
 const APPROVAL_STATES: ApprovedState[] = ['PENDING', 'APPROVED', 'REJECTED']
 const selectedApproval = ref<ApprovedState>('PENDING')
 
-const tournamentsByApproval = ref<Record<ApprovedState, TournamentResponse[]>>({
-  PENDING: [],
-  APPROVED: [],
-  REJECTED: [],
-})
-const loadingTournaments = ref(false)
+// one backend page at a time for the selected approval state (`wantedApprovedState`)
+const tournaments = ref<TournamentResponse[]>([])
+const nextTournamentPage = ref(0)
+const hasMoreTournaments = ref(true)
+let loadingTournamentPage = false
 
-/**
- * TEMPORARY CLIENT-SIDE FILTERING - DELIBERATELY ISOLATED IN THIS ONE FUNCTION.
- *
- * `/tournament/getAll` has no `wantedApprovedState` query param yet, so there
- * is no way to ask the backend for "only PENDING tournaments" before
- * pagination. Until the backend colleague adds that param, this loads the
- * FULL tournament list (looping through every backend page, same technique
- * as fetchAllTournamentTitles in data/matches.ts) and buckets it by
- * `approvedState` here, client-side. That's an acceptable trade-off for an
- * admin review queue (small, internal, not a public paginated listing) -
- * it is NOT the pattern used for public listings elsewhere in the app (see
- * getTournamentsPage in data/tournaments.ts, which filters server-side
- * BEFORE paginating).
- *
- * TODO(BE): once `wantedApprovedState` exists on `/tournament/getAll`,
- * delete this function (and tournamentsByApproval's "load everything, then
- * bucket" shape) and replace every call site with a direct, per-bucket
- *   tournamentApi.getAll({ wantedApprovedState: selectedApproval.value, page, size })
- * call instead, mirroring the real server-side-paginated pattern already
- * used by TournamentsPage/getTournamentsPage. That's the ONLY place this
- * needs to change - nothing else on this page depends on how the buckets
- * get filled in.
- */
-async function loadAllTournamentsByApproval() {
-  loadingTournaments.value = true
+async function loadNextTournaments() {
+  if (!hasMoreTournaments.value || loadingTournamentPage) return
+  loadingTournamentPage = true
   try {
-    const buckets: Record<ApprovedState, TournamentResponse[]> = {
-      PENDING: [],
-      APPROVED: [],
-      REJECTED: [],
-    }
-    let page = 0
-    let totalPages = 1
-    while (page < totalPages) {
-      const result = await tournamentApi.getAll({ page, size: 100 })
-      for (const t of result.content) buckets[t.approvedState].push(t)
-      totalPages = result.totalPages
-      page++
-    }
-    tournamentsByApproval.value = buckets
+    const result = await tournamentApi.getAll({
+      wantedApprovedState: selectedApproval.value,
+      page: nextTournamentPage.value,
+      size: PAGE_SIZE,
+    })
+    tournaments.value.push(...result.content)
+    hasMoreTournaments.value = result.number + 1 < result.totalPages
+    nextTournamentPage.value++
   } catch (e) {
     console.error('failed to load tournaments', e)
   } finally {
-    loadingTournaments.value = false
+    loadingTournamentPage = false
   }
 }
 
-function moveTournament(t: TournamentResponse, newState: ApprovedState) {
-  for (const s of APPROVAL_STATES) {
-    tournamentsByApproval.value[s] = tournamentsByApproval.value[s].filter((x) => x.id !== t.id)
-  }
-  tournamentsByApproval.value[newState] = [
-    ...tournamentsByApproval.value[newState],
-    { ...t, approvedState: newState },
-  ]
+// starts over from page 0 (other approval tab selected, or a tournament was approved/rejected)
+async function resetAndLoadTournaments() {
+  tournaments.value = []
+  nextTournamentPage.value = 0
+  hasMoreTournaments.value = true
+  await loadNextTournaments()
 }
+
+watch(selectedApproval, resetAndLoadTournaments)
 
 async function approveTournament(t: TournamentResponse) {
   try {
     await tournamentApi.approve(t.id)
-    moveTournament(t, 'APPROVED')
+    await resetAndLoadTournaments()
   } catch (e) {
     console.error('failed to approve tournament', e)
     alert('Failed to approve tournament')
@@ -103,7 +74,7 @@ async function approveTournament(t: TournamentResponse) {
 async function rejectTournament(t: TournamentResponse) {
   try {
     await tournamentApi.reject(t.id)
-    moveTournament(t, 'REJECTED')
+    await resetAndLoadTournaments()
   } catch (e) {
     console.error('failed to reject tournament', e)
     alert('Failed to reject tournament')
@@ -180,7 +151,7 @@ async function toggleAdmin(u: UserResponse) {
 }
 
 onMounted(async () => {
-  await Promise.all([loadAllTournamentsByApproval(), resetAndLoadUsers()])
+  await Promise.all([resetAndLoadTournaments(), resetAndLoadUsers()])
 })
 </script>
 
@@ -213,14 +184,15 @@ onMounted(async () => {
           :key="selectedApproval"
           title="Tournaments"
           pager
-          :items="tournamentsByApproval[selectedApproval]"
+          :items="tournaments"
           :max-rows="PAGE_SIZE"
-          :has-more="false"
+          :has-more="hasMoreTournaments"
           :col-widths="
             selectedApproval === 'PENDING'
               ? ['1.2fr', '1fr', '1fr', '0.8fr']
               : ['1fr', '1fr', '1fr']
           "
+          @see-more="loadNextTournaments"
         >
           <template #head>
             <th>Title</th>

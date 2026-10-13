@@ -1,19 +1,22 @@
 import { ApiUrls } from '../../config/apiUrls'
 import { api, type Page } from '../../helpers/apiClient'
+import type { SortingType } from '../../states/sortingType'
 import type { TeamResponse, UpdateNameRequest } from './bodyClasses'
 
 export interface TeamFilters {
 	wantActive?: boolean
 	wantedNameQuery?: string
+	sortDate?: SortingType
+	sortName?: SortingType
 	page?: number
 	size?: number
 }
 
 export const teamApi = {
 	/**
-	 * Lists teams, active first, then by name
+	 * Lists teams, by id if not sorted
 	 * @param params optional `TeamFilters` - `wantActive` (`true` = only active, `false` = only inactive, omit = all), `wantedNameQuery`,
-	 * `page`, `size`
+	 * `sortDate` (by creation date), `sortName`, `page`, `size`
 	 * @returns `Page<TeamResponse>` - 200
 	 */
 	getAll: (params?: TeamFilters) =>

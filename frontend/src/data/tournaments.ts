@@ -5,6 +5,7 @@ import { PAGE_SIZE, type StatePage } from '../helpers/useStatePaging'
 import type { EventState } from '../states/eventState'
 import type { ListFilter } from './filters'
 import { FILTER_BY_STATE, formatDateMeet, formatDate } from './filters'
+import type { SortParams } from './sortCycle'
 
 export interface TournamentRow {
 	id: string
@@ -54,6 +55,8 @@ export type TournamentScope = 'all' | 'created' | 'participating'
  * @param titleQuery substring against tournament title, searched across the whole backend dataset
  * (not just loaded pages)
  * @param scope 'all' (default), 'created' (mineCreated) or 'participating' (mineParticipated)
+ * @param sort backend `sortDate` and `sortName`, omit = unsorted
+ * @param participantType only SOLO or only TEAM tournaments, omit = both
  * @returns `StatePage<TournamentRow>` - 200
  *
  * Errors: rejects when request fails (no codes expected for 'all', which is public;
@@ -64,8 +67,20 @@ export async function getTournamentsPage(
 	page: number,
 	titleQuery?: string,
 	scope: TournamentScope = 'all',
+	sort?: SortParams,
+	participantType?: ParticipantType,
 ): Promise<StatePage<TournamentRow>> {
-	const params = { wantedState: state, wantedTitleQuery: titleQuery, page, size: PAGE_SIZE }
+	const params = {
+		wantedState: state,
+		wantedTitleQuery: titleQuery,
+		wantedParticipantType: participantType,
+		// public browsing and 'participating' hide not-yet-approved tournaments, but "created by me"
+		// still shows the creator their own pending/rejected submissions
+		wantedApprovedState: scope === 'created' ? undefined : ('APPROVED' as const),
+		...sort,
+		page,
+		size: PAGE_SIZE,
+	}
 	const result =
 		scope === 'created'
 			? await tournamentApi.mineCreated(params)
@@ -73,13 +88,8 @@ export async function getTournamentsPage(
 				? await tournamentApi.mineParticipated(params)
 				: await tournamentApi.getAll(params)
 
-	// public browsing (and 'participating') hides not-yet-approved tournaments -
-	// but "created by me" should still show the creator their own pending/
-	// rejected submissions, otherwise they couldn't see what they just made
-	const content = scope === 'created' ? result.content : result.content.filter((t) => t.approvedState === 'APPROVED')
-
 	return {
-		rows: content.map(toRow),
+		rows: result.content.map(toRow),
 		hasMore: result.number + 1 < result.totalPages,
 	}
 }

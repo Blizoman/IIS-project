@@ -19,7 +19,9 @@ import vut.iis.xpruzir00.endpointsConfig.ApiUrls
 import vut.iis.xpruzir00.endpointsConfig.ColumnMaxSize
 import vut.iis.xpruzir00.endpointsConfig.ColumnMinSize
 import vut.iis.xpruzir00.erroring.BadRequestException
+import vut.iis.xpruzir00.helpers.SortingType
 import vut.iis.xpruzir00.helpers.normalizedForSearch
+import vut.iis.xpruzir00.helpers.sortingOrder
 import vut.iis.xpruzir00.helpers.toPage
 import vut.iis.xpruzir00.sections.participant.ParticipantRepository
 import vut.iis.xpruzir00.sections.teammember.TeamMember
@@ -28,11 +30,6 @@ import vut.iis.xpruzir00.sections.user.UserRepository
 import vut.iis.xpruzir00.security.orNotFound
 import java.util.UUID
 import kotlin.random.Random
-
-/** Active teams first, then by `name` and `id` */
-private val teamOrder = compareByDescending<Team> { it.isActive }
-	.thenBy { it.name }
-	.thenBy { it.id }
 
 @RestController
 class TeamController(
@@ -45,15 +42,20 @@ class TeamController(
 	fun getAll(
 		@RequestParam(required = false) wantActive: Boolean?,
 		@RequestParam(required = false) wantedNameQuery: String?,
+		@RequestParam(required = false) sortDate: SortingType = SortingType.NONE,
+		@RequestParam(required = false) sortName: SortingType = SortingType.NONE,
 		pageable: Pageable,
 	): Page<TeamResponse> {
 		val normalizedQuery =
 			wantedNameQuery?.trim()?.takeUnless { it.isBlank() }?.normalizedForSearch()
-		
+
 		return teamRepository.findAll()
 			.filter { wantActive == null || it.isActive == wantActive }
 			.filter { normalizedQuery == null || it.name.normalizedForSearch().contains(normalizedQuery) }
-			.toPage(teamOrder, pageable)
+			.toPage(
+				sortingOrder(sortDate, Team::creationDate, sortName, Team::name, compareBy(Team::id)),
+				pageable,
+			)
 			.map {
 				it.toResponse(
 					members = teamMemberRepository.findByTeamId(it.id!!),

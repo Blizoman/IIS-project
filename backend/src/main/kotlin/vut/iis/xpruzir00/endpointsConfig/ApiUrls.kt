@@ -34,6 +34,7 @@ object ApiUrls {
 	object User {
 		private const val BASE = "/user"
 		
+		const val PING_LOGGED_IN = "$BASE/ping-logged-in"
 		const val LOGIN = "$BASE/login"
 		const val LOGOUT = "$BASE/logout"
 		const val REGISTER = "$BASE/register"
