@@ -56,15 +56,31 @@ TODO: ado kiko
 
 <h2>Instalace</h2>
 
-Stručně popište: 
+<h3>Softwarové požiadavky</h3>
 <ul>
-<li>postup instalace na server,</li>
-<li>softwarové požadavky (verze PHP apod.),</li>
-<li>jak rozbalit, konfigurovat, inicializovat databázi, ...</li>
+	<li>Docker Compose: 2.1+</li>
+	<li>Java (JDK): 21</li>
+	<li>GNU make: 3.81+</li>
 </ul>
+
+<h3>Postup inštalácie na server</h3>
+<ul>
+	<li>Rozbaliť archív a prejsť do jeho koreňa</li>
+	<li>V <code>docker/.env</code> nastaviť <code>LOGIN</code> (<code>xpruzir00</code> alebo <code>xvaljek00</code>) a Cloudflare token <code>TOKEN_&lt;LOGIN&gt;</code></li>
+	<li>V <code>docker/docker-compose.&lt;LOGIN&gt;.yml</code> nastaviť <code>APP_CORS_ALLOWED_ORIGIN</code> na URL aplikácie</li>
+	<li>Spustiť <code>make docker-up</code></li>
+</ul>
+
+<h3>Databáza</h3>
+<ul>
+	<li></li>
+</ul>
+
+TODO: Postup inštalácie na server
 
 <h2>Známé problémy</h2>
 <p><i>Z časového dôvodu</i> pavúk zobrazí pekne najviac 32 tímov.</p>
 
+TODO: translate to SK
 </body>
 </html>
