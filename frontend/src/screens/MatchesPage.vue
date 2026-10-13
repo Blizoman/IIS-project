@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { persistedReactive, persistedRef } from '../helpers/persistedState'
 import NavBar from '../components/NavBar.vue'
 import ListPanel from '../components/ListPanel.vue'
 import SearchBar from '../components/SearchBar.vue'
@@ -24,7 +25,7 @@ const route = useRoute()
 
 // bound to the input immediately; the backend call uses the debounced value
 // below so a fast typist doesn't fire a request per keystroke
-const searchQuery = ref('')
+const searchQuery = persistedRef('matches.search', '')
 const appliedQuery = useDebounced(searchQuery, 300)
 
 // `/match/mine` (matches the user plays, directly or via a team) vs the
@@ -32,7 +33,10 @@ const appliedQuery = useDebounced(searchQuery, 300)
 // relationship, no separate created/participating split. Router-addressable
 // (?mine=true), so ProfilePage's "My Matches" can link straight into it -
 // same pattern as TeamsPage/TournamentsPage.
-const mineOnly = ref(isAuthenticated.value && route.query.mine === 'true')
+const mineOnly = persistedRef('matches.mine', false)
+// link with ?mine=true wins over the remembered value; logged out can't have "mine"
+if (route.query.mine === 'true') mineOnly.value = true
+if (!isAuthenticated.value) mineOnly.value = false
 
 // callback for My Matches button
 function toggleMineOnly() {
@@ -62,7 +66,7 @@ const { items: matches, visibleRows, hasMore, loadInitial, seeMore } = useStateP
 )
 
 // reactive, not staged behind an "Apply" button - same pattern as TournamentsPage
-const filter = reactive(defaultMatchFilter())
+const filter = persistedReactive('matches.filter', defaultMatchFilter())
 
 // sort buttons shown in the toolbar
 const SORT_OPTIONS: { field: MatchSortField; label: string }[] = [
@@ -166,6 +170,7 @@ function openMatch(match: MatchRow) {
         pager
         :col-widths="['30%', '28%', '15%', '15%', '12%']"
         default-filter="LIVE"
+        persist-key="matches"
         @see-more="seeMore"
         @row-click="openMatch"
       >

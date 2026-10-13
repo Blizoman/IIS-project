@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { persistedReactive, persistedRef } from '../helpers/persistedState'
 import NavBar from '../components/NavBar.vue'
 import ListPanel from '../components/ListPanel.vue'
 import SearchBar from '../components/SearchBar.vue'
@@ -15,7 +16,6 @@ import { isAuthenticated } from '../data/session'
 import {
   SORT_DEFAULT_DIR,
   defaultTournamentFilter,
-  parsePrizeValue,
   type TournamentSortField,
 } from '../data/tournamentFilter'
 import { toggleSortField } from '../data/sortCycle'
@@ -31,7 +31,7 @@ const route = useRoute()
 
 // bound to the input immediately; the backend call uses the debounced value
 // below so a fast typist doesn't fire a request per keystroke
-const searchQuery = ref('')
+const searchQuery = persistedRef('tournaments.search', '')
 const appliedQuery = useDebounced(searchQuery, 300)
 
 // read scope from the URL, anything unknown falls back to 'all'
@@ -80,13 +80,12 @@ const {
 
 // reactive, not staged behind an "Apply" button - every click below updates the
 // list immediately through the filteredTournaments/compareTournaments computeds
-const filter = reactive(defaultTournamentFilter())
+const filter = persistedReactive('tournaments.filter', defaultTournamentFilter())
 
 // sort buttons shown in the toolbar
 const SORT_OPTIONS: { field: TournamentSortField; label: string }[] = [
   { field: 'date', label: 'Date' },
   { field: 'name', label: 'Name' },
-  { field: 'prize', label: 'Prize' },
 ]
 
 // callback for sort buttons, clicking the same one again flips the direction
@@ -149,7 +148,6 @@ function compareTournaments(a: TournamentRow, b: TournamentRow, listFilter: List
 
   if (filter.sortBy === 'date') return dir * a.startDate.localeCompare(b.startDate)
   if (filter.sortBy === 'name') return dir * a.title.localeCompare(b.title)
-  if (filter.sortBy === 'prize') return dir * (parsePrizeValue(a.prize) - parsePrizeValue(b.prize))
 
   return compareByStartDate(a, b, listFilter)
 }
@@ -228,6 +226,7 @@ function openTournament(tournament: TournamentRow) {
         pager
         :col-widths="['30%', '14%', '14%', '25%', '17%']"
         default-filter="LIVE"
+        persist-key="tournaments"
         @see-more="seeMore"
         @row-click="openTournament"
       >

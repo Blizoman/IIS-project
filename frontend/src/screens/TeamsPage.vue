@@ -18,6 +18,7 @@ import {
   type TeamSortField,
   type TeamStatus,
 } from '../data/teamFilter'
+import { persistedReactive, persistedRef } from '../helpers/persistedState'
 import { toggleSortField } from '../data/sortCycle'
 import { teamLogoSrc } from '../helpers/teamIcons'
 
@@ -36,14 +37,17 @@ const nextPage = ref(0)
 const hasMore = ref(true)
 let loadingPage = false
 // bound to the input, reflects every keystroke immediately
-const searchQuery = ref('')
+const searchQuery = persistedRef('teams.search', '')
 // the query actually sent to the backend - updates 300ms after typing stops,
 // so a fast typist doesn't fire a request per keystroke
 const appliedQuery = useDebounced(searchQuery, 300)
 
 // "My Teams" - router-addressable (?mine=true) so ProfilePage can later link
 // straight into it. Only meaningful while logged in.
-const mineOnly = ref(isAuthenticated.value && route.query.mine === 'true')
+const mineOnly = persistedRef('teams.mine', false)
+// link with ?mine=true wins over the remembered value; logged out can't have "mine"
+if (route.query.mine === 'true') mineOnly.value = true
+if (!isAuthenticated.value) mineOnly.value = false
 
 // callback for My Teams button
 function toggleMine() {
@@ -94,7 +98,7 @@ const myTeamsFiltered = computed(() => {
 })
 
 // reactive, not staged behind an "Apply" button - same pattern as Tournaments/Matches
-const filter = reactive(defaultTeamFilter())
+const filter = persistedReactive('teams.filter', defaultTeamFilter())
 
 // sort buttons shown in the toolbar
 const SORT_OPTIONS: { field: TeamSortField; label: string }[] = [

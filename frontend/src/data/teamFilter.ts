@@ -17,5 +17,5 @@ export const SORT_DEFAULT_DIR: Record<TeamSortField, SortDir> = {
 }
 
 export function defaultTeamFilter(): TeamFilterState {
-	return { sortBy: null, sortDir: 'desc', statuses: ['ACTIVE', 'INACTIVE'] }
+	return { sortBy: null, sortDir: 'desc', statuses: ['ACTIVE'] }
 }

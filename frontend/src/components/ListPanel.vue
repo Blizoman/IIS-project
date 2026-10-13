@@ -1,4 +1,5 @@
 <script setup lang="ts" generic="T">
+import { persistedRef } from '../helpers/persistedState'
 import { computed, ref, watch } from 'vue'
 import { LIST_FILTERS, type ListFilter } from '../data/filters'
 import Pager from './Pager.vue'
@@ -13,6 +14,8 @@ const props = defineProps<{
   compare: (a: T, b: T, filter: ListFilter) => number
   // tab selected on first render, LIVE if omitted
   defaultFilter?: ListFilter
+  // remember the selected tab under this key (survives leaving the page and coming back)
+  persistKey?: string
   // optional header above the tabs, no header rendered if omitted
   title?: string
   // fixed row count - in `pager` mode this is also the page size ("see more"
@@ -51,7 +54,9 @@ const emit = defineEmits<{
 }>()
 
 // currently selected tab
-const selected = ref<ListFilter>(props.defaultFilter ?? 'LIVE')
+const selected = props.persistKey
+  ? persistedRef<ListFilter>(`${props.persistKey}.tab`, props.defaultFilter ?? 'LIVE')
+  : ref<ListFilter>(props.defaultFilter ?? 'LIVE')
 // 0-based page within the selected tab, only used in `pager` mode
 const pageIndex = ref(0)
 
@@ -205,10 +210,11 @@ const rows = computed<(T | null)[]>(() => {
   opacity: 0.65;
 }
 
-/* inactive tabs are dimmed, the active one is fully opaque and highlighted */
+/* inactive tabs are dimmed, the active one is fully opaque on a darker purple so it stands out */
 .panel__toggle-btn--active {
   opacity: 1;
-  background: rgba(255, 255, 255, 0.25);
+  background: rgba(0, 0, 0, 0.45);
+  color: var(--color-text);
 }
 
 .panel__table {
