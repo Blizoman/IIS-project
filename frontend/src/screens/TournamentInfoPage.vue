@@ -234,7 +234,10 @@
                     </template>
                     <template #row="{ item }">
                         <template v-if="item">
-                            <td>{{ participantName(item) }}</td>
+                            <td :class="{ 'tournament-info-me': item.id === loggedUserParticipant?.id }">
+                                <span v-if="item.id === loggedUserParticipant?.id" class="tournament-info-me__badge">You</span>
+                                {{ participantName(item) }}
+                            </td>
                             <td>{{ formatDate(item.joinedDate) }}</td>
                             <td class="panel__action-cell">
                                 <button
@@ -337,6 +340,23 @@
 .tournament-info-type {
     font-size: 28px;
     color: var(--color-text-muted);
+}
+
+.tournament-info-me {
+    position: relative;
+    color: var(--color-green);
+}
+
+.tournament-info-me__badge {
+    position: absolute;
+    left: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    padding: 1px 8px;
+    border: 1px solid var(--color-green);
+    border-radius: var(--radius);
+    font-size: 14px;
+    vertical-align: middle;
 }
 
 .tournament-info-request-actions {
