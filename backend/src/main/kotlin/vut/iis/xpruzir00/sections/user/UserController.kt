@@ -122,7 +122,7 @@ class UserController(
 		.map {
 			it.toResponse(
 				teamMemberRepository.findByTeamId(it.id!!),
-				participantRepository.findByTeamId(it.id!!)?.tournament?.id,
+				participantRepository.findByTeamId(it.id!!)?.tournament,
 			)
 		}
 	

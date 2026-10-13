@@ -69,7 +69,18 @@
 
 		<h3>Video</h3>
 
-		TODO: ado kiko
+		<p>
+			<iframe
+				width="560"
+				height="315"
+				src="https://www.youtube.com/embed/8BNP126zgPU"
+				title="Demo video"
+				referrerpolicy="strict-origin-when-cross-origin"
+				allowfullscreen="allowfullscreen"
+			></iframe>
+		</p>
+		<p>TODO: ado kiko</p>
+
 		<p>
 			Přiložte odkaz na komentované video demostrující použití informačního systému. Zaměřte se
 			na případy užití definované zadáním (např. registrace uživatele, správa uživatelů a
@@ -305,7 +316,7 @@
 			<tr>
 				<!-- TODO: this -->
 				<td>Remove user from admins</td>
-				<td>UserAsAdminController.makeAdmin()</td>
+				<td>UserAsAdminController.removeAdmin()</td>
 				<td>Deadmin user; cannot deadmin myself</td>
 			</tr>
 			<tr>
@@ -372,10 +383,29 @@
 			<li>Run <code>make docker-up</code></li>
 		</ul>
 
-		<h3>Database</h3>
-		TODO: jak rozbalit, konfigurovat, inicializovat databázi, ...
+		<h3>Database configuration</h3>
 		<ul>
-			<li></li>
+			<li>
+				PostgreSQL 18 runs in a Docker container (<code>iis-db</code>), nothing to install or
+				configure by hand
+			</li>
+			<li>
+				Sample data (users, teams, tournaments, matches) is inserted by
+				<code>SeedRunner</code> on every backend start; all seeded users have password
+				<code>Password123</code>
+			</li>
+			<li>
+				Schema is deleted and recreated by Hibernate on every backend start
+				(<code>spring.jpa.hibernate.ddl-auto=create</code>), so no SQL script is needed
+			</li>
+			<li>
+				Connection is set by <code>SPRING_DATASOURCE_URL/USERNAME/PASSWORD</code> in
+				<code>docker/docker-compose.&lt;LOGIN&gt;.yml</code>
+			</li>
+			<li>
+				Other database and schema configuration is edited in
+				<code>application.properties</code> and <u>docker files</u>
+			</li>
 		</ul>
 
 		<h2>Known problems</h2>
