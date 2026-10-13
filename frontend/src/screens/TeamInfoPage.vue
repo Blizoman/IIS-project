@@ -116,7 +116,8 @@
                 </template>
                 <template #row="{ item }">
                     <template v-if="item">
-                        <td class="team-info-member__name">
+                        <td class="team-info-member__name" :class="{ 'team-info-me': item.userId === currentUser?.id }">
+                            <span v-if="item.userId === currentUser?.id" class="team-info-me__badge">You</span>
                             {{ item.nickname }}
                             <img
                                 v-if="item.isLeader"
@@ -215,6 +216,22 @@
 
 .team-info-main .team-info-member__name {
     font-size: 28px;
+}
+
+.team-info-me {
+    position: relative;
+    color: var(--color-green);
+}
+
+.team-info-me__badge {
+    position: absolute;
+    left: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    padding: 1px 8px;
+    border: 1px solid var(--color-green);
+    border-radius: var(--radius);
+    font-size: 14px;
 }
 
 .team-info-member__crown {
