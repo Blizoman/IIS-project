@@ -95,9 +95,12 @@
 				<td>View teams / matches / tournaments</td>
 				<td>
 					TeamController.getAll(), getById()<br />MatchController.getAll(), getById()<br />TournamentController.getAll(),
-					getById(), matches()
+					getById(), matches()<br />ParticipantController.getAll()<br />TeamMemberController.getAllTeamMembers()
 				</td>
-				<td>Filters by state, type, sport, title or name; sorts by date and name</td>
+				<td>
+					Filters by state, type, sport, title or name; sorts by date and name; also lists tournament
+					participants and team members
+				</td>
 			</tr>
 			<tr>
 				<td>View results of matches / tournaments</td>
@@ -110,16 +113,12 @@
 					PointController.teamScore(), teamPoints(), userRecordedScore()<br />UserController.getById(),
 					tournamentsAsPlayer(), matches()
 				</td>
-				<td>
-					Sums points per team or user, optionally per tournament or match
-				</td>
+				<td>Sums points per team or user, optionally per tournament or match</td>
 			</tr>
 			<tr>
 				<td>Sign up</td>
 				<td>UserController.register()</td>
-				<td>
-					Hashes password; checks for nickname duplications; logs in user
-				</td>
+				<td>Hashes password; checks for nickname duplications; logs in user</td>
 			</tr>
 		</table>
 
@@ -131,6 +130,24 @@
 				<th>Description</th>
 			</tr>
 			<tr>
+				<td>View my teams / matches / tournaments</td>
+				<td>
+					TeamController.getAll() (showMine)<br />MatchController.mine()<br />TournamentController.mineParticipated(),
+					mineCreated()
+				</td>
+				<td>
+					Includes matches and tournaments played directly or by team user is member of<br />Teams
+					filter by active and name<br />Matches filter by state and tournament title<br />Tournaments
+					filter by state, approved state, participant type, sport and title<br />All sort by date and
+					name
+				</td>
+			</tr>
+			<tr>
+				<td>Join tournament</td>
+				<td>ParticipantController.add()</td>
+				<td>Solo tournaments only; only before tournament start; waits for approval</td>
+			</tr>
+			<tr>
 				<td>Log in / out</td>
 				<td>
 					AuthController.login()<br />UserAuther.loadUserByUsername()<br />SecurityConfig.securityFilterChain()
@@ -138,25 +155,6 @@
 				<td>
 					Deactivated account is refused; session kept in cookie; logout invalidates session
 					and deletes JSESSIONID cookie
-				</td>
-			</tr>
-			<tr>
-				<td>Edit my profile</td>
-				<td>UserController.me(), updateNickname(), updatePassword()</td>
-				<td>
-					Requires current password; new nickname refreshes session; duplicate nickname gives
-					conflict
-				</td>
-			</tr>
-			<tr>
-				<td>View my teams / matches / tournaments</td>
-				<td>
-					TeamController.getAll() (showMine)<br />MatchController.mine()<br />TournamentController.mineParticipated(),
-					mineCreated()
-				</td>
-				<td>
-					Includes matches and tournaments played directly or through team; same filters as
-					public lists
 				</td>
 			</tr>
 			<tr>
@@ -173,10 +171,11 @@
 				</td>
 			</tr>
 			<tr>
-				<td>Join tournament</td>
-				<td>ParticipantController.add()</td>
+				<td>Edit my profile</td>
+				<td>UserController.me(), updateNickname(), updatePassword()</td>
 				<td>
-					Solo tournaments only; only before tournament start; participant waits for approval
+					Requires current password; new nickname refreshes session; duplicate nickname gives
+					conflict
 				</td>
 			</tr>
 		</table>
@@ -189,34 +188,31 @@
 				<th>Description</th>
 			</tr>
 			<tr>
-				<td>Edit team info</td>
-				<td>TeamController.updateName(), updateLogo()</td>
-				<td>Logo index must be in allowed range</td>
+				<td>Delete team</td>
+				<td>TeamController.delete()</td>
+				<td>Refused when team participates in tournament</td>
 			</tr>
 			<tr>
 				<td>Add member</td>
 				<td>TeamMemberController.add()<br />UserController.getAll()</td>
-				<td>
-					Refused when team is registered to tournament; duplicate member gives conflict; user
-					list can hide current members
-				</td>
+				<td>Refused when team participates in tournament; duplicate member gives conflict</td>
 			</tr>
 			<tr>
 				<td>Remove member</td>
 				<td>TeamMemberController.remove()</td>
-				<td>Refused when team is registered to tournament</td>
+				<td>Refused when team participates in tournament</td>
 			</tr>
 			<tr>
-				<td>Delete team</td>
-				<td>TeamController.delete()</td>
-				<td>Refused when team is registered to tournament; removes members first</td>
+				<td>Edit team info</td>
+				<td>TeamController.updateName(), updateLogo()</td>
+				<td>Logo index must be in allowed range</td>
 			</tr>
 			<tr>
 				<td>Join tournament</td>
 				<td>ParticipantController.add()</td>
 				<td>
 					Team tournaments only; only before tournament start; team must be active, not
-					registered yet and have exact member count
+					registered yet and have allowed member count; waits for approval
 				</td>
 			</tr>
 		</table>
@@ -229,17 +225,9 @@
 				<th>Description</th>
 			</tr>
 			<tr>
-				<td>Edit tournament info</td>
-				<td>TournamentController.updateDescription(), updatePrize(), updateSchedule()</td>
-				<td>Start must be before end</td>
-			</tr>
-			<tr>
 				<td>Delete tournament</td>
 				<td>TournamentController.delete()</td>
-				<td>
-					In one transaction deletes points, match participants, matches, participants,
-					tournament
-				</td>
+				<td>Deletes points, match participants, matches, participants, tournament</td>
 			</tr>
 			<tr>
 				<td>Approve / reject / delete participant</td>
@@ -250,9 +238,30 @@
 				<td>Start tournament</td>
 				<td>TournamentController.start(), generateBracket(), attachCompetitor()</td>
 				<td>
-					Needs approved, not started, not ended tournament and even non-zero approved
+					Needs approved, not started, not ended tournament and even non-zero even approved
 					participants; shuffles participants, creates matches round by round, extra
-					participants skip to next round
+					participants advance to next round
+				</td>
+			</tr>
+			<tr>
+				<td>Add point</td>
+				<td>PointController.create()</td>
+				<td>Records who scored; only while match is ongoing</td>
+			</tr>
+			<tr>
+				<!-- TODO: this -->
+				<td>Delete point</td>
+				<td>PointController.delete()</td>
+				<td>Removes recorded point</td>
+			</tr>
+			<tr>
+				<td>Finish match</td>
+				<td>
+					MatchController.endMatch(), determineWinner()<br />MatchFinisher.advanceOrEndTournament()
+				</td>
+				<td>
+					Sums points of both sides; draw refused; winner goes to next round match; after last
+					round finishes tournament and deactivates tournament's teams
 				</td>
 			</tr>
 			<tr>
@@ -261,19 +270,15 @@
 				<td>Match must not be started and must have exactly 2 participants</td>
 			</tr>
 			<tr>
-				<td>Add point</td>
-				<td>PointController.create()</td>
-				<td>Only while match is ongoing; records who scored</td>
+				<!-- TODO: this -->
+				<td>Set match schedule</td>
+				<td>MatchController.updateSchedule()</td>
+				<td>Dates must be ordered and inside tournament dates</td>
 			</tr>
 			<tr>
-				<td>Finish match</td>
-				<td>
-					MatchController.endMatch(), determineWinner()<br />MatchFinisher.advanceOrEndTournament()
-				</td>
-				<td>
-					Draw refused; sums points of both sides; winner goes to next round match; after last
-					round finishes tournament
-				</td>
+				<td>Edit tournament info</td>
+				<td>TournamentController.updateDescription(), updatePrize(), updateSchedule()</td>
+				<td>Start must be before end</td>
 			</tr>
 			<tr>
 				<td>Disqualify participant</td>
@@ -281,10 +286,7 @@
 					ParticipantController.disqualify()<br />MatchFinisher.disqualify(),
 					finishWithForcedResult()
 				</td>
-				<td>
-					Opponent wins latest match with forced 3 points, participant is marked disqualified,
-					winner advances
-				</td>
+				<td>Opponent wins latest match 3-0, participant is marked disqualified</td>
 			</tr>
 		</table>
 
@@ -296,9 +298,15 @@
 				<th>Description</th>
 			</tr>
 			<tr>
-				<td>Display all users</td>
-				<td>UserController.getAll()</td>
-				<td>Filters by nickname; pages result</td>
+				<td>Promote user to admin</td>
+				<td>UserAsAdminController.makeAdmin()</td>
+				<td>Make user admin</td>
+			</tr>
+			<tr>
+				<!-- TODO: this -->
+				<td>Remove user from admins</td>
+				<td>UserAsAdminController.makeAdmin()</td>
+				<td>Deadmin user; cannot deadmin myself</td>
 			</tr>
 			<tr>
 				<td>Activate user</td>
@@ -308,22 +316,22 @@
 			<tr>
 				<td>Deactivate user</td>
 				<td>UserAsAdminController.deactivate()</td>
-				<td>Cannot deactivate self; deactivated user cannot log in</td>
+				<td>Deactivates user; cannot deactivate myself</td>
 			</tr>
 			<tr>
-				<td>Promote user to admin</td>
-				<td>UserAsAdminController.makeAdmin()</td>
-				<td>Cannot change own admin role</td>
+				<td>Display all users</td>
+				<td>UserController.getAll()</td>
+				<td>Display all; filters by nickname</td>
 			</tr>
 			<tr>
 				<td>Approve tournament</td>
 				<td>TournamentController.approve()</td>
-				<td>Unapproved tournament cannot start</td>
+				<td>Allow tournament</td>
 			</tr>
 			<tr>
 				<td>Reject tournament</td>
 				<td>TournamentController.reject()</td>
-				<td>Rejected tournament cannot start</td>
+				<td>Reject tournament</td>
 			</tr>
 		</table>
 
