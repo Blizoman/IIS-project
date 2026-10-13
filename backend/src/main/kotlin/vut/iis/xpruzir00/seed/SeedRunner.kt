@@ -89,12 +89,15 @@ class SeedRunner(
 			progress == Progress.FINISHED
 		val minCount =
 			if (progress == Progress.ONGOING_EARLY || progress == Progress.ONGOING_LATE) 4 else 2
-		val possibleCounts =
-			participantCounts.filter { it >= minCount && (!needsStart || it % 2 == 0) }
-		val approvedCount = possibleCounts[i % possibleCounts.size]
 		val peopleInTeam =
 			if (participantType == ParticipantType.TEAM) teamSizes[i % teamSizes.size] else null
 		val extraParticipants = if (i % 3 == 0) 2 else 0
+		val possibleCounts = participantCounts.filter {
+			it >= minCount &&
+				(!needsStart || it % 2 == 0) &&
+				(it + extraParticipants) * (peopleInTeam ?: 1) <= users.size
+		}
+		val approvedCount = possibleCounts[i % possibleCounts.size]
 		
 		val tournament = tournamentSeeder.create(
 			creator = creator,
@@ -172,8 +175,7 @@ class SeedRunner(
 		users.shuffled(seedRandom).take(totalCount)
 			.map { participantSeeder.registerSolo(tournamentId, it) }
 	} else {
-		(1..totalCount).map {
-			val members = users.shuffled(seedRandom).take(peopleInTeam!!)
+		users.shuffled(seedRandom).chunked(peopleInTeam!!).take(totalCount).map { members ->
 			val team = teamSeeder.createTeam(members)
 			teamsCreated++
 			participantSeeder.registerTeam(tournamentId, team, members.first())
