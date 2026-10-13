@@ -1,6 +1,6 @@
 <mxfile host="65bd71144e">
     <diagram id="abOVNTtJt-uH8HBFs1aP" name="Page-1">
-        <mxGraphModel dx="641" dy="619" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0">
+        <mxGraphModel dx="453" dy="451" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0">
             <root>
                 <mxCell id="0"/>
                 <mxCell id="1" parent="0"/>
@@ -317,6 +317,15 @@
                     <mxGeometry relative="1" as="geometry">
                         <mxPoint x="900" y="670" as="sourcePoint"/>
                         <mxPoint x="820" y="708" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="XJ4TKIlb4RsRcPQ1gBIJ-1" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;verticalAlign=top;" value="&lt;div&gt;Demote admin to user&lt;/div&gt;" vertex="1">
+                    <mxGeometry height="50" width="100" x="310" y="540" as="geometry"/>
+                </mxCell>
+                <mxCell id="XJ4TKIlb4RsRcPQ1gBIJ-2" edge="1" parent="1" source="XJ4TKIlb4RsRcPQ1gBIJ-1" style="endArrow=none;html=1;exitX=1;exitY=1;exitDx=0;exitDy=0;startArrow=classic;startFill=1;" target="PDI9EG7h_RDlesjYqBRY-27" value="">
+                    <mxGeometry height="50" relative="1" width="50" as="geometry">
+                        <mxPoint x="400" y="580" as="sourcePoint"/>
+                        <mxPoint x="460" y="580" as="targetPoint"/>
                     </mxGeometry>
                 </mxCell>
             </root>
