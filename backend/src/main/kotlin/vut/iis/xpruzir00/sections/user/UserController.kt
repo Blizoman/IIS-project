@@ -29,6 +29,8 @@ import vut.iis.xpruzir00.sections.match.MatchResponse
 import vut.iis.xpruzir00.sections.match.toResponse
 import vut.iis.xpruzir00.sections.matchparticipant.MatchParticipantRepository
 import vut.iis.xpruzir00.sections.participant.ParticipantRepository
+import vut.iis.xpruzir00.sections.team.TeamResponse
+import vut.iis.xpruzir00.sections.team.toResponse
 import vut.iis.xpruzir00.sections.teammember.TeamMemberRepository
 import vut.iis.xpruzir00.sections.tournament.TournamentRepository
 import vut.iis.xpruzir00.sections.tournament.TournamentResponse
@@ -107,6 +109,21 @@ class UserController(
 
 		return ResponseEntity.ok(user.toResponse())
 	}
+	
+	@GetMapping(ApiUrls.User.TEAMS)
+	fun teams(
+		@PathVariable("id") userId: UUID,
+		@RequestParam(required = false) wantActive: Boolean?,
+	): List<TeamResponse> = teamMemberRepository.findByUserId(userId)
+		.map { it.team }
+		.distinct()
+		.filter { wantActive == null || it.isActive == wantActive }
+		.map {
+			it.toResponse(
+				teamMemberRepository.findByTeamId(it.id!!),
+				participantRepository.findByTeamId(it.id!!)?.tournament?.id,
+			)
+		}
 	
 	@GetMapping(ApiUrls.User.TOURNAMENTS_AS_PLAYER)
 	fun tournamentsAsPlayer(
