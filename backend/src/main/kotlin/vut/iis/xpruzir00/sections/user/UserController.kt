@@ -26,7 +26,7 @@ import vut.iis.xpruzir00.helpers.normalizedForSearch
 import vut.iis.xpruzir00.helpers.toPage
 import vut.iis.xpruzir00.sections.match.MatchRepository
 import vut.iis.xpruzir00.sections.match.MatchResponse
-import vut.iis.xpruzir00.sections.match.toResponse
+import vut.iis.xpruzir00.sections.match.MatchResponseBuilder
 import vut.iis.xpruzir00.sections.matchparticipant.MatchParticipantRepository
 import vut.iis.xpruzir00.sections.participant.ParticipantRepository
 import vut.iis.xpruzir00.sections.teammember.TeamMemberRepository
@@ -49,6 +49,7 @@ class UserController(
 	private val participantRepository: ParticipantRepository,
 	private val tournamentRepository: TournamentRepository,
 	private val matchRepository: MatchRepository,
+	private val matchResponseBuilder: MatchResponseBuilder,
 	private val matchParticipantRepository: MatchParticipantRepository,
 ) {
 	@PostMapping(ApiUrls.User.REGISTER)
@@ -149,9 +150,8 @@ class UserController(
 			.map { it.match.id!! }
 			.distinct()
 		
-		return matchRepository.findAllById(matchIds)
-			.filter { state == null || it.state == state }
-			.map { it.toResponse() }
+		return matchResponseBuilder
+			.build(matchRepository.findAllById(matchIds).filter { state == null || it.state == state })
 			.toPage(pageable)
 	}
 

@@ -57,6 +57,7 @@ class MatchController(
 	private val userRepository: UserRepository,
 	private val pointRepository: PointRepository,
 	private val matchFinisher: MatchFinisher,
+	private val matchResponseBuilder: MatchResponseBuilder,
 ) {
 	@GetMapping(ApiUrls.Match.GET_ALL)
 	fun getAll(
@@ -70,30 +71,21 @@ class MatchController(
 			if (state != null) matchRepository.findByState(state)
 			else matchRepository.findAll()
 		
-		return matches
-			.filterByTournamentTitle(wantedTournamentTitleQuery)
-			.map { it.toResponse() }
+		return matchResponseBuilder.build(matches.filterByTournamentTitle(wantedTournamentTitleQuery))
 			.toPage(matchOrder(sortDate, sortName), pageable)
 	}
 
 	@GetMapping(ApiUrls.Match.GET_BY_ID)
 	fun getById(@PathVariable id: UUID): ResponseEntity<MatchResponse> {
 		val match = matchRepository.findById(id).orNotFound()
-		return ResponseEntity.ok(match.toResponse())
+		return ResponseEntity.ok(matchResponseBuilder.build(listOf(match)).single())
 	}
 	
 	@GetMapping(ApiUrls.Match.PARTICIPANTS)
-	fun participants(@PathVariable id: UUID): List<MatchParticipantResponse> =
-		matchParticipantRepository.findByMatchId(id).map {
-			MatchParticipantResponse(
-				participantId = it.participant.id!!,
-				displayName = it.participant.team?.name ?: it.participant.user?.nickname
-						?: throw IllegalStateException("Name required"),
-				logo = it.participant.team?.logo,
-				teamId = it.participant.team?.id,
-				userId = it.participant.user?.id,
-			)
-		}
+	fun participants(@PathVariable id: UUID): List<MatchParticipantResponse> {
+		val match = matchRepository.findById(id).orNotFound()
+		return matchResponseBuilder.build(listOf(match)).single().participants
+	}
 	
 	@GetMapping(ApiUrls.Match.MINE)
 	fun mine(
@@ -116,10 +108,11 @@ class MatchController(
 			.map { it.match.id!! }
 			.distinct()
 		
-		return matchRepository.findAllById(matchIds)
+		val matches = matchRepository.findAllById(matchIds)
 			.filter { state == null || it.state == state }
 			.filterByTournamentTitle(wantedTournamentTitleQuery)
-			.map { it.toResponse() }
+		
+		return matchResponseBuilder.build(matches)
 			.toPage(matchOrder(sortDate, sortName), pageable)
 	}
 	
@@ -161,10 +154,10 @@ class MatchController(
 	
 	private fun determineWinner(match: Match): Participant? {
 		val (mp1, mp2) = matchParticipantRepository.findByMatchId(match.id!!)
-		val points = pointRepository.findByMatchParticipantMatchId(match.id!!)
+		val scores = pointRepository.findByMatchParticipantMatchId(match.id!!).scoresByParticipant()
 		
-		val mp1Score = points.filter { it.matchParticipant.id == mp1.id }.sumOf { it.value }
-		val mp2Score = points.filter { it.matchParticipant.id == mp2.id }.sumOf { it.value }
+		val mp1Score = scores[match.id to mp1.participant.id] ?: 0
+		val mp2Score = scores[match.id to mp2.participant.id] ?: 0
 		
 		return when {
 			mp1Score > mp2Score -> mp1.participant
