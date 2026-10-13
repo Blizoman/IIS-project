@@ -27,6 +27,7 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://iis-db:5432/iis_db
       SPRING_DATASOURCE_USERNAME: iis_db_username
       SPRING_DATASOURCE_PASSWORD: viherni_tim
+      APP_CORS_ALLOWED_ORIGIN: https://iis-xpruzir00.teslaram.me
     ports:
       - "8080:8080"
     depends_on:
