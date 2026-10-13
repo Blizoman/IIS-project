@@ -1,82 +1,376 @@
-<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN"
-    "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd">
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd">
 <html>
-<head>
-    <meta http-equiv="content-type" content="text/html; charset=utf-8"/>
-    <title>Project IIS</title>
-    <style type="text/css">
-    	table { border-collapse: collapse; }
-    	td, th { border: 1px solid black; padding: 0.3em 0.5em; text-align: left; }
-    	dt { font-weight: bold; margin-top: 0.5em; }
-    </style>
-</head>
-<body>
+	<head>
+		<meta http-equiv="content-type" content="text/html; charset=utf-8" />
+		<title>Project IIS</title>
+		<style type="text/css">
+			table {
+				border-collapse: collapse;
+			}
+			td,
+			th {
+				border: 1px solid black;
+				padding: 0.3em 0.5em;
+				text-align: left;
+			}
+			dt {
+				font-weight: bold;
+				margin-top: 0.5em;
+			}
+		</style>
+	</head>
+	<body>
+		<h1>Studentské turnaje</h1>
 
-<h1>Studentské turnaje</h1>
+		<dl>
+			<dt>Authors</dt>
+			<dd>
+				Roman Pružinský
+				<a href="mailto:xpruzir00@stud.fit.vutbr.cz">xpruzir00@stud.fit.vutbr.cz</a> - Leader,
+				project settings, backend, documentation
+			</dd>
+			<dd>
+				Andrej Bližnák
+				<a href="mailto:xblizna00@stud.fit.vutbr.cz">xblizna00@stud.fit.vutbr.cz</a> - Frontend,
+				video
+			</dd>
+			<dd>
+				Kristián Valjent
+				<a href="mailto:xvaljek00@stud.fit.vutbr.cz">xvaljek00@stud.fit.vutbr.cz</a> - Frontend,
+				video
+			</dd>
+			<dt>Application URL</dt>
+			<dd><a href="https://IIS-xpruzir00.teslaram.me">https://IIS-xpruzir00.teslaram.me</a></dd>
+			<dd>
+				<a href="https://IIS-xvaljek00.teslaram.me">https://IIS-xvaljek00.teslaram.me</a>
+				(alternative if the <b>first link</b> doesn't work)
+			</dd>
+		</dl>
 
-<dl>
-	<dt>Authors</dt>
-	<dd>Roman Pružinský
-	    <a href="mailto:xpruzir00@stud.fit.vutbr.cz">xpruzir00@stud.fit.vutbr.cz</a> -
-		Leader, project settings, backend, documentation
-	</dd>
-	<dd>Andrej Bližnák
-	    <a href="mailto:xblizna00@stud.fit.vutbr.cz">xblizna00@stud.fit.vutbr.cz</a> - 
-		Frontend, video
-	</dd>
-  <dd>Kristián Valjent
-	    <a href="mailto:xvaljek00@stud.fit.vutbr.cz">xvaljek00@stud.fit.vutbr.cz</a> - 
-		Frontend, video
-	</dd>
-	<dt>Application URL</dt>
-	<dd><a href="https://IIS-xpruzir00.teslaram.me">https://IIS-xpruzir00.teslaram.me</a></dd>
-	<dd><a href="https://IIS-xvaljek00.teslaram.me">https://IIS-xvaljek00.teslaram.me</a> (alternative if the <b>first link</b> doesn't work)</dd>
-</dl>
+		<h2>System users for testing</h2>
+		<table>
+			<tr>
+				<th>Login</th>
+				<th>Password</th>
+				<th>Role</th>
+			</tr>
+			<tr>
+				<td>silvia</td>
+				<td>Password123</td>
+				<td>Administrator</td>
+			</tr>
+			<tr>
+				<td>eva</td>
+				<td>Password123</td>
+				<td>Registered user</td>
+			</tr>
+		</table>
+		<p><img src="usecase_diagram.png" alt="Use Case Diagram" /></p>
 
-<h2>System users for testing</h2>
-<table>
-<tr><th>Login</th><th>Password</th><th>Role</th></tr>
-<tr><td>silvia</td><td>Password123</td><td>Administrator</td></tr>
-<tr><td>eva</td><td>Password123</td><td>Registered user</td></tr>
-</table>
-<p><img src="usecase_diagram.png" alt="Use Case Diagram"/></p>
+		<h3>Video</h3>
 
-<h3>Video</h3>
+		TODO: ado kiko
+		<p>
+			Přiložte odkaz na komentované video demostrující použití informačního systému. Zaměřte se
+			na případy užití definované zadáním (např. registrace uživatele, správa uživatelů a
+			činnosti jednotlivých rolí). Video nahrajte například na VUT Google Drive, kde ho bude
+			možné přímo spustit z odkazu.
+		</p>
 
-TODO: ado kiko
-<p>Přiložte odkaz na komentované video demostrující použití informačního systému. Zaměřte se na případy užití definované zadáním (např. registrace uživatele, správa uživatelů a činnosti jednotlivých rolí). Video nahrajte například na VUT Google Drive, kde ho bude možné přímo spustit z odkazu.</p> 
+		<h2>Implementation</h2>
+		<p>
+			Backend files are in
+			<code>backend/src/main/kotlin/vut/iis/xpruzir00/sections/&lt;table&gt;/</code>.
+			Authorization of every endpoint is in <code>security/SecurityConfig.kt</code>.
+		</p>
 
-<h2>Implementation</h2>
-<p>Stručná dokumentace k implementaci, která popisuje, které části projektu (např. PHP skripty) implementují jednotlivé případy použití.</p>
+		<h3>Unregistered user</h3>
+		<table>
+			<tr>
+				<th>Use case</th>
+				<th>Code location</th>
+				<th>Description</th>
+			</tr>
+			<tr>
+				<td>View teams / matches / tournaments</td>
+				<td>
+					TeamController.getAll(), getById()<br />MatchController.getAll(), getById()<br />TournamentController.getAll(),
+					getById(), matches()
+				</td>
+				<td>Filters by state, type, sport, title or name; sorts by date and name</td>
+			</tr>
+			<tr>
+				<td>View results of matches / tournaments</td>
+				<td>MatchController.getById(), participants()<br />PointController.getAllPoints()</td>
+				<td>Shows matches with participants and their points</td>
+			</tr>
+			<tr>
+				<td>View points scored by the user / team</td>
+				<td>
+					PointController.teamScore(), teamPoints(), userRecordedScore()<br />UserController.getById(),
+					tournamentsAsPlayer(), matches()
+				</td>
+				<td>
+					Sums points per team or user, optionally per tournament or match
+				</td>
+			</tr>
+			<tr>
+				<td>Sign up</td>
+				<td>UserController.register()</td>
+				<td>
+					Hashes password; checks for nickname duplications; logs in user
+				</td>
+			</tr>
+		</table>
 
-<h3>Database</h3>
+		<h3>Registered user</h3>
+		<table>
+			<tr>
+				<th>Use case</th>
+				<th>Code location</th>
+				<th>Description</th>
+			</tr>
+			<tr>
+				<td>Log in / out</td>
+				<td>
+					AuthController.login()<br />UserAuther.loadUserByUsername()<br />SecurityConfig.securityFilterChain()
+				</td>
+				<td>
+					Deactivated account is refused; session kept in cookie; logout invalidates session
+					and deletes JSESSIONID cookie
+				</td>
+			</tr>
+			<tr>
+				<td>Edit my profile</td>
+				<td>UserController.me(), updateNickname(), updatePassword()</td>
+				<td>
+					Requires current password; new nickname refreshes session; duplicate nickname gives
+					conflict
+				</td>
+			</tr>
+			<tr>
+				<td>View my teams / matches / tournaments</td>
+				<td>
+					TeamController.getAll() (showMine)<br />MatchController.mine()<br />TournamentController.mineParticipated(),
+					mineCreated()
+				</td>
+				<td>
+					Includes matches and tournaments played directly or through team; same filters as
+					public lists
+				</td>
+			</tr>
+			<tr>
+				<td>Create team</td>
+				<td>TeamController.create()</td>
+				<td>Creates team with default name and random logo; creator becomes team manager</td>
+			</tr>
+			<tr>
+				<td>Create tournament</td>
+				<td>TournamentController.create()</td>
+				<td>
+					Start must be before end; people in team required only for team tournament; creator
+					becomes tournament manager; waits for admin approval
+				</td>
+			</tr>
+			<tr>
+				<td>Join tournament</td>
+				<td>ParticipantController.add()</td>
+				<td>
+					Solo tournaments only; only before tournament start; participant waits for approval
+				</td>
+			</tr>
+		</table>
 
-<p><img src="database_diagram.png" alt="ERD"/></p>
+		<h3>Team manager</h3>
+		<table>
+			<tr>
+				<th>Use case</th>
+				<th>Code location</th>
+				<th>Description</th>
+			</tr>
+			<tr>
+				<td>Edit team info</td>
+				<td>TeamController.updateName(), updateLogo()</td>
+				<td>Logo index must be in allowed range</td>
+			</tr>
+			<tr>
+				<td>Add member</td>
+				<td>TeamMemberController.add()<br />UserController.getAll()</td>
+				<td>
+					Refused when team is registered to tournament; duplicate member gives conflict; user
+					list can hide current members
+				</td>
+			</tr>
+			<tr>
+				<td>Remove member</td>
+				<td>TeamMemberController.remove()</td>
+				<td>Refused when team is registered to tournament</td>
+			</tr>
+			<tr>
+				<td>Delete team</td>
+				<td>TeamController.delete()</td>
+				<td>Refused when team is registered to tournament; removes members first</td>
+			</tr>
+			<tr>
+				<td>Join tournament</td>
+				<td>ParticipantController.add()</td>
+				<td>
+					Team tournaments only; only before tournament start; team must be active, not
+					registered yet and have exact member count
+				</td>
+			</tr>
+		</table>
 
-<h2>Installation</h2>
+		<h3>Tournament manager</h3>
+		<table>
+			<tr>
+				<th>Use case</th>
+				<th>Code location</th>
+				<th>Description</th>
+			</tr>
+			<tr>
+				<td>Edit tournament info</td>
+				<td>TournamentController.updateDescription(), updatePrize(), updateSchedule()</td>
+				<td>Start must be before end</td>
+			</tr>
+			<tr>
+				<td>Delete tournament</td>
+				<td>TournamentController.delete()</td>
+				<td>
+					In one transaction deletes points, match participants, matches, participants,
+					tournament
+				</td>
+			</tr>
+			<tr>
+				<td>Approve / reject / delete participant</td>
+				<td>ParticipantController.approve(), reject(), delete()</td>
+				<td>Only before tournament start</td>
+			</tr>
+			<tr>
+				<td>Start tournament</td>
+				<td>TournamentController.start(), generateBracket(), attachCompetitor()</td>
+				<td>
+					Needs approved, not started, not ended tournament and even non-zero approved
+					participants; shuffles participants, creates matches round by round, extra
+					participants skip to next round
+				</td>
+			</tr>
+			<tr>
+				<td>Start match</td>
+				<td>MatchController.startMatch()</td>
+				<td>Match must not be started and must have exactly 2 participants</td>
+			</tr>
+			<tr>
+				<td>Add point</td>
+				<td>PointController.create()</td>
+				<td>Only while match is ongoing; records who scored</td>
+			</tr>
+			<tr>
+				<td>Finish match</td>
+				<td>
+					MatchController.endMatch(), determineWinner()<br />MatchFinisher.advanceOrEndTournament()
+				</td>
+				<td>
+					Draw refused; sums points of both sides; winner goes to next round match; after last
+					round finishes tournament
+				</td>
+			</tr>
+			<tr>
+				<td>Disqualify participant</td>
+				<td>
+					ParticipantController.disqualify()<br />MatchFinisher.disqualify(),
+					finishWithForcedResult()
+				</td>
+				<td>
+					Opponent wins latest match with forced 3 points, participant is marked disqualified,
+					winner advances
+				</td>
+			</tr>
+		</table>
 
-<h3>Software requirements</h3>
-<ul>
-	<li>Docker Compose: 2.1+</li>
-	<li>Java (JDK): 21</li>
-	<li>GNU make: 3.81+</li>
-</ul>
+		<h3>Admin</h3>
+		<table>
+			<tr>
+				<th>Use case</th>
+				<th>Code location</th>
+				<th>Description</th>
+			</tr>
+			<tr>
+				<td>Display all users</td>
+				<td>UserController.getAll()</td>
+				<td>Filters by nickname; pages result</td>
+			</tr>
+			<tr>
+				<td>Activate user</td>
+				<td>UserAsAdminController.activate()</td>
+				<td>Deactivated user can log in again</td>
+			</tr>
+			<tr>
+				<td>Deactivate user</td>
+				<td>UserAsAdminController.deactivate()</td>
+				<td>Cannot deactivate self; deactivated user cannot log in</td>
+			</tr>
+			<tr>
+				<td>Promote user to admin</td>
+				<td>UserAsAdminController.makeAdmin()</td>
+				<td>Cannot change own admin role</td>
+			</tr>
+			<tr>
+				<td>Approve tournament</td>
+				<td>TournamentController.approve()</td>
+				<td>Unapproved tournament cannot start</td>
+			</tr>
+			<tr>
+				<td>Reject tournament</td>
+				<td>TournamentController.reject()</td>
+				<td>Rejected tournament cannot start</td>
+			</tr>
+		</table>
 
-<h3>Server installation</h3>
-<ul>
-	<li>Copy project files to server</li>
-	<li>In <code>docker/.env</code> set <code>LOGIN</code> (<code>xpruzir00</code> || <code>xvaljek00</code>)</li>
-	<li>Run <code>make docker-up</code></li>
-</ul>
+		<h3>Time</h3>
+		<table>
+			<tr>
+				<th>Use case</th>
+				<th>Code location</th>
+				<th>Description</th>
+			</tr>
+			<tr>
+				<td>Automatic logout</td>
+				<td>application.properties (server.servlet.session.timeout)</td>
+				<td>Session expires after N minutes of inactivity</td>
+			</tr>
+		</table>
 
-<h3>Database</h3>
-TODO: this
-<ul>
-	<li></li>
-</ul>
+		<h3>Database</h3>
 
-<h2>Known problems</h2>
-<p><i>Due to time constraints</i>, the bracket displays properly only up to 32 teams.</p>
+		<p><img src="database_diagram.png" alt="ERD" /></p>
 
-</body>
+		<h2>Installation</h2>
+
+		<h3>Software requirements</h3>
+		<ul>
+			<li>Docker Compose: 2.1+</li>
+			<li>Java (JDK): 21</li>
+			<li>GNU make: 3.81+</li>
+		</ul>
+
+		<h3>Server installation</h3>
+		<ul>
+			<li>Copy project files to server</li>
+			<li>
+				In <code>docker/.env</code> set <code>LOGIN</code> (<code>xpruzir00</code> ||
+				<code>xvaljek00</code>)
+			</li>
+			<li>Run <code>make docker-up</code></li>
+		</ul>
+
+		<h3>Database</h3>
+		TODO: jak rozbalit, konfigurovat, inicializovat databázi, ...
+		<ul>
+			<li></li>
+		</ul>
+
+		<h2>Known problems</h2>
+		<p><i>Due to time constraints</i>, the bracket displays properly only up to 32 teams.</p>
+	</body>
 </html>
