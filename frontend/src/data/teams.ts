@@ -3,6 +3,7 @@ import { userApi } from '../sections/user/userApi'
 import type { TeamResponse } from '../sections/team/bodyClasses'
 import { PAGE_SIZE } from '../helpers/useStatePaging'
 import { formatDate } from './filters'
+import type { SortParams } from './sortCycle'
 import { getTournamentTitles } from './tournaments'
 
 export interface TeamRow {
@@ -39,11 +40,12 @@ function toRow(t: TeamResponse, titles: Map<string, string>): TeamRow {
 }
 
 /**
- * Loads one backend page of teams as list rows, active teams first
+ * Loads one backend page of teams as list rows
  * @param page 0-based page index
  * @param wantActive omit/`undefined` = all, `true` = only active, `false` = only inactive
  * @param nameQuery substring against team name, searched across the whole backend dataset (not just
  * loaded pages)
+ * @param sort backend `sortDate` and `sortName`, omit = unsorted
  * @returns `TeamPage` - 200
  *
  * Errors: rejects when request fails (no codes expected, endpoint is public)
@@ -52,6 +54,7 @@ export async function getTeamsPage(
 	page: number,
 	wantActive?: boolean,
 	nameQuery?: string,
+	sort?: SortParams,
 ): Promise<TeamPage> {
 	const [result, titles] = await Promise.all([
 		teamApi.getAll({
@@ -59,6 +62,7 @@ export async function getTeamsPage(
 			size: PAGE_SIZE,
 			wantActive,
 			wantedNameQuery: nameQuery,
+			...sort,
 		}),
 		getTournamentTitles(),
 	])

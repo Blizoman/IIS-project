@@ -5,6 +5,7 @@ import { PAGE_SIZE, type StatePage } from '../helpers/useStatePaging'
 import type { EventState } from '../states/eventState'
 import type { ListFilter } from './filters'
 import { FILTER_BY_STATE, formatDateMeet, formatDate } from './filters'
+import type { SortParams } from './sortCycle'
 
 export interface TournamentRow {
 	id: string
@@ -54,6 +55,7 @@ export type TournamentScope = 'all' | 'created' | 'participating'
  * @param titleQuery substring against tournament title, searched across the whole backend dataset
  * (not just loaded pages)
  * @param scope 'all' (default), 'created' (mineCreated) or 'participating' (mineParticipated)
+ * @param sort backend `sortDate` and `sortName`, omit = unsorted
  * @returns `StatePage<TournamentRow>` - 200
  *
  * Errors: rejects when request fails (no codes expected for 'all', which is public;
@@ -64,8 +66,9 @@ export async function getTournamentsPage(
 	page: number,
 	titleQuery?: string,
 	scope: TournamentScope = 'all',
+	sort?: SortParams,
 ): Promise<StatePage<TournamentRow>> {
-	const params = { wantedState: state, wantedTitleQuery: titleQuery, page, size: PAGE_SIZE }
+	const params = { wantedState: state, wantedTitleQuery: titleQuery, ...sort, page, size: PAGE_SIZE }
 	const result =
 		scope === 'created'
 			? await tournamentApi.mineCreated(params)
