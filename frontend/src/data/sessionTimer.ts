@@ -3,16 +3,14 @@ import axios, { type InternalAxiosRequestConfig } from 'axios'
 import { api } from '../helpers/apiClient'
 import { ApiUrls } from '../config/apiUrls'
 import { currentUser, refreshSession } from './session'
+import { router } from '../router'
 
-// Backend logs user out after SESSION_TIMEOUT_MS without requests
-// (`server.servlet.session.timeout` in application.properties - keep both in sync).
-// Clicks don't count, only requests, so the frontend counts the same time itself
-// and warns WARNING_BEFORE_MS before the end.
-const SESSION_TIMEOUT_MS = 3 * 60 * 1000
-const WARNING_BEFORE_MS = 30 * 1000
+// in how many ms user will be logged out
+const SESSION_TIMEOUT_MS = 15 * 60 * 1000
+// how many ms before logging out will user be warned
+const WARNING_BEFORE_MS = 60 * 1000
 
-// GET endpoints that require login (SecurityConfig.kt) - only requests that surely
-// touch the session restart the timer, public GETs might not
+// GET endpoints which require login (reset session timer)
 const AUTH_GET_URLS: string[] = [
 	ApiUrls.User.ME,
 	ApiUrls.User.GET_ALL,
@@ -21,19 +19,20 @@ const AUTH_GET_URLS: string[] = [
 	ApiUrls.Tournament.MINE_CREATED,
 ]
 
-// seconds until logout while warning is shown, null = no warning
+// seconds until logout while warning is shown
 export const sessionWarningSeconds = ref<number | null>(null)
 
 // when backend session should expire
 let expiresAt = Date.now() + SESSION_TIMEOUT_MS
 let ticker: ReturnType<typeof setInterval> | null = null
 
-// does this request restart backend timeout? (all non-GET endpoints require login)
+// does this request restart backend timeout? (all non-GET + AUTH_GET_URLS)
 function touchesSession(config?: InternalAxiosRequestConfig): boolean {
 	if (!config) return false
 	return config.method?.toLowerCase() !== 'get' || AUTH_GET_URLS.includes(config.url ?? '')
 }
 
+// restarts the session timer in fe
 function resetTimer() {
 	expiresAt = Date.now() + SESSION_TIMEOUT_MS
 	sessionWarningSeconds.value = null
@@ -61,7 +60,7 @@ function stopTicker() {
 	sessionWarningSeconds.value = null
 }
 
-// callback for "Stay logged in" - any login-only request restarts backend timeout
+// callback for "Stay logged in"
 export async function stayLoggedIn() {
 	await refreshSession()
 }
@@ -81,7 +80,8 @@ api.interceptors.response.use(
 )
 
 // timer runs only while logged in
-watch(currentUser, (user) => {
+watch(currentUser, (user, oldUser) => {
 	if (user) startTicker()
 	else stopTicker()
+	if (!user && oldUser && router.currentRoute.value.name !== 'profile') router.push({ name: 'profile' })
 }, { immediate: true })
