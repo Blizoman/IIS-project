@@ -129,7 +129,7 @@ class MatchController(
 			throw BadRequestException("Match needs exactly 2 participants before it can start")
 		
 		match.state = EventState.ONGOING
-		match.startDate = match.startDate ?: LocalDateTime.now()
+		match.startDate = LocalDateTime.now()
 		matchRepository.save(match)
 	}
 	
@@ -177,6 +177,8 @@ class MatchController(
 		val startDate = request.startDate
 		val endDate = request.endDate
 		
+		if (match.state != EventState.NOT_STARTED)
+			throw BadRequestException("Match already started")
 		if (startDate != null && endDate != null && startDate.isAfter(endDate))
 			throw BadRequestException("startDate must be before endDate")
 		if (startDate != null && startDate.isBefore(match.tournament.startDate))
