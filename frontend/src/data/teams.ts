@@ -3,7 +3,6 @@ import type { TeamResponse } from '../sections/team/bodyClasses'
 import { PAGE_SIZE } from '../helpers/useStatePaging'
 import { formatDate } from './filters'
 import type { SortParams } from './sortCycle'
-import { getTournamentTitles } from './tournaments'
 
 export interface TeamRow {
 	id: string
@@ -24,11 +23,11 @@ export interface TeamPage {
 	hasMore: boolean
 }
 
-function toRow(t: TeamResponse, titles: Map<string, string>): TeamRow {
+function toRow(t: TeamResponse): TeamRow {
 	return {
 		id: t.id,
 		name: t.name,
-		tournament: (t.tournamentId && titles.get(t.tournamentId)) || '-',
+		tournament: t.tournamentTitle ?? '-',
 		logo: t.logo,
 		captain: t.users.find((m) => m.isLeader)?.nickname ?? '-',
 		createdAt: formatDate(t.creationDate),
@@ -57,17 +56,14 @@ export async function getTeamsPage(
 	showMine?: boolean,
 	sort?: SortParams,
 ): Promise<TeamPage> {
-	const [result, titles] = await Promise.all([
-		teamApi.getAll({
-			page,
-			size: PAGE_SIZE,
-			wantActive,
-			wantedNameQuery: nameQuery,
-			showMine,
-			...sort,
-		}),
-		getTournamentTitles(),
-	])
+	const result = await teamApi.getAll({
+		page,
+		size: PAGE_SIZE,
+		wantActive,
+		wantedNameQuery: nameQuery,
+		showMine,
+		...sort,
+	})
 
-	return { rows: result.content.map((t) => toRow(t, titles)), hasMore: result.number + 1 < result.totalPages }
+	return { rows: result.content.map(toRow), hasMore: result.number + 1 < result.totalPages }
 }

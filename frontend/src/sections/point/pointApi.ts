@@ -50,6 +50,17 @@ export const pointApi = {
 		api.get<number>(ApiUrls.Point.teamScore(teamId), { params }).then((r) => r.data),
 
 	/**
+	 * Lists score entries of team, oldest first
+	 * @param teamId team id
+	 * @param tournamentId optional, keep only points from matches in this tournament
+	 * @returns `PointResponse[]` - 200
+	 */
+	teamPoints: (teamId: string, tournamentId?: string) =>
+		api
+			.get<PointResponse[]>(ApiUrls.Point.teamPoints(teamId), { params: { tournamentId } })
+			.then((r) => r.data),
+
+	/**
 	 * Sums all points recorded by user as scorer
 	 * @param userId user id
 	 * @param params optional `tournamentId` and `matchId` filters (AND) - omit both for all-time
