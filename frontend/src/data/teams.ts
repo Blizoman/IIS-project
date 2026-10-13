@@ -1,5 +1,4 @@
 import { teamApi } from '../sections/team/teamApi'
-import { userApi } from '../sections/user/userApi'
 import type { TeamResponse } from '../sections/team/bodyClasses'
 import { PAGE_SIZE } from '../helpers/useStatePaging'
 import { formatDate } from './filters'
@@ -45,6 +44,7 @@ function toRow(t: TeamResponse, titles: Map<string, string>): TeamRow {
  * @param wantActive omit/`undefined` = all, `true` = only active, `false` = only inactive
  * @param nameQuery substring against team name, searched across the whole backend dataset (not just
  * loaded pages)
+ * @param showMine `true` = only teams of logged-in user (requires login)
  * @param sort backend `sortDate` and `sortName`, omit = unsorted
  * @returns `TeamPage` - 200
  *
@@ -54,6 +54,7 @@ export async function getTeamsPage(
 	page: number,
 	wantActive?: boolean,
 	nameQuery?: string,
+	showMine?: boolean,
 	sort?: SortParams,
 ): Promise<TeamPage> {
 	const [result, titles] = await Promise.all([
@@ -62,26 +63,11 @@ export async function getTeamsPage(
 			size: PAGE_SIZE,
 			wantActive,
 			wantedNameQuery: nameQuery,
+			showMine,
 			...sort,
 		}),
 		getTournamentTitles(),
 	])
 
 	return { rows: result.content.map((t) => toRow(t, titles)), hasMore: result.number + 1 < result.totalPages }
-}
-
-/**
- * Loads every team the given user is leader or member of (`GET
- * /user/{id}/teams`), for "My Teams" mode. Unlike `getTeamsPage` this
- * endpoint is NOT paginated and has no name-search param - it returns the
- * whole list in one call, which TeamsPage then paginates/searches locally
- * (same "load the small full list once, page/filter it client-side" pattern
- * used by AdminPage's tournament review queues).
- * @param userId current user's id
- * @param wantActive omit/`undefined` = all, `true` = only active, `false` = only inactive
- * @returns `TeamRow[]`
- */
-export async function getMyTeams(userId: string, wantActive?: boolean): Promise<TeamRow[]> {
-	const [teams, titles] = await Promise.all([userApi.teams(userId, wantActive), getTournamentTitles()])
-	return teams.map((t) => toRow(t, titles))
 }

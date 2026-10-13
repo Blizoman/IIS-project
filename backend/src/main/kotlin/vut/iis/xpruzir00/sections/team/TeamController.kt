@@ -40,16 +40,24 @@ class TeamController(
 ) {
 	@GetMapping(ApiUrls.Team.GET_ALL)
 	fun getAll(
+		auth: Authentication?,
 		@RequestParam(required = false) wantActive: Boolean?,
 		@RequestParam(required = false) wantedNameQuery: String?,
+		@RequestParam(required = false) showMine: Boolean = false,
 		@RequestParam(required = false) sortDate: SortingType = SortingType.NONE,
 		@RequestParam(required = false) sortName: SortingType = SortingType.NONE,
 		pageable: Pageable,
 	): Page<TeamResponse> {
 		val normalizedQuery =
 			wantedNameQuery?.trim()?.takeUnless { it.isBlank() }?.normalizedForSearch()
+		val teams =
+			if (showMine) {
+				if (auth == null) throw AccessDeniedException("Requires being logged in")
+				val user = userRepository.findByNickname(auth.name)!!
+				teamMemberRepository.findByUserId(user.id!!).map { it.team }
+			} else teamRepository.findAll()
 
-		return teamRepository.findAll()
+		return teams
 			.filter { wantActive == null || it.isActive == wantActive }
 			.filter { normalizedQuery == null || it.name.normalizedForSearch().contains(normalizedQuery) }
 			.toPage(

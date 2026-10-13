@@ -6,6 +6,7 @@ import type { TeamResponse, UpdateNameRequest } from './bodyClasses'
 export interface TeamFilters {
 	wantActive?: boolean
 	wantedNameQuery?: string
+	showMine?: boolean
 	sortDate?: SortingType
 	sortName?: SortingType
 	page?: number
@@ -16,7 +17,8 @@ export const teamApi = {
 	/**
 	 * Lists teams, by id if not sorted
 	 * @param params optional `TeamFilters` - `wantActive` (`true` = only active, `false` = only inactive, omit = all), `wantedNameQuery`,
-	 * `sortDate` (by creation date), `sortName`, `page`, `size`
+	 * `showMine` (only teams of logged-in user, requires login), `sortDate` (by creation date),
+	 * `sortName`, `page`, `size`
 	 * @returns `Page<TeamResponse>` - 200
 	 */
 	getAll: (params?: TeamFilters) =>

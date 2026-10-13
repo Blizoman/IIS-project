@@ -92,7 +92,6 @@ class SecurityConfig(
 					HttpMethod.GET,
 					/* ...patterns = */
 					ApiUrls.User.GET_BY_ID,
-					ApiUrls.User.TEAMS,
 					ApiUrls.User.TOURNAMENTS_AS_PLAYER,
 					ApiUrls.User.TOURNAMENTS_CREATED,
 					ApiUrls.User.MATCHES,
