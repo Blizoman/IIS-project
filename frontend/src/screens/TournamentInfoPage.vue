@@ -10,6 +10,7 @@
     import { participantApi } from '../sections/participant/participantApi';
     import type { ParticipantResponse } from '../sections/participant/bodyClasses';
     import { currentUser, isAuthenticated } from '../data/session';
+    import { userApi } from '../sections/user/userApi';
 
     // define prop to which tournament to show
     const props = defineProps<{
@@ -50,6 +51,18 @@
     const loggedUserParticipant = computed(() =>
         participants.value.find((p) => p.userId !== null && p.userId === currentUser.value?.id) ?? null
     )
+
+    // ids of teams the logged user is member of
+    const myTeamIds = ref<string[]>([])
+    watch(currentUser, async (user) => {
+        myTeamIds.value = user ? (await userApi.teams(user.id)).map((t) => t.id) : []
+    }, { immediate: true })
+
+    // is this participant the logged user (solo) or his team?
+    function isMe(p: ParticipantResponse) {
+        if (p.teamId !== null) return myTeamIds.value.includes(p.teamId)
+        return p.id === loggedUserParticipant.value?.id
+    }
 
     // join button is for logged users in solo tournaments before start
     const showJoinButton = computed(() =>
@@ -234,8 +247,8 @@
                     </template>
                     <template #row="{ item }">
                         <template v-if="item">
-                            <td :class="{ 'tournament-info-me': item.id === loggedUserParticipant?.id }">
-                                <span v-if="item.id === loggedUserParticipant?.id" class="tournament-info-me__badge">You</span>
+                            <td :class="{ 'tournament-info-me': isMe(item) }">
+                                <span v-if="isMe(item)" class="tournament-info-me__badge">You</span>
                                 {{ participantName(item) }}
                             </td>
                             <td>{{ formatDate(item.joinedDate) }}</td>
