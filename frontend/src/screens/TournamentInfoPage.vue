@@ -3,6 +3,7 @@
     import { useRouter } from 'vue-router';
     import NavBar from '../components/NavBar.vue';
     import ListPanelGeneric from '../components/ListPanelGeneric.vue';
+    import Spider from '../components/Spider.vue';
     import type { NavTab } from '../data/nav';
     import { formatDate } from '../data/filters';
     import { tournamentApi } from '../sections/tournament/tournamentApi';
@@ -154,7 +155,7 @@
 
         <!-- SITE BODY -->
         <p v-if="error">{{ error }}</p>
-        <main v-else class="tournament-info-main">
+        <main v-else class="tournament-info-main" :class="{ 'tournament-info-main--bracket': !tournamentNotStarted }">
             <!-- TOURNAMENT NAME + PRIZE + TYPE -->
             <div v-if="tournament" class="tournament-info-top">
                 <div>
@@ -179,9 +180,15 @@
                 </button>
             </div>
 
-            <!-- PENGING AND JOINED LIST PANELS -->
-            <!-- TODO: PAVUK -->
-            <div class="tournament-info-panels">
+            <!-- STARTED: BRACKET (fills the rest of the screen) -->
+            <Spider
+                v-if="tournament && !tournamentNotStarted"
+                :tournament-id="props.tournamentId"
+                :started="true"
+            />
+
+            <!-- NOT STARTED: PENDING AND JOINED LIST PANELS -->
+            <div v-else class="tournament-info-panels">
                 <!-- PENDING REQUESTS -->
                 <ListPanelGeneric
                     title="Pending requests"
@@ -299,6 +306,18 @@
     flex-direction: column;
     gap: 32px;
     padding: 32px 100px;
+}
+
+/* started tournament: whole screen, no page scroll, bracket takes the rest */
+.tournament-info-page:has(.tournament-info-main--bracket) {
+    height: 100vh;
+    overflow: hidden;
+}
+
+.tournament-info-main--bracket {
+    min-height: 0;
+    gap: 16px;
+    padding: 16px 24px;
 }
 
 .tournament-info-panels {
