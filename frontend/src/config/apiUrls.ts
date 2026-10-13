@@ -29,6 +29,7 @@ export const ApiUrls = {
 	},
 
 	User: {
+		PING_LOGGED_IN: '/user/ping-logged-in',
 		LOGIN: '/user/login',
 		LOGOUT: '/user/logout',
 		REGISTER: '/user/register',
