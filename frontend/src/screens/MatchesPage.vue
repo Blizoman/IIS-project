@@ -4,14 +4,14 @@ import ListPanel from '../components/ListPanel.vue'
 import SearchBar from '../components/SearchBar.vue'
 import PillButton from '../components/PillButton.vue'
 import SortButton from '../components/SortButton.vue'
-import { onMounted, reactive, ref, watch } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { getMatchesPage, type MatchRow } from '../data/matches'
 import { compareByStartDate, type ListFilter } from '../data/filters'
 import type { NavTab } from '../data/nav'
 import { useDebounced } from '../helpers/debouncedRef'
 import { SORT_DEFAULT_DIR, defaultMatchFilter, type MatchSortField } from '../data/matchFilter'
-import { toggleSortField } from '../data/sortCycle'
+import { toSortParams, toggleSortField } from '../data/sortCycle'
 import { useStatePaging } from '../helpers/useStatePaging'
 import { isAuthenticated } from '../data/session'
 
@@ -56,13 +56,16 @@ watch(isAuthenticated, (authenticated) => {
   else if (route.query.mine === 'true') mineOnly.value = true
 })
 
-// paged loading of matches from backend, separately for LIVE/FINISHED/UPCOMING
-const { items: matches, visibleRows, hasMore, loadInitial, seeMore } = useStatePaging((state, page) =>
-  getMatchesPage(state, page, appliedQuery.value, mineOnly.value),
-)
-
 // reactive, not staged behind an "Apply" button - same pattern as TournamentsPage
 const filter = reactive(defaultMatchFilter())
+
+// backend `sortDate`/`sortName` of the selected sort button
+const sortParams = computed(() => toSortParams(filter, 'date', 'tournament'))
+
+// paged loading of matches from backend, separately for LIVE/FINISHED/UPCOMING
+const { items: matches, visibleRows, hasMore, loadInitial, seeMore } = useStatePaging((state, page) =>
+  getMatchesPage(state, page, appliedQuery.value, mineOnly.value, sortParams.value),
+)
 
 // sort buttons shown in the toolbar
 const SORT_OPTIONS: { field: MatchSortField; label: string }[] = [
@@ -75,14 +78,11 @@ function toggleSort(field: MatchSortField) {
   toggleSortField(filter, field, SORT_DEFAULT_DIR)
 }
 
-// Date/Name sort buttons override the default LIVE/FINISHED/UPCOMING date order.
-// "Name" sorts by tournament, since a match has no single name of its own
-// (Team1 vs Team2 is two names, not one).
+// Date/Name sort buttons are sorted by backend, keeps its order then. Otherwise
+// default LIVE/FINISHED/UPCOMING date order. "Name" sorts by tournament, since a
+// match has no single name of its own (Team1 vs Team2 is two names, not one).
 function compareMatches(a: MatchRow, b: MatchRow, listFilter: ListFilter): number {
-  const dir = filter.sortDir === 'asc' ? 1 : -1
-
-  if (filter.sortBy === 'date') return dir * a.startDate.localeCompare(b.startDate)
-  if (filter.sortBy === 'tournament') return dir * a.tournament.localeCompare(b.tournament)
+  if (filter.sortBy) return 0
 
   return compareByStartDate(a, b, listFilter)
 }
@@ -101,7 +101,7 @@ onMounted(async () => {
 // Matches" restarts paging from page 0, but (via :reset-page-token on
 // ListPanel, not a :key remount) leaves the selected LIVE/FINISHED/UPCOMING
 // tab alone
-watch([appliedQuery, mineOnly], async () => {
+watch([appliedQuery, mineOnly, sortParams], async () => {
   matches.value = []
   try {
     await loadInitial()
@@ -156,7 +156,7 @@ function openMatch(match: MatchRow) {
 
       <!-- LIST OF MATCHES -->
       <ListPanel
-        :reset-page-token="`${appliedQuery}-${mineOnly}`"
+        :reset-page-token="`${appliedQuery}-${mineOnly}-${sortParams.sortDate}-${sortParams.sortName}`"
         title="Matches"
         :items="matches"
         :classify="classify"

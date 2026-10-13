@@ -18,7 +18,7 @@ import {
   parsePrizeValue,
   type TournamentSortField,
 } from '../data/tournamentFilter'
-import { toggleSortField } from '../data/sortCycle'
+import { toSortParams, toggleSortField } from '../data/sortCycle'
 import { useStatePaging } from '../helpers/useStatePaging'
 import type { ParticipantType } from '../sections/tournament/participantType'
 
@@ -69,6 +69,13 @@ watch(isAuthenticated, (authenticated) => {
   else scope.value = scopeFromQuery(route.query.scope)
 })
 
+// reactive, not staged behind an "Apply" button - every click below updates the
+// list immediately through the filteredTournaments/compareTournaments computeds
+const filter = reactive(defaultTournamentFilter())
+
+// backend `sortDate`/`sortName` of the selected sort button, prize is sorted locally
+const sortParams = computed(() => toSortParams(filter, 'date', 'name'))
+
 // paged loading of tournaments from backend, separately for LIVE/FINISHED/UPCOMING
 const {
   items: tournaments,
@@ -76,11 +83,9 @@ const {
   hasMore,
   loadInitial,
   seeMore,
-} = useStatePaging((state, page) => getTournamentsPage(state, page, appliedQuery.value, scope.value))
-
-// reactive, not staged behind an "Apply" button - every click below updates the
-// list immediately through the filteredTournaments/compareTournaments computeds
-const filter = reactive(defaultTournamentFilter())
+} = useStatePaging((state, page) =>
+  getTournamentsPage(state, page, appliedQuery.value, scope.value, sortParams.value),
+)
 
 // sort buttons shown in the toolbar
 const SORT_OPTIONS: { field: TournamentSortField; label: string }[] = [
@@ -117,7 +122,7 @@ onMounted(async () => {
 // not just the pages already loaded - a new query OR a new scope restarts
 // paging from page 0, but (via :reset-page-token on ListPanel, not a :key
 // remount) leaves the currently selected LIVE/FINISHED/UPCOMING tab alone
-watch([appliedQuery, scope], async () => {
+watch([appliedQuery, scope, sortParams], async () => {
   tournaments.value = []
   try {
     await loadInitial()
@@ -143,12 +148,12 @@ const filteredTournaments = computed(() =>
   tournaments.value.filter((t) => filter.types.includes(t.participantType)),
 )
 
-// Date/Name/Prize sort buttons override the default LIVE/FINISHED/UPCOMING date order
+// Date/Name sort buttons are sorted by backend, keeps its order then. Prize sorts
+// locally, otherwise default LIVE/FINISHED/UPCOMING date order
 function compareTournaments(a: TournamentRow, b: TournamentRow, listFilter: ListFilter): number {
   const dir = filter.sortDir === 'asc' ? 1 : -1
 
-  if (filter.sortBy === 'date') return dir * a.startDate.localeCompare(b.startDate)
-  if (filter.sortBy === 'name') return dir * a.title.localeCompare(b.title)
+  if (filter.sortBy === 'date' || filter.sortBy === 'name') return 0
   if (filter.sortBy === 'prize') return dir * (parsePrizeValue(a.prize) - parsePrizeValue(b.prize))
 
   return compareByStartDate(a, b, listFilter)
@@ -218,7 +223,7 @@ function openTournament(tournament: TournamentRow) {
 
       <!-- LIST OF TOURNAMENTS -->
       <ListPanel
-        :reset-page-token="`${appliedQuery}-${scope}`"
+        :reset-page-token="`${appliedQuery}-${scope}-${sortParams.sortDate}-${sortParams.sortName}`"
         title="Tournaments"
         :items="filteredTournaments"
         :classify="classify"

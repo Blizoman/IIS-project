@@ -18,6 +18,7 @@ data class MatchResponse(
 	override val startDate: LocalDateTime?,
 	val endDate: LocalDateTime?,
 	val tournamentId: UUID,
+	val tournamentTitle: String,
 ) : Schedulable
 
 fun Match.toResponse() = MatchResponse(
@@ -28,6 +29,7 @@ fun Match.toResponse() = MatchResponse(
 	startDate = startDate,
 	endDate = endDate,
 	tournamentId = tournament.id!!,
+	tournamentTitle = tournament.title,
 )
 
 data class MatchParticipantResponse(

@@ -7,18 +7,18 @@ import PillButton from '../components/PillButton.vue'
 import ListPanelGeneric from '../components/ListPanelGeneric.vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { getMyTeams, getTeamsPage, type TeamRow } from '../data/teams'
+import { getTeamsPage, type TeamRow } from '../data/teams'
 import type { NavTab } from '../data/nav'
 import { useDebounced } from '../helpers/debouncedRef'
 import { PAGE_SIZE } from '../helpers/useStatePaging'
-import { currentUser, isAuthenticated } from '../data/session'
+import { isAuthenticated } from '../data/session'
 import {
   SORT_DEFAULT_DIR,
   defaultTeamFilter,
   type TeamSortField,
   type TeamStatus,
 } from '../data/teamFilter'
-import { toggleSortField } from '../data/sortCycle'
+import { toSortParams, toggleSortField } from '../data/sortCycle'
 import { teamLogoSrc } from '../helpers/teamIcons'
 
 // mark teams as active tab on navbar
@@ -68,31 +68,6 @@ watch(isAuthenticated, (authenticated) => {
   else if (route.query.mine === 'true') mineOnly.value = true
 })
 
-// GET /user/{id}/teams (unlike GET /team/getAll) returns the user's WHOLE
-// team list in one call - no backend pagination, no name-search param. Reuse
-// of the public endpoint's per-page fetching for "My Teams" isn't possible
-// for that reason, so this is loaded as one flat list and then paginated/
-// searched locally below (search only - the name query never hits the
-// backend in this mode, unlike the normal public search).
-const myTeamsAll = ref<TeamRow[]>([])
-
-// load the whole My Teams list of the logged-in user
-async function loadMyTeams() {
-  if (!currentUser.value) return
-  try {
-    myTeamsAll.value = await getMyTeams(currentUser.value.id, wantActiveParam.value)
-  } catch (e) {
-    console.error('failed to load my teams', e)
-  }
-}
-
-// My Teams list filtered by the search query (locally, see above)
-const myTeamsFiltered = computed(() => {
-  const q = appliedQuery.value.trim().toLowerCase()
-  if (!q) return myTeamsAll.value
-  return myTeamsAll.value.filter((t) => t.name.toLowerCase().includes(q))
-})
-
 // reactive, not staged behind an "Apply" button - same pattern as Tournaments/Matches
 const filter = reactive(defaultTeamFilter())
 
@@ -106,6 +81,9 @@ const SORT_OPTIONS: { field: TeamSortField; label: string }[] = [
 function toggleSort(field: TeamSortField) {
   toggleSortField(filter, field, SORT_DEFAULT_DIR)
 }
+
+// backend `sortDate`/`sortName` of the selected sort button
+const sortParams = computed(() => toSortParams(filter, 'date', 'name'))
 
 // callback for Active / Inactive buttons
 function toggleStatus(status: TeamStatus) {
@@ -125,24 +103,19 @@ const wantActiveParam = computed<boolean | undefined>(() => {
   return active === inactive ? undefined : active
 })
 
-// sort order of teams by the selected sort button, keeps backend order if none is selected
-function compareTeams(a: TeamRow, b: TeamRow): number {
-  if (!filter.sortBy) return 0
-
-  const dir = filter.sortDir === 'asc' ? 1 : -1
-  return filter.sortBy === 'name'
-    ? dir * a.name.localeCompare(b.name)
-    : dir * a.creationDate.localeCompare(b.creationDate)
-}
-
-// fetches the next backend page for the current status selection - called by
-// the pager's "Next" once it reaches the loaded frontier. No-ops in "My
-// Teams" mode: that list is loaded whole by loadMyTeams, nothing more to fetch.
+// fetches the next backend page for the current filters - called by the
+// pager's "Next" once it reaches the loaded frontier
 async function loadNext() {
-  if (mineOnly.value || !hasMore.value || loadingPage) return
+  if (!hasMore.value || loadingPage) return
   loadingPage = true
   try {
-    const result = await getTeamsPage(nextPage.value, wantActiveParam.value, appliedQuery.value)
+    const result = await getTeamsPage(
+      nextPage.value,
+      wantActiveParam.value,
+      appliedQuery.value,
+      mineOnly.value,
+      sortParams.value,
+    )
     teams.value.push(...result.rows)
     hasMore.value = result.hasMore
     nextPage.value++
@@ -153,13 +126,8 @@ async function loadNext() {
   }
 }
 
-// starts over from page 0 for a (new) status selection, or reloads the whole
-// "My Teams" list - whichever mode is currently active
+// starts over from page 0 for (new) filters
 async function resetAndLoad() {
-  if (mineOnly.value) {
-    await loadMyTeams()
-    return
-  }
   teams.value = []
   nextPage.value = 0
   hasMore.value = true
@@ -169,14 +137,9 @@ async function resetAndLoad() {
 // load first page of teams
 onMounted(resetAndLoad)
 
-// public mode: search runs server-side (`wantedNameQuery`), so changing it
-// restarts paging from page 0, same as a status-filter or mode change. "My
-// Teams" mode: the name query is filtered locally (see myTeamsFiltered) and
-// doesn't need a reload, only wantActiveParam/mineOnly do.
-watch([wantActiveParam, mineOnly], resetAndLoad)
-watch(appliedQuery, () => {
-  if (!mineOnly.value) resetAndLoad()
-})
+// search, status, "My Teams" and sorting all run server-side, so changing any
+// of them restarts paging from page 0
+watch([wantActiveParam, mineOnly, appliedQuery, sortParams], resetAndLoad)
 
 // clicking a row opens the team detail
 function openTeam(team: TeamRow) {
@@ -240,15 +203,14 @@ function openTeam(team: TeamRow) {
 
       <!-- LIST OF TEAMS -->
       <ListPanelGeneric
-        :key="`${wantActiveParam}-${appliedQuery}-${mineOnly}`"
+        :key="`${wantActiveParam}-${appliedQuery}-${mineOnly}-${sortParams.sortDate}-${sortParams.sortName}`"
         title="Teams"
         class="teams__panel"
         pager
-        :items="mineOnly ? myTeamsFiltered : teams"
-        :compare="compareTeams"
+        :items="teams"
         :max-rows="PAGE_SIZE"
         :col-widths="['96px', '', '', '', '', '160px']"
-        :has-more="mineOnly ? false : hasMore"
+        :has-more="hasMore"
         @see-more="loadNext"
         @row-click="openTeam"
       >

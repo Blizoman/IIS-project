@@ -47,8 +47,6 @@ Run (in other terminal) `make dev-fe` for hot reload, keep it running same as _d
 
 ### BE
 
-- setup `application-prod.properties` with prod `app.cors.allowed-origin` + activate via
-  `SPRING_PROFILES_ACTIVE=prod` in RPI compose files
 - update app.cors.allowed-origin=http://localhost:5173 in application.properties
 
 ### miscs

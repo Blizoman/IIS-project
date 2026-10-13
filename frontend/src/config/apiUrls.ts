@@ -38,7 +38,6 @@ export const ApiUrls = {
 		getById: (id: string) => `/user/${id}`,
 		NICKNAME: '/user/me/nickname',
 		PASSWORD: '/user/me/password',
-		teams: (id: string) => `/user/${id}/teams`,
 		tournamentsAsPlayer: (id: string) => `/user/${id}/tournaments/as-player`,
 		tournamentsCreated: (id: string) => `/user/${id}/tournaments/created`,
 		matches: (id: string) => `/user/${id}/matches`,

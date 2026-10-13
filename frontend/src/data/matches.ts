@@ -6,6 +6,7 @@ import { PAGE_SIZE, type StatePage } from '../helpers/useStatePaging'
 import type { EventState } from '../states/eventState'
 import type { ListFilter } from './filters'
 import { FILTER_BY_STATE, formatDate, formatTime } from './filters'
+import type { SortParams } from './sortCycle'
 
 export interface MatchRow {
 	id: string
@@ -61,6 +62,7 @@ async function toRow(m: MatchResponse, titles: Map<string, string>): Promise<Mat
  * whole backend dataset (not just loaded pages)
  * @param mineOnly false (default) = public `/match/getAll`; true = `/match/mine`
  * (matches where the logged-in user plays, directly or via a team) - auth-only
+ * @param sort backend `sortDate` and `sortName`, omit = unsorted
  * @returns `StatePage<MatchRow>` - 200
  *
  * Errors: rejects when request fails (no codes expected for public; `mineOnly` requires login)
@@ -70,8 +72,15 @@ export async function getMatchesPage(
 	page: number,
 	tournamentTitleQuery?: string,
 	mineOnly = false,
+	sort?: SortParams,
 ): Promise<StatePage<MatchRow>> {
-	const params = { state, wantedTournamentTitleQuery: tournamentTitleQuery, page, size: PAGE_SIZE }
+	const params = {
+		state,
+		wantedTournamentTitleQuery: tournamentTitleQuery,
+		...sort,
+		page,
+		size: PAGE_SIZE,
+	}
 	const [result, titles] = await Promise.all([
 		mineOnly ? matchApi.mine(params) : matchApi.getAll(params),
 		getTournamentTitles(),

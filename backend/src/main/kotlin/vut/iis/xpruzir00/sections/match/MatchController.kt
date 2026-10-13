@@ -13,7 +13,10 @@ import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
 import vut.iis.xpruzir00.endpointsConfig.ApiUrls
 import vut.iis.xpruzir00.erroring.BadRequestException
+import vut.iis.xpruzir00.helpers.SortingType
 import vut.iis.xpruzir00.helpers.normalizedForSearch
+import vut.iis.xpruzir00.helpers.schedulableOrder
+import vut.iis.xpruzir00.helpers.sortingOrder
 import vut.iis.xpruzir00.helpers.toPage
 import vut.iis.xpruzir00.sections.matchparticipant.MatchParticipantRepository
 import vut.iis.xpruzir00.sections.participant.Participant
@@ -33,6 +36,18 @@ private fun List<Match>.filterByTournamentTitle(query: String?): List<Match> {
 	return filter { it.tournament.title.normalizedForSearch().contains(normalizedQuery) }
 }
 
+/** Orders by `startDate` in `sortDate` direction, then tournament title in `sortName` direction */
+private fun matchOrder(
+	sortDate: SortingType,
+	sortName: SortingType,
+) = sortingOrder(
+	sortDate,
+	MatchResponse::startDate,
+	sortName,
+	MatchResponse::tournamentTitle,
+	schedulableOrder,
+)
+
 @RestController
 class MatchController(
 	private val matchRepository: MatchRepository,
@@ -47,6 +62,8 @@ class MatchController(
 	fun getAll(
 		@RequestParam(required = false) state: EventState?,
 		@RequestParam(required = false) wantedTournamentTitleQuery: String?,
+		@RequestParam(required = false) sortDate: SortingType = SortingType.NONE,
+		@RequestParam(required = false) sortName: SortingType = SortingType.NONE,
 		pageable: Pageable,
 	): Page<MatchResponse> {
 		val matches =
@@ -56,7 +73,7 @@ class MatchController(
 		return matches
 			.filterByTournamentTitle(wantedTournamentTitleQuery)
 			.map { it.toResponse() }
-			.toPage(pageable)
+			.toPage(matchOrder(sortDate, sortName), pageable)
 	}
 
 	@GetMapping(ApiUrls.Match.GET_BY_ID)
@@ -83,6 +100,8 @@ class MatchController(
 		auth: Authentication,
 		@RequestParam(required = false) state: EventState?,
 		@RequestParam(required = false) wantedTournamentTitleQuery: String?,
+		@RequestParam(required = false) sortDate: SortingType = SortingType.NONE,
+		@RequestParam(required = false) sortName: SortingType = SortingType.NONE,
 		pageable: Pageable,
 	): Page<MatchResponse> {
 		val user = userRepository.findByNickname(auth.name)!!
@@ -101,7 +120,7 @@ class MatchController(
 			.filter { state == null || it.state == state }
 			.filterByTournamentTitle(wantedTournamentTitleQuery)
 			.map { it.toResponse() }
-			.toPage(pageable)
+			.toPage(matchOrder(sortDate, sortName), pageable)
 	}
 	
 	@PutMapping(ApiUrls.Match.START)
