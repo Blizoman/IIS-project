@@ -37,7 +37,7 @@ deploy-rpi-xvaljek00:
 	@scripts/deployRpi_xvaljek00.sh
 
 uploadToEva:
-	@cd scripts && ./uploadIndedxToEva.sh
+	@cd scripts && ./uploadIndexToEva.sh
 
 ##################### DEPLOY #####################
 ##################################################
