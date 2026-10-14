@@ -1,3 +1,7 @@
+<!--
+  @author Andrej Bližnák (xblizna00)
+  @description Displays authentication forms and the user profile dashboard.
+-->
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
@@ -7,18 +11,16 @@ import type { NavTab } from '../data/nav'
 import { formatDate } from '../data/filters'
 import { currentUser, isAdmin, refreshSession } from '../data/session'
 import { authApi } from '../sections/user/authApi'
-import { userApi } from '../sections/user/userApi'
-import { extractErrorMessage } from '../helpers/apiErrors'
 import LoginForm from '../sections/user/LoginForm.vue'
 import RegisterForm from '../sections/user/RegisterForm.vue'
+import ChangeNicknameForm from '../sections/user/ChangeNicknameForm.vue'
+import ChangePasswordForm from '../sections/user/ChangePasswordForm.vue'
 import '../sections/user/profile.css'
 
 const activeTab: NavTab = 'profile'
 const router = useRouter()
 
-// quick-nav - reuses the router/query support already wired into each page
-// (TeamsPage's ?mine=true, TournamentsPage's ?scope=created,
-// MatchesPage's ?mine=true) instead of duplicating any filtering logic here
+// Navigate -> to MyTeams / MyTournaments / MyMatches
 function goMyTeams() {
   router.push({ name: 'teams', query: { mine: 'true' } })
 }
@@ -32,71 +34,17 @@ function goMyMatches() {
 type AuthMode = 'login' | 'register'
 const authMode = ref<AuthMode>('login')
 
-// ----------------------------------------------- Logged in: nickname ---
-const newNickname = ref('')
-const nicknameCurrentPassword = ref('')
-const nicknameError = ref<string | null>(null)
-const nicknameSuccess = ref(false)
-const updatingNickname = ref(false)
-
-async function submitNicknameChange() {
-  nicknameError.value = null
-  nicknameSuccess.value = false
-  updatingNickname.value = true
-  try {
-    await userApi.updateNickname({
-      nickname: newNickname.value.trim(),
-      password: nicknameCurrentPassword.value,
-    })
-    await refreshSession()
-    newNickname.value = ''
-    nicknameCurrentPassword.value = ''
-    nicknameSuccess.value = true
-  } catch (e) {
-    nicknameError.value = extractErrorMessage(e, 'Failed to change nickname', {
-      403: 'Current password is incorrect',
-      409: 'This nickname is already taken',
-    })
-  } finally {
-    updatingNickname.value = false
-  }
-}
-
-// ----------------------------------------------- Logged in: password ---
-const oldPassword = ref('')
-const newPassword = ref('')
-const passwordError = ref<string | null>(null)
-const passwordSuccess = ref(false)
-const updatingPassword = ref(false)
-
-async function submitPasswordChange() {
-  passwordError.value = null
-  passwordSuccess.value = false
-  updatingPassword.value = true
-  try {
-    await userApi.updatePassword({ oldPassword: oldPassword.value, password: newPassword.value })
-    oldPassword.value = ''
-    newPassword.value = ''
-    passwordSuccess.value = true
-  } catch (e) {
-    passwordError.value = extractErrorMessage(e, 'Failed to change password', {
-      403: 'Current password is incorrect',
-    })
-  } finally {
-    updatingPassword.value = false
-  }
-}
-
-// -------------------------------------------------------------- Logout ---
 const loggingOut = ref(false)
 
 async function logout() {
   loggingOut.value = true
   try {
     await authApi.logout()
-  } catch (e) {
+  } 
+  catch (e) {
     console.error('failed to logout', e)
-  } finally {
+  } 
+  finally {
     await refreshSession()
     authMode.value = 'login'
     loggingOut.value = false
@@ -152,36 +100,12 @@ async function logout() {
       <div class="profile-cards-grid">
         <div class="profile-panel">
           <h2 class="profile-panel-title">Change nickname</h2>
-          <form class="profile-form" @submit.prevent="submitNicknameChange">
-            <label class="profile-field">
-              <span class="profile-label">New nickname</span>
-              <input v-model="newNickname" type="text" autocomplete="username" />
-            </label>
-            <label class="profile-field">
-              <span class="profile-label">Current password</span>
-              <input v-model="nicknameCurrentPassword" type="password" autocomplete="current-password" />
-            </label>
-            <p v-if="nicknameError" class="profile-error">{{ nicknameError }}</p>
-            <p v-if="nicknameSuccess" class="profile-success">Nickname updated.</p>
-            <button type="submit" class="profile-submit" :disabled="updatingNickname">Save</button>
-          </form>
+          <ChangeNicknameForm />
         </div>
 
         <div class="profile-panel">
           <h2 class="profile-panel-title">Change password</h2>
-          <form class="profile-form" @submit.prevent="submitPasswordChange">
-            <label class="profile-field">
-              <span class="profile-label">New password</span>
-              <input v-model="newPassword" type="password" autocomplete="new-password" />
-            </label>
-            <label class="profile-field">
-              <span class="profile-label">Current password</span>
-              <input v-model="oldPassword" type="password" autocomplete="current-password" />
-            </label>
-            <p v-if="passwordError" class="profile-error">{{ passwordError }}</p>
-            <p v-if="passwordSuccess" class="profile-success">Password updated.</p>
-            <button type="submit" class="profile-submit" :disabled="updatingPassword">Save</button>
-          </form>
+          <ChangePasswordForm />
         </div>
 
         <div class="profile-logout-slot">
@@ -202,10 +126,7 @@ async function logout() {
   flex-direction: column;
 }
 
-/* centers the login/register card in the full remaining viewport (NavBar
-   is its own row above .profile-page's flex column, so this already
-   excludes it) - the card's own width cap lives on .profile-panel below,
-   not here, so centering works regardless of viewport width */
+/* Center the authentication panel in the available page space. */
 .profile-main {
   flex: 1;
   display: flex;
@@ -280,11 +201,7 @@ async function logout() {
   gap: 12px;
 }
 
-/* same visual language as PillButton (border/radius/padding/weight match),
-   but background is var(--color-bg) instead of var(--color-surface) - these
-   sit on a .profile-top card that's already var(--color-surface), so
-   PillButton's own default background would be invisible against it (same
-   reason .profile-field input below uses --color-bg against the panel) */
+/* Contrast with the surrounding surface-colored profile card. */
 .profile-quicknav-btn {
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
@@ -302,19 +219,15 @@ async function logout() {
   color: var(--color-primary-text);
 }
 
-/* two equal-width edit cards + a third row holding just the logout button,
-   right-aligned under the password card - a grid (not flex) keeps that
-   alignment exact regardless of either card's content */
+/* Two equal columns for account settings forms. */
 .profile-cards-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 14px 24px;
 }
 
+/* Align logout below the password form in the second column. */
 .profile-logout-slot {
-  /* without this, grid auto-placement drops this third item back into
-     column 1 (under the nickname card) instead of column 2 (under the
-     password card, the alignment this is meant to match) */
   grid-column: 2;
   display: flex;
   justify-content: flex-end;

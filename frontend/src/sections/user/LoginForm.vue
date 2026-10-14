@@ -1,3 +1,7 @@
+<!--
+  @author Andrej Bližnák (xblizna00)
+  @description Handles user login and refreshes the session after authentication.
+-->
 <script setup lang="ts">
 import { ref } from 'vue'
 import { authApi } from './authApi'
@@ -38,11 +42,14 @@ async function submitLogin() {
       <span class="profile-label">Nickname</span>
       <input v-model="loginNickname" type="text" autocomplete="username" />
     </label>
+
     <label class="profile-field">
       <span class="profile-label">Password</span>
       <input v-model="loginPassword" type="password" autocomplete="current-password" />
     </label>
+
     <p v-if="loginError" class="profile-error">{{ loginError }}</p>
+    
     <button type="submit" class="profile-submit" :disabled="loggingIn">Log in</button>
   </form>
 </template>
