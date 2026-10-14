@@ -1,7 +1,11 @@
+<!--
+  @author Andrej Bližnák (xblizna00)
+  @description Displays home page previews of matches and tournaments.
+-->
 <script setup lang="ts">
 import NavBar from '../components/NavBar.vue'
 import ListPanel from '../components/ListPanel.vue'
-import { onMounted } from 'vue'
+import { onMounted, ref } from 'vue'
 import { getMatchesPage, type MatchRow } from '../data/matches'
 import { getTournamentsPage, type TournamentRow } from '../data/tournaments'
 import { compareByStartDate, type ListFilter } from '../data/filters'
@@ -12,21 +16,20 @@ import { useStatePaging } from '../helpers/useStatePaging'
 const activeTab: NavTab = 'home'
 const router = useRouter()
 
-// real per-tab backend pages (one request per LIVE/FINISHED/UPCOMING, via
-// `state`/`wantedState`) instead of one flat `ALL_PAGE_SIZE` batch filtered
-// client-side - that silently hid an entire tab once there were more rows of
-// another state than fit in one batch (e.g. FINISHED missing from the first
-// 40 once enough LIVE/UPCOMING rows existed)
+// Load separate backend pages for each event state to avoid missing results.
 const { items: matches, loadInitial: loadMatches } = useStatePaging<MatchRow>(getMatchesPage)
-const { items: tournaments, loadInitial: loadTournaments } =
-  useStatePaging<TournamentRow>(getTournamentsPage)
+const { items: tournaments, loadInitial: loadTournaments } = useStatePaging<TournamentRow>(getTournamentsPage)
+
+// shown above the panels when loading fails
+const error = ref<string | null>(null)
 
 onMounted(async () => {
   try {
     await Promise.all([loadMatches(), loadTournaments()])
-  } catch (e) {
+  } 
+  catch (e) {
     console.error('failed to load home page data', e)
-    //TODO: show some error or something (from TeslaRam, idk what you are doing on FE)
+    error.value = 'Failed to load matches and tournaments'
   }
 })
 
@@ -51,6 +54,8 @@ function seeMoreTournaments(_filter: ListFilter) {
   <div class="home">
     <NavBar :active="activeTab" />
 
+    <p v-if="error" class="home__error">{{ error }}</p>
+
     <main class="home__panels">
       <ListPanel
         title="Hot Matches"
@@ -67,6 +72,7 @@ function seeMoreTournaments(_filter: ListFilter) {
           <th>Time</th>
           <th>Date</th>
         </template>
+
         <template #row="{ item }">
           <template v-if="item">
             <td>{{ item.team1 }} - {{ item.team2 }}</td>
@@ -74,6 +80,7 @@ function seeMoreTournaments(_filter: ListFilter) {
             <td>{{ item.time }}</td>
             <td>{{ item.date }}</td>
           </template>
+
           <template v-else>
             <td>&nbsp;</td>
             <td>&nbsp;</td>
@@ -98,6 +105,7 @@ function seeMoreTournaments(_filter: ListFilter) {
           <th>Dates</th>
           <th>Prize</th>
         </template>
+
         <template #row="{ item }">
           <template v-if="item">
             <td>{{ item.title }}</td>
@@ -105,6 +113,7 @@ function seeMoreTournaments(_filter: ListFilter) {
             <td>{{ item.dateRange }}</td>
             <td>{{ item.prize }}</td>
           </template>
+          
           <template v-else>
             <td>&nbsp;</td>
             <td>&nbsp;</td>
@@ -125,6 +134,11 @@ function seeMoreTournaments(_filter: ListFilter) {
   flex-direction: column;
 }
 
+.home__error {
+  margin: 16px 100px 0;
+  color: var(--color-live);
+}
+
 .home__panels {
   flex: 1;
   min-height: 0;
@@ -136,6 +150,10 @@ function seeMoreTournaments(_filter: ListFilter) {
 }
 
 @media (max-width: 900px) {
+  .home__error {
+    margin: 16px 24px 0;
+  }
+
   .home__panels {
     grid-template-columns: 1fr;
     padding: 24px;
