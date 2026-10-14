@@ -2,6 +2,7 @@ import { ApiUrls } from "../../config/apiUrls";
 import { api, type Page } from "../../helpers/apiClient";
 import type { EventState } from "../../states/eventState";
 import type { MatchResponse } from "../match/bodyClasses";
+import type { TeamResponse } from "../team/bodyClasses";
 import type { TournamentResponse } from "../tournament/bodyClasses";
 import type {
 	RegisterUserRequest,
@@ -59,6 +60,17 @@ export const userApi = {
 	 * Errors: 404 not found
 	 */
 	getById: (id: string) => api.get<UserResponse>(ApiUrls.User.getById(id)).then((r) => r.data),
+
+	/**
+	 * Lists teams user has ever been member of
+	 * @param id user id
+	 * @param wantActive `true` = only active, `false` = only inactive, omit = both
+	 * @returns `TeamResponse[]` - 200
+	 */
+	teams: (id: string, wantActive?: boolean) =>
+		api
+			.get<TeamResponse[]>(ApiUrls.User.teams(id), { params: { wantActive } })
+			.then((r) => r.data),
 
 	/**
 	 * Lists tournaments where user plays directly or via team

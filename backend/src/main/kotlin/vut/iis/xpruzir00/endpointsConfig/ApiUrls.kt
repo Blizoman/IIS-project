@@ -43,6 +43,7 @@ object ApiUrls {
 		const val GET_BY_ID = "$BASE/{id}"
 		const val NICKNAME = "$BASE/me/nickname"
 		const val PASSWORD = "$BASE/me/password"
+		const val TEAMS = "$BASE/{id}/teams"
 		const val TOURNAMENTS_AS_PLAYER = "$BASE/{id}/tournaments/as-player"
 		const val TOURNAMENTS_CREATED = "$BASE/{id}/tournaments/created"
 		const val MATCHES = "$BASE/{id}/matches"
@@ -93,6 +94,7 @@ object ApiUrls {
 		const val CREATE = "/match/{id}/point"
 		const val DELETE = "/point/{id}"
 		const val TEAM_SCORE = "/team/{id}/points"
+		const val TEAM_POINTS = "/team/{id}/points/list"
 		const val USER_RECORDED = "/user/{id}/pointsScored"
 	}
 	

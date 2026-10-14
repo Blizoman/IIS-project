@@ -24,7 +24,7 @@ import vut.iis.xpruzir00.helpers.sortingOrder
 import vut.iis.xpruzir00.helpers.toPage
 import vut.iis.xpruzir00.sections.match.Match
 import vut.iis.xpruzir00.sections.match.MatchRepository
-import vut.iis.xpruzir00.sections.match.toResponse
+import vut.iis.xpruzir00.sections.match.MatchResponseBuilder
 import vut.iis.xpruzir00.sections.matchparticipant.MatchParticipant
 import vut.iis.xpruzir00.sections.matchparticipant.MatchParticipantRepository
 import vut.iis.xpruzir00.sections.participant.Participant
@@ -47,6 +47,7 @@ class TournamentController(
 	private val pointRepository: PointRepository,
 	private val userRepository: UserRepository,
 	private val teamMemberRepository: TeamMemberRepository,
+	private val matchResponseBuilder: MatchResponseBuilder,
 ) {
 	@GetMapping(ApiUrls.Tournament.GET_ALL)
 	fun getAll(
@@ -55,6 +56,7 @@ class TournamentController(
 		@RequestParam(required = false) wantedParticipantType: ParticipantType?,
 		@RequestParam(required = false) wantedSportQuery: String?,
 		@RequestParam(required = false) wantedTitleQuery: String?,
+		@RequestParam(required = false) wantedPeopleInTeam: Int?,
 		@RequestParam(required = false) sortDate: SortingType = SortingType.NONE,
 		@RequestParam(required = false) sortName: SortingType = SortingType.NONE,
 		pageable: Pageable,
@@ -64,6 +66,7 @@ class TournamentController(
 			wantedParticipantType,
 			wantedSportQuery,
 			wantedTitleQuery,
+			wantedPeopleInTeam,
 			sortDate,
 			sortName,
 			pageable,
@@ -95,6 +98,7 @@ class TournamentController(
 				wantedParticipantType,
 				wantedSportQuery,
 				wantedTitleQuery,
+				null,
 				sortDate,
 				sortName,
 				pageable,
@@ -122,19 +126,21 @@ class TournamentController(
 				wantedParticipantType,
 				wantedSportQuery,
 				wantedTitleQuery,
+				null,
 				sortDate,
 				sortName,
 				pageable,
 			)
 	}
 	
-	/** Keeps tournaments matching `state`, `approvedState`, `participantType`, `sportQuery` and `titleQuery`, then pages them sorted by `sortDate` and `sortName` */
+	/** Keeps tournaments matching `state`, `approvedState`, `participantType`, `sportQuery` and `titleQuery` and `peopleInTeam`, then pages them sorted by `sortDate` and `sortName` */
 	private fun List<Tournament>.filterToPage(
 		state: EventState?,
 		approvedState: ApprovedState?,
 		participantType: ParticipantType?,
 		sportQuery: String?,
 		titleQuery: String?,
+		peopleInTeam: Int?,
 		sortDate: SortingType,
 		sortName: SortingType,
 		pageable: Pageable,
@@ -146,6 +152,7 @@ class TournamentController(
 		
 		return filter {
 			(state == null || it.state == state) &&
+				(peopleInTeam == null || it.peopleInTeam == peopleInTeam) &&
 				(approvedState == null || it.approvedState == approvedState) &&
 				(participantType == null || it.participantType == participantType) &&
 				(
@@ -179,7 +186,7 @@ class TournamentController(
 	
 	@GetMapping(ApiUrls.Tournament.MATCHES)
 	fun matches(@PathVariable id: UUID) =
-		matchRepository.findByTournamentId(id).map { it.toResponse() }
+		matchResponseBuilder.build(matchRepository.findByTournamentId(id))
 	
 	@PostMapping(ApiUrls.Tournament.CREATE)
 	fun create(

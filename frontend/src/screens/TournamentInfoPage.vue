@@ -11,6 +11,8 @@
     import { participantApi } from '../sections/participant/participantApi';
     import type { ParticipantResponse } from '../sections/participant/bodyClasses';
     import { currentUser, isAuthenticated } from '../data/session';
+    import { extractErrorMessage } from '../helpers/apiErrors';
+    import { userApi } from '../sections/user/userApi';
 
     // define prop to which tournament to show
     const props = defineProps<{
@@ -51,6 +53,18 @@
     const loggedUserParticipant = computed(() =>
         participants.value.find((p) => p.userId !== null && p.userId === currentUser.value?.id) ?? null
     )
+
+    // ids of teams the logged user is member of
+    const myTeamIds = ref<string[]>([])
+    watch(currentUser, async (user) => {
+        myTeamIds.value = user ? (await userApi.teams(user.id)).map((t) => t.id) : []
+    }, { immediate: true })
+
+    // is this participant the logged user (solo) or his team?
+    function isMe(p: ParticipantResponse) {
+        if (p.teamId !== null) return myTeamIds.value.includes(p.teamId)
+        return p.id === loggedUserParticipant.value?.id
+    }
 
     // join button is for logged users in solo tournaments before start
     const showJoinButton = computed(() =>
@@ -104,7 +118,8 @@
             await loadTournament(props.tournamentId)
         } catch (e) {
             console.error(failMessage, e)
-            alert(failMessage)
+            // backend 400 carries the reason (e.g. "Only allowed before tournament start")
+            alert(extractErrorMessage(e, failMessage))
         } finally {
             busy.value = false
         }
@@ -164,9 +179,19 @@
                         <span class="tournament-info-type">
                             {{ tournament.participantType === 'SOLO' ? 'Solo' : `Team (${tournament.peopleInTeam})` }}
                         </span>
+                        <!-- shown only until admin approves the tournament -->
+                        <span
+                            v-if="tournament.approvedState !== 'APPROVED'"
+                            class="tournament-info-unapproved"
+                        >
+                            {{ tournament.approvedState === 'REJECTED' ? 'Rejected by admin' : 'Waiting for admin approval' }}
+                        </span>
                     </div>
                     <span class="tournament-info-prize">Prize: {{ tournament.prize }}</span>
                     <span class="tournament-info-prize">Manager: {{ tournament.creatorNickname }}</span>
+                    <p v-if="tournament.description" class="tournament-info-description">
+                        {{ tournament.description }}
+                    </p>
                 </div>
                 <!-- JOIN BUTTON, only solo and logged in user -->
                 <button
@@ -241,7 +266,10 @@
                     </template>
                     <template #row="{ item }">
                         <template v-if="item">
-                            <td>{{ participantName(item) }}</td>
+                            <td :class="{ 'tournament-info-me': isMe(item) }">
+                                <span v-if="isMe(item)" class="tournament-info-me__badge">You</span>
+                                {{ participantName(item) }}
+                            </td>
                             <td>{{ formatDate(item.joinedDate) }}</td>
                             <td class="panel__action-cell">
                                 <button
@@ -353,9 +381,43 @@
     color: var(--color-text-muted);
 }
 
+.tournament-info-unapproved {
+    padding: 2px 10px;
+    border: 1px solid var(--color-future);
+    border-radius: var(--radius);
+    color: var(--color-future);
+    font-size: 18px;
+}
+
+.tournament-info-description {
+    margin: 16px 0 0;
+    max-width: 900px;
+    font-size: 20px;
+    color: var(--color-text);
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
 .tournament-info-type {
     font-size: 28px;
     color: var(--color-text-muted);
+}
+
+.tournament-info-me {
+    position: relative;
+    color: var(--color-green);
+}
+
+.tournament-info-me__badge {
+    position: absolute;
+    left: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    padding: 1px 8px;
+    border: 1px solid var(--color-green);
+    border-radius: var(--radius);
+    font-size: 14px;
+    vertical-align: middle;
 }
 
 .tournament-info-request-actions {

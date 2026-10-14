@@ -31,16 +31,15 @@
     watch(() => [props.memberCount, props.joinedTournament] as const, async ([memberCount, joined]) => {
         if (joined) return
         try {
-            // approved team tournaments which didnt start (filtered by backend)
+            // approved, not started team tournaments with exactly this member count
             const page = await tournamentApi.getAll({
                 wantedState: 'NOT_STARTED',
                 wantedApprovedState: 'APPROVED',
                 wantedParticipantType: 'TEAM',
+                wantedPeopleInTeam: memberCount,
                 size: 100,
             })
-            // TODO(BE): backend has no filter for peopleInTeam yet (wantedPeopleInTeam), until then this
-            // one is filtered here
-            joinableTournaments.value = page.content.filter((t) => t.peopleInTeam === memberCount)
+            joinableTournaments.value = page.content
             // preselect first tournament in the list
             pickedTournamentId.value = joinableTournaments.value[0]?.id ?? ''
 

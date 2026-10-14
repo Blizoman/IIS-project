@@ -77,6 +77,15 @@ class PointController(
 		.filterByScope(tournamentId, matchId)
 		.sumOf { it.value }
 	
+	@GetMapping(ApiUrls.Point.TEAM_POINTS)
+	fun teamPoints(
+		@PathVariable id: UUID,
+		@RequestParam(required = false) tournamentId: UUID?,
+	): List<PointResponse> = pointRepository.findByMatchParticipantParticipantTeamId(id)
+		.filterByScope(tournamentId, null)
+		.sortedBy { it.dateTime }
+		.map { it.toResponse() }
+	
 	@GetMapping(ApiUrls.Point.USER_RECORDED)
 	fun userRecordedScore(
 		@PathVariable id: UUID,

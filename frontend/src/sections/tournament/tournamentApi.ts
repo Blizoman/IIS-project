@@ -1,5 +1,6 @@
 import { ApiUrls } from '../../config/apiUrls'
 import { api, type Page } from '../../helpers/apiClient'
+import type { ApprovedState } from '../../states/approvedState'
 import type { EventState } from '../../states/eventState'
 import type { ApprovedState } from '../../states/approvedState'
 import type { SortingType } from '../../states/sortingType'
@@ -17,6 +18,7 @@ export interface TournamentFilters {
 	wantedState?: EventState
 	wantedApprovedState?: ApprovedState
 	wantedParticipantType?: ParticipantType
+	wantedPeopleInTeam?: number
 	wantedSportQuery?: string
 	wantedTitleQuery?: string
 	sortDate?: SortingType
@@ -28,7 +30,8 @@ export interface TournamentFilters {
 export const tournamentApi = {
 	/**
 	 * Gets all tournaments, all filters combine with AND
-	 * @param params optional `TournamentFilters` - state, participant type, sport/title substring,
+	 * @param params optional `TournamentFilters` - state, approved state, participant type, exact
+	 * `wantedPeopleInTeam` (this endpoint only), sport/title substring,
 	 * `sortDate` (by start date), `sortName` (by title), `page`, `size`
 	 * @returns `Page<TournamentResponse>` - 200
 	 */

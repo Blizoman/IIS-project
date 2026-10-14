@@ -38,6 +38,7 @@ export const ApiUrls = {
 		getById: (id: string) => `/user/${id}`,
 		NICKNAME: '/user/me/nickname',
 		PASSWORD: '/user/me/password',
+		teams: (id: string) => `/user/${id}/teams`,
 		tournamentsAsPlayer: (id: string) => `/user/${id}/tournaments/as-player`,
 		tournamentsCreated: (id: string) => `/user/${id}/tournaments/created`,
 		matches: (id: string) => `/user/${id}/matches`,
@@ -80,6 +81,7 @@ export const ApiUrls = {
 		create: (matchId: string) => `/match/${matchId}/point`,
 		delete: (id: string) => `/point/${id}`,
 		teamScore: (teamId: string) => `/team/${teamId}/points`,
+		teamPoints: (teamId: string) => `/team/${teamId}/points/list`,
 		userRecorded: (userId: string) => `/user/${userId}/pointsScored`,
 	},
 }
