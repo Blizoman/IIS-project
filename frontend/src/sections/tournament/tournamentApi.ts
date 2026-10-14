@@ -2,7 +2,6 @@ import { ApiUrls } from '../../config/apiUrls'
 import { api, type Page } from '../../helpers/apiClient'
 import type { ApprovedState } from '../../states/approvedState'
 import type { EventState } from '../../states/eventState'
-import type { ApprovedState } from '../../states/approvedState'
 import type { SortingType } from '../../states/sortingType'
 import type { MatchResponse } from '../match/bodyClasses'
 import type {

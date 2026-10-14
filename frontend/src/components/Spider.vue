@@ -2,7 +2,6 @@
     import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
     import PanelBox from './PanelBox.vue';
     import { tournamentApi } from '../sections/tournament/tournamentApi';
-    import { matchApi } from '../sections/match/matchApi';
     import type { EventState } from '../states/eventState';
 
     // Tournament bracket. Fills the whole space given by parent (parent decides the size),
@@ -60,15 +59,14 @@
     async function loadMatches() {
         try {
             const matches = await tournamentApi.matches(props.tournamentId)
-            const sides = await Promise.all(matches.map((m) => matchApi.participants(m.id)))
-            realMatches.value = matches.map((m, i) => ({
+            realMatches.value = matches.map((m) => ({
                 round: m.round,
                 order: m.orderInRound,
                 matchId: m.id,
                 state: m.state,
                 slots: [0, 1].map((j) => ({
-                    name: sides[i][j]?.displayName ?? null,
-                    teamId: sides[i][j]?.teamId ?? null,
+                    name: m.participants[j]?.displayName ?? null,
+                    teamId: m.participants[j]?.teamId ?? null,
                 })),
                 x: 0,
                 y: 0,
