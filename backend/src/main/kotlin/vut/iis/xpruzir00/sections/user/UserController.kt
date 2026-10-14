@@ -26,9 +26,10 @@ import vut.iis.xpruzir00.helpers.normalizedForSearch
 import vut.iis.xpruzir00.helpers.toPage
 import vut.iis.xpruzir00.sections.match.MatchRepository
 import vut.iis.xpruzir00.sections.match.MatchResponse
-import vut.iis.xpruzir00.sections.match.toResponse
+import vut.iis.xpruzir00.sections.match.MatchResponseBuilder
 import vut.iis.xpruzir00.sections.matchparticipant.MatchParticipantRepository
 import vut.iis.xpruzir00.sections.participant.ParticipantRepository
+import vut.iis.xpruzir00.sections.point.PointRepository
 import vut.iis.xpruzir00.sections.team.TeamResponse
 import vut.iis.xpruzir00.sections.team.toResponse
 import vut.iis.xpruzir00.sections.teammember.TeamMemberRepository
@@ -51,8 +52,23 @@ class UserController(
 	private val participantRepository: ParticipantRepository,
 	private val tournamentRepository: TournamentRepository,
 	private val matchRepository: MatchRepository,
+	private val matchResponseBuilder: MatchResponseBuilder,
 	private val matchParticipantRepository: MatchParticipantRepository,
+	private val pointRepository: PointRepository,
 ) {
+	private fun User.toStatsResponse(): UserResponse {
+		val userId = id!!
+		val teamIds = teamMemberRepository.findByUserId(userId).map { it.team.id!! }
+		val attendedTournamentIds = (
+			participantRepository.findByUserId(userId) + participantRepository.findByTeamIdIn(teamIds)
+			).map { it.tournament.id!! }.toSet()
+		
+		return toResponse(
+			totalGoalsScored = pointRepository.findByScoredById(userId).sumOf { it.value },
+			tournamentsAttended = attendedTournamentIds.size,
+		)
+	}
+	
 	@PostMapping(ApiUrls.User.REGISTER)
 	fun register(
 		@Valid @RequestBody request: RegisterUserRequest,
@@ -79,7 +95,7 @@ class UserController(
 	
 	@GetMapping(ApiUrls.User.ME)
 	fun me(auth: Authentication): UserResponse =
-		userRepository.findByNickname(auth.name)!!.toResponse()
+		userRepository.findByNickname(auth.name)!!.toStatsResponse()
 	
 	@GetMapping(ApiUrls.User.GET_ALL)
 	fun getAll(
@@ -99,7 +115,7 @@ class UserController(
 			.filter {
 				normalizedQuery == null || it.nickname.normalizedForSearch().contains(normalizedQuery)
 			}
-			.map { it.toResponse() }
+			.map { it.toStatsResponse() }
 			.toPage(compareBy { it.nickname }, pageable)
 	}
 	
@@ -107,7 +123,7 @@ class UserController(
 	fun getById(@PathVariable id: UUID): ResponseEntity<UserResponse> {
 		val user = userRepository.findById(id).orNotFound()
 
-		return ResponseEntity.ok(user.toResponse())
+		return ResponseEntity.ok(user.toStatsResponse())
 	}
 	
 	@GetMapping(ApiUrls.User.TEAMS)
@@ -121,7 +137,7 @@ class UserController(
 		.map {
 			it.toResponse(
 				teamMemberRepository.findByTeamId(it.id!!),
-				participantRepository.findByTeamId(it.id!!)?.tournament?.id,
+				participantRepository.findByTeamId(it.id!!)?.tournament,
 			)
 		}
 	
@@ -166,9 +182,8 @@ class UserController(
 			.map { it.match.id!! }
 			.distinct()
 		
-		return matchRepository.findAllById(matchIds)
-			.filter { state == null || it.state == state }
-			.map { it.toResponse() }
+		return matchResponseBuilder
+			.build(matchRepository.findAllById(matchIds).filter { state == null || it.state == state })
 			.toPage(pageable)
 	}
 

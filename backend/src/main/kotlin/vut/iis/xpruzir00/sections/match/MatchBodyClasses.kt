@@ -1,6 +1,7 @@
 package vut.iis.xpruzir00.sections.match
 
 import vut.iis.xpruzir00.helpers.Schedulable
+import vut.iis.xpruzir00.sections.matchparticipant.MatchParticipant
 import vut.iis.xpruzir00.states.EventState
 import java.time.LocalDateTime
 import java.util.UUID
@@ -19,9 +20,10 @@ data class MatchResponse(
 	val endDate: LocalDateTime?,
 	val tournamentId: UUID,
 	val tournamentTitle: String,
+	val participants: List<MatchParticipantResponse>,
 ) : Schedulable
 
-fun Match.toResponse() = MatchResponse(
+fun Match.toResponse(participants: List<MatchParticipantResponse>) = MatchResponse(
 	id = id!!,
 	state = state,
 	round = round,
@@ -30,6 +32,7 @@ fun Match.toResponse() = MatchResponse(
 	endDate = endDate,
 	tournamentId = tournament.id!!,
 	tournamentTitle = tournament.title,
+	participants = participants,
 )
 
 data class MatchParticipantResponse(
@@ -38,4 +41,15 @@ data class MatchParticipantResponse(
 	val logo: Int?,
 	val teamId: UUID?,
 	val userId: UUID?,
+	val score: Int,
+)
+
+fun MatchParticipant.toResponse(score: Int) = MatchParticipantResponse(
+	participantId = participant.id!!,
+	displayName = participant.team?.name ?: participant.user?.nickname
+		?: throw IllegalStateException("Name required"),
+	logo = participant.team?.logo,
+	teamId = participant.team?.id,
+	userId = participant.user?.id,
+	score = score,
 )

@@ -12,4 +12,5 @@ export interface TeamResponse {
 	creationDate: string
 	users: TeamMemberResponse[]
 	tournamentId: string | null
+	tournamentTitle: string | null
 }

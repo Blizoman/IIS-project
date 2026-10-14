@@ -8,6 +8,7 @@ import vut.iis.xpruzir00.erroring.NotBlankEdges
 import vut.iis.xpruzir00.sections.teammember.TeamMember
 import vut.iis.xpruzir00.sections.teammember.TeamMemberResponse
 import vut.iis.xpruzir00.sections.teammember.toResponse
+import vut.iis.xpruzir00.sections.tournament.Tournament
 import java.time.LocalDateTime
 import java.util.UUID
 
@@ -25,11 +26,12 @@ data class TeamResponse(
 	val creationDate: LocalDateTime,
 	val users: List<TeamMemberResponse>,
 	val tournamentId: UUID?,
+	val tournamentTitle: String?,
 )
 
 fun Team.toResponse(
 	members: List<TeamMember>,
-	tournamentId: UUID?,
+	tournament: Tournament?,
 ) = TeamResponse(
 	id = id!!,
 	name = name,
@@ -37,5 +39,6 @@ fun Team.toResponse(
 	isActive = isActive,
 	creationDate = creationDate,
 	users = members.map { it.toResponse() },
-	tournamentId = tournamentId,
+	tournamentId = tournament?.id,
+	tournamentTitle = tournament?.title,
 )

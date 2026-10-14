@@ -67,7 +67,7 @@ class TeamController(
 			.map {
 				it.toResponse(
 					members = teamMemberRepository.findByTeamId(it.id!!),
-					tournamentId = participantRepository.findByTeamId(it.id!!)?.tournament?.id,
+					tournament = participantRepository.findByTeamId(it.id!!)?.tournament,
 				)
 			}
 	}
@@ -79,7 +79,7 @@ class TeamController(
 		return ResponseEntity.ok(
 			team.toResponse(
 				members = teamMemberRepository.findByTeamId(id),
-				tournamentId = participantRepository.findByTeamId(id)?.tournament?.id,
+				tournament = participantRepository.findByTeamId(id)?.tournament,
 			),
 		)
 	}
