@@ -1,6 +1,5 @@
 // Shared config for the top navbar so every page can reuse the exact same tabs.
-// 'admin' deliberately isn't in `navTabs` below - NavBar.vue appends it itself,
-// conditionally, only for currentUser.isAdmin (see data/session.ts)
+// - NavBar.vue appends it when user is presented as Admin
 export type NavTab = 'home' | 'tournaments' | 'matches' | 'teams' | 'profile' | 'admin'
 
 export const navTabs: { id: NavTab; label: string }[] = [
