@@ -9,6 +9,9 @@ import { currentUser, isAdmin, refreshSession } from '../data/session'
 import { authApi } from '../sections/user/authApi'
 import { userApi } from '../sections/user/userApi'
 import { extractErrorMessage } from '../helpers/apiErrors'
+import LoginForm from '../sections/user/LoginForm.vue'
+import RegisterForm from '../sections/user/RegisterForm.vue'
+import '../sections/user/profile.css'
 
 const activeTab: NavTab = 'profile'
 const router = useRouter()
@@ -28,86 +31,6 @@ function goMyMatches() {
 
 type AuthMode = 'login' | 'register'
 const authMode = ref<AuthMode>('login')
-
-// ---------------------------------------------------------------- Login ---
-const loginNickname = ref('')
-const loginPassword = ref('')
-const loginError = ref<string | null>(null)
-const loggingIn = ref(false)
-
-async function submitLogin() {
-  loginError.value = null
-  loggingIn.value = true
-  try {
-    await authApi.login({ nickname: loginNickname.value, password: loginPassword.value })
-    await refreshSession()
-    loginPassword.value = ''
-  } catch (e) {
-    loginError.value = extractErrorMessage(e, 'Login failed', {
-      401: 'Incorrect nickname or password',
-      403: 'This account has been deactivated',
-    })
-  } finally {
-    loggingIn.value = false
-  }
-}
-
-// ------------------------------------------------------------- Register ---
-const registerNickname = ref('')
-const registerPassword = ref('')
-// manual text, same convention as the date fields on TournamentCreatePage -
-// no native calendar widget
-const registerDateOfBirth = ref('')
-const registerError = ref<string | null>(null)
-const registering = ref(false)
-
-const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/
-
-// mirrors RegisterUserRequest's backend validation (UserBodyClasses.kt:
-// nickname 4-16, password 8-128 no spaces, dateOfBirth in the past)
-function registerValidationError(): string | null {
-  const nickname = registerNickname.value.trim()
-  if (nickname.length < 4 || nickname.length > 16) return 'Nickname must be 4-16 characters'
-  if (registerPassword.value.length < 8 || registerPassword.value.length > 128) {
-    return 'Password must be 8-128 characters'
-  }
-  if (registerPassword.value.includes(' ')) return 'Password cannot contain spaces'
-  if (!DATE_PATTERN.test(registerDateOfBirth.value.trim())) {
-    return 'Date of birth must be in format YYYY-MM-DD'
-  }
-  const date = new Date(`${registerDateOfBirth.value.trim()}T00:00:00`)
-  if (Number.isNaN(date.getTime()) || date >= new Date()) {
-    return 'Date of birth must be a valid date in the past'
-  }
-  return null
-}
-
-async function submitRegister() {
-  const validationError = registerValidationError()
-  if (validationError) {
-    registerError.value = validationError
-    return
-  }
-
-  registerError.value = null
-  registering.value = true
-  try {
-    // also logs the new user in server-side (see UserController.register)
-    await userApi.register({
-      nickname: registerNickname.value.trim(),
-      password: registerPassword.value,
-      dateOfBirth: `${registerDateOfBirth.value.trim()}T00:00:00`,
-    })
-    await refreshSession()
-    registerPassword.value = ''
-  } catch (e) {
-    registerError.value = extractErrorMessage(e, 'Registration failed', {
-      409: 'This nickname is already taken',
-    })
-  } finally {
-    registering.value = false
-  }
-}
 
 // ----------------------------------------------- Logged in: nickname ---
 const newNickname = ref('')
@@ -192,35 +115,8 @@ async function logout() {
           <PillButton label="Register" :active="authMode === 'register'" @click="authMode = 'register'" />
         </div>
 
-        <form v-if="authMode === 'login'" class="profile-form" @submit.prevent="submitLogin">
-          <label class="profile-field">
-            <span class="profile-label">Nickname</span>
-            <input v-model="loginNickname" type="text" autocomplete="username" />
-          </label>
-          <label class="profile-field">
-            <span class="profile-label">Password</span>
-            <input v-model="loginPassword" type="password" autocomplete="current-password" />
-          </label>
-          <p v-if="loginError" class="profile-error">{{ loginError }}</p>
-          <button type="submit" class="profile-submit" :disabled="loggingIn">Log in</button>
-        </form>
-
-        <form v-else class="profile-form" @submit.prevent="submitRegister">
-          <label class="profile-field">
-            <span class="profile-label">Nickname</span>
-            <input v-model="registerNickname" type="text" autocomplete="username" />
-          </label>
-          <label class="profile-field">
-            <span class="profile-label">Password</span>
-            <input v-model="registerPassword" type="password" autocomplete="new-password" />
-          </label>
-          <label class="profile-field">
-            <span class="profile-label">Date of birth</span>
-            <input v-model="registerDateOfBirth" type="text" placeholder="YYYY-MM-DD" />
-          </label>
-          <p v-if="registerError" class="profile-error">{{ registerError }}</p>
-          <button type="submit" class="profile-submit" :disabled="registering">Register</button>
-        </form>
+        <LoginForm v-if="authMode === 'login'" />
+        <RegisterForm v-else />
       </section>
     </main>
 
@@ -446,70 +342,6 @@ async function logout() {
 .profile-auth-toggle {
   display: flex;
   gap: 12px;
-}
-
-.profile-form {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-/* the edit cards are wide (two balanced columns) but the inputs themselves
-   shouldn't stretch edge-to-edge - cap them to a readable width instead.
-   Scoped to the edit cards only, the logged-out login/register form (inside
-   the narrower .profile-main) is unaffected */
-.profile-cards-grid .profile-form {
-  max-width: 360px;
-}
-
-.profile-field {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.profile-label {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--color-text-muted);
-}
-
-.profile-field input {
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: var(--color-bg);
-  color: var(--color-text);
-  padding: 10px 14px;
-  font: inherit;
-}
-
-.profile-error {
-  margin: 0;
-  color: var(--color-live);
-  font-size: 14px;
-}
-
-.profile-success {
-  margin: 0;
-  color: var(--color-green);
-  font-size: 14px;
-}
-
-.profile-submit {
-  align-self: flex-start;
-  border: none;
-  border-radius: var(--radius);
-  background: var(--color-primary);
-  color: var(--color-primary-text);
-  font: inherit;
-  font-weight: 700;
-  padding: 10px 28px;
-  cursor: pointer;
-}
-
-.profile-submit:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
 }
 
 .profile-details {
