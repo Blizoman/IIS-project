@@ -1,3 +1,7 @@
+<!--
+  @author Andrej Bližnák (xblizna00)
+  @description Displays the main navigation with role-based tabs and profile access.
+-->
 <script setup lang="ts">
 import { computed } from 'vue'
 import { navTabs, type NavTab } from '../data/nav'
@@ -10,13 +14,12 @@ defineProps<{
 
 const router = useRouter()
 
-// admin-only tab, appended here rather than living in the shared `navTabs`
-// list - that list has no notion of "conditional on auth state"
+// Show the Admin tab only when the current user has admin privileges.
 const visibleTabs = computed(() =>
   isAdmin.value ? [...navTabs, { id: 'admin' as NavTab, label: 'Admin' }] : navTabs,
 )
 
-// route names match NavTab ids, see router.ts
+// route names match NavTab ids, seeee -> router.ts
 function go(tab: NavTab) {
   router.push({ name: tab })
 }
@@ -44,7 +47,7 @@ function go(tab: NavTab) {
     </ul>
 
     <div class="navbar__right">
-      <!-- logged in: avatar, logged out: Login / Register (ProfilePage shows the login form) -->
+      <!-- Show the profile avatar when authenticated, otherwise show Login / Register. -->
       <button
         v-if="isAuthenticated"
         type="button"
@@ -60,6 +63,7 @@ function go(tab: NavTab) {
           class="navbar__icon navbar__icon--profile"
         />
       </button>
+
       <button
         v-else
         type="button"
