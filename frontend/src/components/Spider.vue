@@ -17,6 +17,8 @@
         name: string | null
         // set for teams only, makes the name clickable
         teamId: string | null
+        // set for solo players only, makes the name clickable
+        userId: string | null
     }
 
     // one box of the bracket
@@ -67,6 +69,7 @@
                 slots: [0, 1].map((j) => ({
                     name: m.participants[j]?.displayName ?? null,
                     teamId: m.participants[j]?.teamId ?? null,
+                    userId: m.participants[j]?.userId ?? null,
                 })),
                 x: 0,
                 y: 0,
@@ -199,6 +202,13 @@
                             v-if="s.teamId"
                             class="spider__link"
                             :to="{ name: 'teamInfo', params: { teamId: s.teamId }, query: { tournamentId } }"
+                        >
+                            {{ s.name }}
+                        </RouterLink>
+                        <RouterLink
+                            v-else-if="s.userId"
+                            class="spider__link"
+                            :to="{ name: 'userProfile', params: { userId: s.userId } }"
                         >
                             {{ s.name }}
                         </RouterLink>
