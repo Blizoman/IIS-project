@@ -118,7 +118,9 @@
                     <template v-if="item">
                         <td class="team-info-member__name" :class="{ 'team-info-me': item.userId === currentUser?.id }">
                             <span v-if="item.userId === currentUser?.id" class="team-info-me__badge">You</span>
-                            {{ item.nickname }}
+                            <RouterLink :to="{ name: 'userProfile', params: { userId: item.userId } }" class="user-link">
+                                {{ item.nickname }}
+                            </RouterLink>
                             <img
                                 v-if="item.isLeader"
                                 src="../assets/crown.svg"
@@ -188,7 +190,11 @@
                     <template #row="{ item }">
                         <template v-if="item">
                             <td>{{ item.value }}</td>
-                            <td>{{ item.scoredByNickname }}</td>
+                            <td>
+                                <RouterLink :to="{ name: 'userProfile', params: { userId: item.scoredByUserId } }" class="user-link">
+                                    {{ item.scoredByNickname }}
+                                </RouterLink>
+                            </td>
                             <td>{{ formatDate(item.dateTime) }} {{ formatTime(item.dateTime) }}</td>
                         </template>
                     </template>
@@ -216,6 +222,15 @@
 
 .team-info-main .team-info-member__name {
     font-size: 28px;
+}
+
+.user-link {
+    color: inherit;
+    text-decoration: none;
+}
+
+.user-link:hover {
+    text-decoration: underline;
 }
 
 .team-info-me {

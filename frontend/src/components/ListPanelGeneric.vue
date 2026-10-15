@@ -170,7 +170,7 @@ const rows = computed<(T | null)[]>(() => {
   align-items: center;
   flex: 1;
   min-height: 0;
-  font-size: 22px;
+  font-size: 20px;
 }
 
 /* remove the table boxes so th/td sit directly in the grid (see above) */
@@ -186,7 +186,7 @@ const rows = computed<(T | null)[]>(() => {
    is required to actually reach them. */
 .panel__head-row :slotted(th) {
   text-align: center;
-  padding: 8px 20px;
+  padding: 6px 16px;
   color: var(--color-text-muted);
   border-bottom: 1px solid var(--color-border);
   overflow: hidden;
@@ -205,7 +205,7 @@ const rows = computed<(T | null)[]>(() => {
 
 .panel__row :slotted(td) {
   text-align: center;
-  padding: 6px 20px;
+  padding: 3px 16px;
   border-bottom: 1px solid var(--color-border);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -246,7 +246,7 @@ const rows = computed<(T | null)[]>(() => {
    tighter 8px padding below removes the overflow entirely. */
 .panel__row :slotted(td.panel__action-cell) {
   text-align: right;
-  padding: 6px 8px;
+  padding: 3px 8px;
   overflow: visible;
   text-overflow: clip;
   white-space: normal;

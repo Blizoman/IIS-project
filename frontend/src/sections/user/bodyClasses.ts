@@ -26,4 +26,7 @@ export interface UserResponse {
 	isAdmin: boolean
 	isActive: boolean
 	regDate: string
+	totalGoalsScored: number
+	tournamentsAttended: number
+	winRate: number | null
 }

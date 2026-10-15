@@ -2,6 +2,7 @@
     import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
     import PanelBox from './PanelBox.vue';
     import { tournamentApi } from '../sections/tournament/tournamentApi';
+    import { participantApi } from '../sections/participant/participantApi';
     import type { EventState } from '../states/eventState';
 
     // Tournament bracket. Fills the whole space given by parent (parent decides the size),
@@ -17,6 +18,11 @@
         name: string | null
         // set for teams only, makes the name clickable
         teamId: string | null
+        // set for solo players only, makes the name clickable
+        userId: string | null
+        // null when no participant or match not real
+        score: number | null
+        disqualified: boolean
     }
 
     // one box of the bracket
@@ -34,6 +40,7 @@
     // fixed gaps (px), box size is computed from available space
     const GAP_X = 60
     const PAD = 16
+    const TOP_PAD = 44 // room for round titles
     const MIN_BOX_W = 160
     const MIN_BOX_H = 52
     const MAX_BOX_H = 90
@@ -58,7 +65,11 @@
     // load real matches + their participants
     async function loadMatches() {
         try {
-            const matches = await tournamentApi.matches(props.tournamentId)
+            const [matches, all] = await Promise.all([
+                tournamentApi.matches(props.tournamentId),
+                participantApi.getAll(props.tournamentId),
+            ])
+            const disqualifiedIds = new Set(all.filter((p) => p.disqualified).map((p) => p.id))
             realMatches.value = matches.map((m) => ({
                 round: m.round,
                 order: m.orderInRound,
@@ -67,6 +78,9 @@
                 slots: [0, 1].map((j) => ({
                     name: m.participants[j]?.displayName ?? null,
                     teamId: m.participants[j]?.teamId ?? null,
+                    userId: m.participants[j]?.userId ?? null,
+                    score: m.participants[j]?.score ?? null,
+                    disqualified: disqualifiedIds.has(m.participants[j]?.participantId ?? ''),
                 })),
                 x: 0,
                 y: 0,
@@ -113,12 +127,16 @@
         })
 
         // second pass: units -> px, last box ends exactly at the bottom of the area
-        const avail = areaH.value - 2 * PAD
+        const avail = areaH.value - PAD - TOP_PAD
         const boxH = Math.floor(Math.min(MAX_BOX_H, Math.max(MIN_BOX_H, avail / (maxY + 1))))
-        const scale = maxY > 0 ? (avail - boxH) / maxY : 0
+        // one unit is never smaller than a box, so boxes can not cover each other
+        const scale = maxY > 0 ? Math.max((avail - boxH) / maxY, boxH) : 0
         for (const col of cols) for (const m of col) m.y *= scale
-        return { cols, boxH }
+        return { cols, boxH, maxY }
     })
+
+    // height the bracket needs to show all boxes (area is never smaller, page scrolls instead)
+    const neededH = computed(() => PAD + TOP_PAD + (layout.value.maxY + 1) * MIN_BOX_H)
 
     const rounds = computed(() => layout.value.cols)
     const boxH = computed(() => layout.value.boxH)
@@ -132,9 +150,9 @@
                 const kids = rounds.value[r - 1].filter((k) => Math.ceil(k.order / 2) === parent.order)
                 for (const k of kids) {
                     const x1 = k.x + boxW.value
-                    const y1 = k.y + PAD + boxH.value / 2
+                    const y1 = k.y + TOP_PAD + boxH.value / 2
                     const x2 = parent.x
-                    const y2 = parent.y + PAD + boxH.value / 2
+                    const y2 = parent.y + TOP_PAD + boxH.value / 2
                     const xm = x1 + GAP_X / 2
                     result.push(`M ${x1} ${y1} H ${xm} V ${y2} H ${x2}`)
                 }
@@ -148,8 +166,23 @@
         Math.max(areaW.value, 2 * PAD + rounds.value.length * boxW.value + (rounds.value.length - 1) * GAP_X))
     const height = computed(() => {
         const bottoms = rounds.value.flat().map((m) => m.y + boxH.value)
-        return Math.max(areaH.value, 2 * PAD + Math.max(0, ...bottoms))
+        return Math.max(areaH.value, PAD + TOP_PAD + Math.max(0, ...bottoms))
     })
+
+    // winner of a finished match = slot with higher score (draw = no winner)
+    function slotResult(m: BracketMatch, j: number): 'win' | 'lose' | null {
+        if (m.state !== 'FINISHED') return null
+        const mine = m.slots[j].score
+        const other = m.slots[1 - j].score
+        if (mine === null || other === null || mine === other) return null
+        return mine > other ? 'win' : 'lose'
+    }
+
+    // tournament winner = winner of the last match (final)
+    function isChampion(m: BracketMatch, j: number) {
+        const last = rounds.value[rounds.value.length - 1]
+        return m === last?.[0] && slotResult(m, j) === 'win'
+    }
 
     function roundTitle(index: number) {
         if (index === rounds.value.length - 1) return 'Final'
@@ -164,7 +197,7 @@
 
 <template>
     <PanelBox title="Bracket" class="spider">
-        <div ref="area" class="spider__area">
+        <div ref="area" class="spider__area" :style="{ minHeight: neededH + 'px' }">
             <div v-if="rounds.length" class="spider__canvas" :style="{ width: width + 'px', height: height + 'px' }">
                 <!-- LINES -->
                 <svg class="spider__lines" :width="width" :height="height">
@@ -181,6 +214,16 @@
                     {{ roundTitle(i) }}
                 </span>
 
+                <!-- "LIVE" BADGES for matches that are being played, sits on the top border of the box -->
+                <span
+                    v-for="m in rounds.flat().filter((x) => x.state === 'ONGOING')"
+                    :key="`live-${m.round}-${m.order}`"
+                    class="spider__live"
+                    :style="{ left: m.x + 10 + 'px', top: m.y + TOP_PAD + 'px' }"
+                >
+                    LIVE
+                </span>
+
                 <!-- MATCH BOXES -->
                 <div
                     v-for="m in rounds.flat()"
@@ -189,12 +232,20 @@
                     :class="{ 'spider__box--live': m.state === 'ONGOING' }"
                     :style="{
                         left: m.x + 'px',
-                        top: m.y + PAD + 'px',
+                        top: m.y + TOP_PAD + 'px',
                         width: boxW + 'px',
                         height: boxH + 'px',
                     }"
                 >
-                    <div v-for="(s, j) in m.slots" :key="j" class="spider__slot" :class="{ 'spider__slot--empty': !s.name }">
+                    <div v-for="(s, j) in m.slots" :key="j" class="spider__slot"
+                        :class="{
+                            'spider__slot--empty': !s.name,
+                            'spider__slot--win': slotResult(m, j) === 'win',
+                            'spider__slot--lose': slotResult(m, j) === 'lose',
+                            'spider__slot--champion': isChampion(m, j),
+                            'spider__slot--dq': s.disqualified,
+                        }"
+                    >
                         <RouterLink
                             v-if="s.teamId"
                             class="spider__link"
@@ -202,7 +253,15 @@
                         >
                             {{ s.name }}
                         </RouterLink>
-                        <span v-else>{{ s.name ?? 'TBD' }}</span>
+                        <RouterLink
+                            v-else-if="s.userId"
+                            class="spider__link"
+                            :to="{ name: 'userProfile', params: { userId: s.userId } }"
+                        >
+                            {{ s.name }}
+                        </RouterLink>
+                        <span v-else class="spider__name">{{ s.name ?? 'TBD' }}</span>
+                        <span v-if="s.score !== null" class="spider__score">{{ s.score }}</span>
                     </div>
                     <!-- link to match detail (only real matches) -->
                     <RouterLink
@@ -225,7 +284,6 @@
 </template>
 
 <style scoped>
-/* ---- easy to modify look (colors come from style.css) ---- */
 .spider {
     --spider-box-bg: var(--color-nav-bg);
     --spider-box-border: #000;
@@ -237,22 +295,23 @@
     --spider-detail-width: 30%;
 }
 
-/* panel fills the space given by the page, content scrolls inside */
 .spider {
     display: flex;
     flex-direction: column;
     flex: 1;
-    min-height: 0;
 }
 
 .spider__area {
     flex: 1;
-    min-height: 0;
-    overflow: auto;
+    position: relative;
+    overflow-x: auto;
+    overflow-y: hidden;
 }
 
 .spider__canvas {
-    position: relative;
+    position: absolute;
+    top: 0;
+    left: 0;
 }
 
 .spider__lines {
@@ -268,9 +327,10 @@
 
 .spider__round-title {
     position: absolute;
-    top: 0;
+    top: 8px;
     text-align: center;
-    font-size: 14px;
+    font-size: 20px;
+    font-weight: 600;
     color: var(--color-text-muted);
 }
 
@@ -289,6 +349,19 @@
     border-color: var(--spider-live);
 }
 
+.spider__live {
+    position: absolute;
+    z-index: 1;
+    transform: translateY(-50%);
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: var(--spider-live);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+}
+
 .spider__slot {
     flex: 1;
     display: flex;
@@ -297,10 +370,9 @@
     font-weight: 600;
     white-space: nowrap;
     overflow: hidden;
-    text-overflow: ellipsis;
 }
 
-.spider__slot + .spider__slot {
+.spider__slot +  .spider__slot {
     border-top: 1px solid var(--spider-box-border);
 }
 
@@ -308,6 +380,43 @@
     color: var(--color-text-muted);
     font-weight: 400;
     font-style: italic;
+}
+
+.spider__name,
+.spider__link {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.spider__score {
+    margin-left: auto;
+    padding-left: 8px;
+}
+
+.spider__slot--win {
+    background: var(--color-green);
+    color: var(--color-green-text);
+    font-weight: 800;
+}
+
+.spider__slot--champion {
+    background: gold;
+    color: #282a36;
+}
+
+.spider__trophy {
+    padding-left: 6px;
+}
+
+.spider__slot--dq .spider__name,
+.spider__slot--dq .spider__link {
+    color: var(--spider-live);
+    text-decoration: line-through;
+}
+
+.spider__slot--lose {
+    opacity: 0.55;
 }
 
 .spider__link {

@@ -186,7 +186,15 @@
                         >
                             {{ tournament.approvedState === 'REJECTED' ? 'Rejected by admin' : 'Waiting for admin approval' }}
                         </span>
+                        <!-- approved, shown only until the tournament starts -->
+                        <span
+                            v-else-if="tournamentNotStarted"
+                            class="tournament-info-unapproved tournament-info-approved"
+                        >
+                            Approved by admin
+                        </span>
                     </div>
+                    <span class="tournament-info-prize">Sport: {{ tournament.sport }}</span>
                     <span class="tournament-info-prize">Prize: {{ tournament.prize }}</span>
                     <span class="tournament-info-prize">Manager: {{ tournament.creatorNickname }}</span>
                     <p v-if="tournament.description" class="tournament-info-description">
@@ -227,7 +235,19 @@
                     </template>
                     <template #row="{ item }">
                         <template v-if="item">
-                            <td>{{ participantName(item) }}</td>
+                            <td>
+                                <RouterLink v-if="item.userId" :to="{ name: 'userProfile', params: { userId: item.userId } }" class="user-link">
+                                    {{ participantName(item) }}
+                                </RouterLink>
+                                <RouterLink
+                                    v-else-if="item.teamId"
+                                    :to="{ name: 'teamInfo', params: { teamId: item.teamId }, query: { tournamentId } }"
+                                    class="user-link"
+                                >
+                                    {{ participantName(item) }}
+                                </RouterLink>
+                                <template v-else>{{ participantName(item) }}</template>
+                            </td>
                             <td class="panel__action-cell">
                                 <div v-if="isTournamentManager && tournamentNotStarted" class="tournament-info-request-actions">
                                     <button
@@ -268,7 +288,17 @@
                         <template v-if="item">
                             <td :class="{ 'tournament-info-me': isMe(item) }">
                                 <span v-if="isMe(item)" class="tournament-info-me__badge">You</span>
-                                {{ participantName(item) }}
+                                <RouterLink v-if="item.userId" :to="{ name: 'userProfile', params: { userId: item.userId } }" class="user-link">
+                                    {{ participantName(item) }}
+                                </RouterLink>
+                                <RouterLink
+                                    v-else-if="item.teamId"
+                                    :to="{ name: 'teamInfo', params: { teamId: item.teamId }, query: { tournamentId } }"
+                                    class="user-link"
+                                >
+                                    {{ participantName(item) }}
+                                </RouterLink>
+                                <template v-else>{{ participantName(item) }}</template>
                             </td>
                             <td>{{ formatDate(item.joinedDate) }}</td>
                             <td class="panel__action-cell">
@@ -288,6 +318,11 @@
                 </ListPanelGeneric>
             </div>
 
+            <!-- why the start button is disabled, always visible (not only as a tooltip) -->
+            <p v-if="isTournamentManager && tournamentNotStarted && startBlockedReason" class="tournament-info-start-hint">
+                Can't start yet: {{ startBlockedReason }}
+            </p>
+
             <!-- START + EDIT + DELETE buttons, tournament manager only -->
             <div v-if="isTournamentManager && tournamentNotStarted" class="tournament-info-actions">
                 <button
@@ -299,12 +334,11 @@
                 >
                     Start tournament
                 </button>
-                <!-- TODO: no tournament edit page yet -->
                 <button
                     type="button"
                     class="tournament-info-actions__btn tournament-info-actions__btn--edit"
-                    disabled
-                    title="Not implemented yet"
+                    :disabled="busy"
+                    @click="router.push({ name: 'tournamentEdit', params: { tournamentId } })"
                 >
                     Edit tournament
                 </button>
@@ -336,14 +370,7 @@
     padding: 32px 100px;
 }
 
-/* started tournament: whole screen, no page scroll, bracket takes the rest */
-.tournament-info-page:has(.tournament-info-main--bracket) {
-    height: 100vh;
-    overflow: hidden;
-}
-
 .tournament-info-main--bracket {
-    min-height: 0;
     gap: 16px;
     padding: 16px 24px;
 }
@@ -387,6 +414,11 @@
     border-radius: var(--radius);
     color: var(--color-future);
     font-size: 18px;
+}
+
+.tournament-info-approved {
+    border-color: var(--color-green);
+    color: var(--color-green);
 }
 
 .tournament-info-description {
@@ -466,6 +498,14 @@
     height: 24px;
 }
 
+.tournament-info-start-hint {
+    margin: 0;
+    text-align: center;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--color-live);
+}
+
 .tournament-info-actions {
     display: flex;
     justify-content: center;
@@ -507,5 +547,14 @@
 .tournament-info-actions__btn:disabled {
     opacity: 0.4;
     cursor: not-allowed;
+}
+
+.user-link {
+    color: inherit;
+    text-decoration: none;
+}
+
+.user-link:hover {
+    text-decoration: underline;
 }
 </style>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import NavBar from '../components/NavBar.vue'
 import PillButton from '../components/PillButton.vue'
@@ -7,6 +7,13 @@ import type { NavTab } from '../data/nav'
 import { tournamentApi } from '../sections/tournament/tournamentApi'
 import type { ParticipantType } from '../sections/tournament/participantType'
 import { ColumnMaxSize, ColumnMinSize } from '../config/columnSizes'
+import { extractErrorMessage } from '../helpers/apiErrors'
+
+// set only when editing (route /tournaments/:tournamentId/edit), create page has no id
+const props = defineProps<{
+  tournamentId?: string
+}>()
+const isEdit = !!props.tournamentId
 
 const activeTab: NavTab = 'tournaments'
 const router = useRouter()
@@ -60,18 +67,39 @@ function toBackendDateTime(value: string): string {
 
 const confirming = ref(false)
 
+// edit mode: fill the form with the current values
+onMounted(async () => {
+  if (!props.tournamentId) return
+  try {
+    const t = await tournamentApi.getById(props.tournamentId)
+    title.value = t.title
+    sport.value = t.sport
+    participantType.value = t.participantType
+    peopleInTeam.value = t.peopleInTeam
+    prize.value = t.prize
+    description.value = t.description ?? ''
+    startDate.value = toDateTimeText(new Date(t.startDate))
+    endDate.value = toDateTimeText(new Date(t.endDate))
+  } catch (e) {
+    console.error('failed to load tournament', e)
+    alert('Failed to load tournament')
+    router.push({ name: 'tournaments' })
+  }
+})
+
 // mirrors the backend's own validation (`CreateTournamentRequest` in TournamentBodyClasses.kt,
 // sizes from config/columnSizes.ts) so Confirm fails fast with a clear message instead of
 // round-tripping a 400
 function validate(): string | null {
   const min = ColumnMinSize.Tournament
   const max = ColumnMaxSize.Tournament
+  // title, sport and participant type can't be changed after creation (read only in edit)
   const titleLength = title.value.trim().length
-  if (titleLength < min.TITLE || titleLength > max.TITLE) {
+  if (!isEdit && (titleLength < min.TITLE || titleLength > max.TITLE)) {
     return `Title must be ${min.TITLE}-${max.TITLE} characters`
   }
   const sportLength = sport.value.trim().length
-  if (sportLength < min.SPORT || sportLength > max.SPORT) {
+  if (!isEdit && (sportLength < min.SPORT || sportLength > max.SPORT)) {
     return `Sport must be ${min.SPORT}-${max.SPORT} characters`
   }
   const start = parseDateTimeText(startDate.value)
@@ -83,7 +111,7 @@ function validate(): string | null {
   if (prizeLength < min.PRIZE || prizeLength > max.PRIZE) {
     return `Prize must be ${min.PRIZE}-${max.PRIZE} characters`
   }
-  if (participantType.value === 'TEAM') {
+  if (!isEdit && participantType.value === 'TEAM') {
     const count = peopleInTeam.value
     if (!count || count < min.PEOPLE_IN_TEAM_MIN || count > max.PEOPLE_IN_TEAM_MAX) {
       return `People per team must be between ${min.PEOPLE_IN_TEAM_MIN} and ${max.PEOPLE_IN_TEAM_MAX}`
@@ -104,6 +132,19 @@ async function confirm() {
 
   confirming.value = true
   try {
+    if (props.tournamentId) {
+      // backend edits description, prize and schedule separately
+      await tournamentApi.changeDescription(props.tournamentId, {
+        description: description.value.trim() ? description.value.trim() : null,
+      })
+      await tournamentApi.changePrize(props.tournamentId, { prize: prize.value.trim() })
+      await tournamentApi.changeSchedule(props.tournamentId, {
+        startDate: toBackendDateTime(startDate.value),
+        endDate: toBackendDateTime(endDate.value),
+      })
+      router.push({ name: 'tournamentInfo', params: { tournamentId: props.tournamentId } })
+      return
+    }
     const tournament = await tournamentApi.create({
       title: title.value.trim(),
       sport: sport.value.trim(),
@@ -118,8 +159,8 @@ async function confirm() {
     // newly created tournament's id to it
     router.push({ name: 'tournamentInfo', params: { tournamentId: tournament.id } })
   } catch (e) {
-    console.error('failed to create tournament', e)
-    alert('Failed to create tournament')
+    console.error('failed to save tournament', e)
+    alert(extractErrorMessage(e, isEdit ? 'Failed to save tournament' : 'Failed to create tournament'))
   } finally {
     confirming.value = false
   }
@@ -127,7 +168,8 @@ async function confirm() {
 
 // nothing is persisted before Confirm, so cancelling is just leaving
 function cancel() {
-  router.push({ name: 'tournaments' })
+  if (props.tournamentId) router.push({ name: 'tournamentInfo', params: { tournamentId: props.tournamentId } })
+  else router.push({ name: 'tournaments' })
 }
 </script>
 
@@ -142,6 +184,7 @@ function cancel() {
         class="tournament-create-title"
         placeholder="Tournament name"
         maxlength="32"
+        :disabled="isEdit"
       />
 
       <div class="tournament-create-columns">
@@ -150,7 +193,7 @@ function cancel() {
 
           <label class="tournament-create-field">
             <span class="tournament-create-label">Sport <span class="tournament-create-required">*</span></span>
-            <input v-model="sport" type="text" placeholder="e.g. Chess" maxlength="32" />
+            <input v-model="sport" type="text" placeholder="e.g. Chess" maxlength="32" :disabled="isEdit" />
           </label>
 
           <div class="tournament-create-field">
@@ -161,11 +204,13 @@ function cancel() {
               <PillButton
                 label="Solo"
                 :active="participantType === 'SOLO'"
+                :disabled="isEdit"
                 @click="selectParticipantType('SOLO')"
               />
               <PillButton
                 label="Team"
                 :active="participantType === 'TEAM'"
+                :disabled="isEdit"
                 @click="selectParticipantType('TEAM')"
               />
             </div>
@@ -182,6 +227,7 @@ function cancel() {
               max="16"
               placeholder="1-16"
               class="tournament-create-no-spinner"
+              :disabled="isEdit"
             />
           </label>
         </section>
@@ -229,7 +275,7 @@ function cancel() {
         :disabled="confirming"
         @click="confirm"
       >
-        Confirm
+        {{ isEdit ? 'Save' : 'Confirm' }}
       </button>
     </div>
   </div>

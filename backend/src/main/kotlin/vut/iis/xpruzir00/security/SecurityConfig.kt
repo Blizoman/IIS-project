@@ -108,6 +108,7 @@ class SecurityConfig(
 					ApiUrls.Match.PARTICIPANTS,
 					ApiUrls.Point.ALL_POINTS,
 					ApiUrls.Point.TEAM_SCORE,
+					ApiUrls.Point.TEAM_POINTS,
 					ApiUrls.Point.USER_RECORDED,
 				).permitAll()
 				/** Others - required logged in user */

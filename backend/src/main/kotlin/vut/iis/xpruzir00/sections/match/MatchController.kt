@@ -72,6 +72,7 @@ class MatchController(
 			else matchRepository.findAll()
 		
 		return matchResponseBuilder.build(matches.filterByTournamentTitle(wantedTournamentTitleQuery))
+			.filter { it.participants.isNotEmpty() }
 			.toPage(matchOrder(sortDate, sortName), pageable)
 	}
 
