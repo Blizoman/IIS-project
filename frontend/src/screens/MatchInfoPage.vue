@@ -77,6 +77,29 @@
         points.value = [...points.value, point]
     }
 
+    // is some point being deleted? (prevent double clicks)
+    const deletingPoint = ref(false)
+
+    // callback for trash icon in score history
+    async function deletePoint(pointId: string) {
+        if (!confirm('Really delete this point?')) return
+        deletingPoint.value = true
+        try {
+            await pointApi.delete(pointId)
+            points.value = points.value.filter((p) => p.id !== pointId)
+        } catch (e) {
+            console.error('failed to delete point', e)
+            alert('Failed to delete point')
+        } finally {
+            deletingPoint.value = false
+        }
+    }
+
+    // score history has an extra column with trash icons for the tournament manager
+    const historyColWidths = computed(() =>
+        tournametManager.value ? ['22%', '27%', '41%', '10%'] : ['25%', '30%', '45%']
+    )
+
     // participant info about either side 
     const left = computed(() => participants.value[0] ?? null)
     const right = computed(() => participants.value[1] ?? null)
@@ -212,18 +235,18 @@
                     :participants="participants"
                     @added="onPointAdded"
                 />
-
+                
                 <!-- FINISH MATCH, tournament manager only -->
                 <PillButton
-                    v-if="tournametManager"
-                    label="Finish match"
-                    active
-                    class="match-info-finish"
-                    :disabled="isTied || finishing"
-                    :title="isTied ? 'Match can\'t end in a tie' : ''"
-                    @click="finishMatch"
+                v-if="tournametManager"
+                label="Finish match"
+                active
+                class="match-info-finish"
+                :disabled="isTied || finishing"
+                :title="isTied ? 'Match can\'t end in a tie' : ''"
+                @click="finishMatch"
                 />
-
+                
                 <!-- DISQUALIFY PARTICIPANT, tournament manager only -->
                 <DisqualifyParticipant
                     v-if="tournametManager"
@@ -233,17 +256,29 @@
             </div>
 
             <!-- SCORE HISTORY -->
-            <ListPanelGeneric title="Score history" :items="scoreHistory" :col-widths="['25%', '30%', '45%']">
+            <ListPanelGeneric title="Score history" :items="scoreHistory" :col-widths="historyColWidths" :row-hover="false">
                 <template #head>
                     <th>Score</th>
                     <th>Scored by</th>
                     <th>When</th>
+                    <th v-if="tournametManager" class="panel__action-cell"></th>
                 </template>
                 <template #row="{ item }">
                     <template v-if="item">
                         <td class="match-info-history__score">{{ item.score }}</td>
                         <td>{{ item.scoredByNickname }}</td>
                         <td>{{ formatDate(item.dateTime) }} {{ formatTime(item.dateTime) }}</td>
+                        <td v-if="tournametManager" class="panel__action-cell">
+                            <button
+                                type="button"
+                                class="match-info-history__delete"
+                                title="Delete point"
+                                :disabled="deletingPoint"
+                                @click="deletePoint(item.id)"
+                            >
+                                <img src="../assets/trash.svg" alt="Delete point" />
+                            </button>
+                        </td>
                     </template>
                 </template>
             </ListPanelGeneric>
@@ -256,6 +291,29 @@
     min-height: 100vh;
     display: flex;
     flex-direction: column;
+}
+
+.match-info-history__delete {
+    border: none;
+    background: transparent;
+    padding: 4px;
+    cursor: pointer;
+    opacity: 0.8;
+}
+
+.match-info-history__delete:hover {
+    opacity: 1;
+}
+
+.match-info-history__delete:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.match-info-history__delete img {
+    display: block;
+    width: 24px;
+    height: 24px;
 }
 
 .match-info-main {
