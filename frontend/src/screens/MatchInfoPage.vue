@@ -166,14 +166,28 @@
 
                     <div class="match-info-board__body">
                         <div class="match-info-side">
-                            <img :src="teamLogoSrc(left.logo, left?.participantId ?? '')" :alt="left?.displayName ?? 'TBD'" class="match-info-side__logo" />
+                            <img
+                                v-if="left"
+                                :src="teamLogoSrc(left.logo, left.participantId)"
+                                :alt="left.displayName"
+                                class="match-info-side__logo"
+                            />
+                            <!-- participant not known yet -->
+                            <div v-else class="match-info-side__logo match-info-side__logo--unknown">?</div>
                             <span class="match-info-side__name">{{ left?.displayName ?? 'TBD' }}</span>
                         </div>
 
                         <div class="match-info-score">{{ leftScore }} : {{ rightScore }}</div>
 
                         <div class="match-info-side">
-                            <img :src="teamLogoSrc(right.logo, right?.participantId ?? '')" :alt="right?.displayName ?? 'TBD'" class="match-info-side__logo" />
+                            <img
+                                v-if="right"
+                                :src="teamLogoSrc(right.logo, right.participantId)"
+                                :alt="right.displayName"
+                                class="match-info-side__logo"
+                            />
+                            <!-- participant not known yet -->
+                            <div v-else class="match-info-side__logo match-info-side__logo--unknown">?</div>
                             <span class="match-info-side__name">{{ right?.displayName ?? 'TBD' }}</span>
                         </div>
                     </div>
@@ -289,6 +303,17 @@
     max-width: 200px;
     aspect-ratio: 1;
     object-fit: contain;
+}
+
+.match-info-side__logo--unknown {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 3px dashed var(--color-border);
+    border-radius: 50%;
+    color: var(--color-text-muted);
+    font-size: 72px;
+    font-weight: 700;
 }
 
 .match-info-side__name {
