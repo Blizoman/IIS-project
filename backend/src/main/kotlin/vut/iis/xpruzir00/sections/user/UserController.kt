@@ -27,6 +27,7 @@ import vut.iis.xpruzir00.helpers.toPage
 import vut.iis.xpruzir00.sections.match.MatchRepository
 import vut.iis.xpruzir00.sections.match.MatchResponse
 import vut.iis.xpruzir00.sections.match.MatchResponseBuilder
+import vut.iis.xpruzir00.sections.match.scoresByParticipant
 import vut.iis.xpruzir00.sections.matchparticipant.MatchParticipantRepository
 import vut.iis.xpruzir00.sections.participant.ParticipantRepository
 import vut.iis.xpruzir00.sections.point.PointRepository
@@ -40,6 +41,7 @@ import vut.iis.xpruzir00.security.getHashFrom
 import vut.iis.xpruzir00.security.orNotFound
 import vut.iis.xpruzir00.states.EventState
 import java.util.UUID
+import kotlin.math.ceil
 
 @RestController
 class UserController(
@@ -59,14 +61,35 @@ class UserController(
 	private fun User.toStatsResponse(): UserResponse {
 		val userId = id!!
 		val teamIds = teamMemberRepository.findByUserId(userId).map { it.team.id!! }
-		val attendedTournamentIds = (
+		val participants =
 			participantRepository.findByUserId(userId) + participantRepository.findByTeamIdIn(teamIds)
-			).map { it.tournament.id!! }.toSet()
+		val attendedTournamentIds = participants.map { it.tournament.id!! }.toSet()
 		
 		return toResponse(
 			totalGoalsScored = pointRepository.findByScoredById(userId).sumOf { it.value },
 			tournamentsAttended = attendedTournamentIds.size,
+			winRate = winRateOf(participants.map { it.id!! }),
 		)
+	}
+	
+	/** Percentage 0..100 rounded up of finished matches won by any of `participantIds`, null if none */
+	private fun winRateOf(participantIds: List<UUID>): Int? {
+		val finishedMatchIds = matchParticipantRepository.findByParticipantIdIn(participantIds)
+			.map { it.match }
+			.filter { it.state == EventState.FINISHED }
+			.map { it.id!! }
+			.distinct()
+		if (finishedMatchIds.isEmpty()) return null
+		
+		val scores = pointRepository.findByMatchParticipantMatchIdIn(finishedMatchIds)
+			.scoresByParticipant()
+		val wins = matchParticipantRepository.findByMatchIdIn(finishedMatchIds)
+			.groupBy { it.match.id!! }
+			.count { (matchId, mps) ->
+				mps.maxBy { scores[matchId to it.participant.id!!] ?: 0 }.participant.id in participantIds
+			}
+		
+		return ceil(wins * 100.0 / finishedMatchIds.size).toInt()
 	}
 	
 	@PostMapping(ApiUrls.User.REGISTER)
