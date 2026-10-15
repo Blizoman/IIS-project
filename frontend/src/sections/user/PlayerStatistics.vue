@@ -8,6 +8,8 @@ import { computed } from 'vue'
 const props = defineProps<{
   totalScore: number
   tournamentsPlayed: number
+  // percentage 0..100, null when no match was finished yet
+  winRate: number | null
 }>()
 
 // average score per tournament, 0 when no tournament was played, max 2 decimals
@@ -17,8 +19,7 @@ const avgScore = computed(() =>
     : Math.round((props.totalScore / props.tournamentsPlayed) * 100) / 100,
 )
 
-// TODO: winrate - waiting for the backend to provide it
-const winrate = '—'
+const winrate = computed(() => (props.winRate === null ? '—' : `${props.winRate}%`))
 </script>
 
 <template>
@@ -54,7 +55,7 @@ const winrate = '—'
 .player-stat {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 2px;
 }
 
 .player-stat__label {
@@ -67,7 +68,7 @@ const winrate = '—'
 
 .player-stat__value {
   color: var(--color-text);
-  font-size: 28px;
+  font-size: 24px;
   font-weight: 800;
 }
 </style>

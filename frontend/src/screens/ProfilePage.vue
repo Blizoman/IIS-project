@@ -141,6 +141,7 @@ async function logout() {
         <PlayerStatistics
           :total-score="shownUser.totalGoalsScored"
           :tournaments-played="shownUser.tournamentsAttended"
+          :win-rate="shownUser.winRate"
         />
       </section>
 
@@ -292,6 +293,8 @@ async function logout() {
 /* Statistics are centered vertically inside the panel. */
 .profile-panel--stats {
   justify-content: center;
+  padding-top: 14px;
+  padding-bottom: 14px;
 }
 
 .profile-panel-title {

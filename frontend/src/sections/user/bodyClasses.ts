@@ -28,4 +28,5 @@ export interface UserResponse {
 	regDate: string
 	totalGoalsScored: number
 	tournamentsAttended: number
+	winRate: number | null
 }
