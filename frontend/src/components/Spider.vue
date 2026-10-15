@@ -2,6 +2,7 @@
     import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
     import PanelBox from './PanelBox.vue';
     import { tournamentApi } from '../sections/tournament/tournamentApi';
+    import { participantApi } from '../sections/participant/participantApi';
     import type { EventState } from '../states/eventState';
 
     // Tournament bracket. Fills the whole space given by parent (parent decides the size),
@@ -19,6 +20,9 @@
         teamId: string | null
         // set for solo players only, makes the name clickable
         userId: string | null
+        // null when no participant or match not real
+        score: number | null
+        disqualified: boolean
     }
 
     // one box of the bracket
@@ -61,7 +65,11 @@
     // load real matches + their participants
     async function loadMatches() {
         try {
-            const matches = await tournamentApi.matches(props.tournamentId)
+            const [matches, all] = await Promise.all([
+                tournamentApi.matches(props.tournamentId),
+                participantApi.getAll(props.tournamentId),
+            ])
+            const disqualifiedIds = new Set(all.filter((p) => p.disqualified).map((p) => p.id))
             realMatches.value = matches.map((m) => ({
                 round: m.round,
                 order: m.orderInRound,
@@ -72,6 +80,7 @@
                     teamId: m.participants[j]?.teamId ?? null,
                     userId: m.participants[j]?.userId ?? null,
                     score: m.participants[j]?.score ?? null,
+                    disqualified: disqualifiedIds.has(m.participants[j]?.participantId ?? ''),
                 })),
                 x: 0,
                 y: 0,
@@ -234,6 +243,7 @@
                             'spider__slot--win': slotResult(m, j) === 'win',
                             'spider__slot--lose': slotResult(m, j) === 'lose',
                             'spider__slot--champion': isChampion(m, j),
+                            'spider__slot--dq': s.disqualified,
                         }"
                     >
                         <RouterLink
@@ -274,7 +284,6 @@
 </template>
 
 <style scoped>
-/* ---- easy to modify look (colors come from style.css) ---- */
 .spider {
     --spider-box-bg: var(--color-nav-bg);
     --spider-box-border: #000;
@@ -286,14 +295,12 @@
     --spider-detail-width: 30%;
 }
 
-/* panel fills the space given by the page and grows when the bracket needs more */
 .spider {
     display: flex;
     flex-direction: column;
     flex: 1;
 }
 
-/* area is as tall as the bracket needs (min-height set in template), no vertical scroll */
 .spider__area {
     flex: 1;
     position: relative;
@@ -400,6 +407,12 @@
 
 .spider__trophy {
     padding-left: 6px;
+}
+
+.spider__slot--dq .spider__name,
+.spider__slot--dq .spider__link {
+    color: var(--spider-live);
+    text-decoration: line-through;
 }
 
 .spider__slot--lose {

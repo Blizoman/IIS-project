@@ -9,6 +9,7 @@
     import { pointApi } from '../sections/point/pointApi';
     import type { PointResponse } from '../sections/point/bodyClasses';
     import { tournamentApi } from '../sections/tournament/tournamentApi';
+    import { participantApi } from '../sections/participant/participantApi';
     import type { TournamentResponse } from '../sections/tournament/bodyClasses';
     import { scoreFor } from '../data/matches';
     import { teamLogoSrc } from '../helpers/teamIcons';
@@ -41,6 +42,11 @@
     const participants = ref<MatchParticipantResponse[]>([])
     const points = ref<PointResponse[]>([])
     const error = ref<string | null>(null)
+    const disqualifiedIds = ref<Set<string>>(new Set())
+
+    function isDisqualified(side: MatchParticipantResponse | null) {
+        return !!side && disqualifiedIds.value.has(side.participantId)
+    }
 
     // is the logged user the tournament manager (its creator) while the match is ongoing
     const tournametManager = computed(() =>
@@ -155,6 +161,9 @@
             ])
             // get tournament (in which the match is)
             tournament.value = await tournamentApi.getById(match.value.tournamentId)
+            // who is disqualified
+            const all = await participantApi.getAll(match.value.tournamentId)
+            disqualifiedIds.value = new Set(all.filter((p) => p.disqualified).map((p) => p.id))
         } catch (e) {
             console.error('failed to load match', e)
             error.value = 'Failed to load match'
@@ -219,7 +228,7 @@
                     </div>
 
                     <div class="match-info-board__body">
-                        <div class="match-info-side">
+                        <div class="match-info-side" :class="{ 'match-info-side--dq': isDisqualified(left) }">
                             <img
                                 v-if="left"
                                 :src="teamLogoSrc(left.logo, left.participantId)"
@@ -239,11 +248,12 @@
                                 class="match-info-side__name user-link"
                             >{{ left.displayName }}</RouterLink>
                             <span v-else class="match-info-side__name">{{ left?.displayName ?? 'TBD' }}</span>
+                            <span v-if="isDisqualified(left)" class="match-info-side__dq">DISQUALIFIED</span>
                         </div>
 
                         <div class="match-info-score">{{ leftScore }} : {{ rightScore }}</div>
 
-                        <div class="match-info-side">
+                        <div class="match-info-side" :class="{ 'match-info-side--dq': isDisqualified(right) }">
                             <img
                                 v-if="right"
                                 :src="teamLogoSrc(right.logo, right.participantId)"
@@ -263,6 +273,7 @@
                                 class="match-info-side__name user-link"
                             >{{ right.displayName }}</RouterLink>
                             <span v-else class="match-info-side__name">{{ right?.displayName ?? 'TBD' }}</span>
+                            <span v-if="isDisqualified(right)" class="match-info-side__dq">DISQUALIFIED</span>
                         </div>
                     </div>
                 </PanelBox>
@@ -296,6 +307,11 @@
                     @added="onPointAdded"
                 />
                 
+                <!-- why the finish button is disabled -->
+                <p v-if="tournametManager && isTied" class="match-info-hint">
+                    Can't finish yet: match can't end in a tie
+                </p>
+
                 <!-- FINISH MATCH, tournament manager only -->
                 <PillButton
                 v-if="tournametManager"
@@ -395,6 +411,13 @@
     gap: 24px;
 }
 
+.match-info-hint {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 600;
+    color: var(--color-live);
+}
+
 .match-info-finish {
     align-self: flex-start;
 }
@@ -479,6 +502,20 @@
 .match-info-side__name {
     font-size: 28px;
     color: var(--color-text);
+}
+
+.match-info-side--dq .match-info-side__name {
+    color: var(--color-live);
+    text-decoration: line-through;
+}
+
+.match-info-side__dq {
+    padding: 2px 12px;
+    border: 1px solid var(--color-live);
+    border-radius: 999px;
+    color: var(--color-live);
+    font-weight: 700;
+    letter-spacing: 0.08em;
 }
 
 .match-info-score {
