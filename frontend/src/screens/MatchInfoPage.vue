@@ -228,7 +228,17 @@
                             />
                             <!-- participant not known yet -->
                             <div v-else class="match-info-side__logo match-info-side__logo--unknown">?</div>
-                            <span class="match-info-side__name">{{ left?.displayName ?? 'TBD' }}</span>
+                            <RouterLink
+                                v-if="left?.userId"
+                                :to="{ name: 'userProfile', params: { userId: left.userId } }"
+                                class="match-info-side__name user-link"
+                            >{{ left.displayName }}</RouterLink>
+                            <RouterLink
+                                v-else-if="left?.teamId"
+                                :to="{ name: 'teamInfo', params: { teamId: left.teamId }, query: { tournamentId: match?.tournamentId } }"
+                                class="match-info-side__name user-link"
+                            >{{ left.displayName }}</RouterLink>
+                            <span v-else class="match-info-side__name">{{ left?.displayName ?? 'TBD' }}</span>
                         </div>
 
                         <div class="match-info-score">{{ leftScore }} : {{ rightScore }}</div>
@@ -242,7 +252,17 @@
                             />
                             <!-- participant not known yet -->
                             <div v-else class="match-info-side__logo match-info-side__logo--unknown">?</div>
-                            <span class="match-info-side__name">{{ right?.displayName ?? 'TBD' }}</span>
+                            <RouterLink
+                                v-if="right?.userId"
+                                :to="{ name: 'userProfile', params: { userId: right.userId } }"
+                                class="match-info-side__name user-link"
+                            >{{ right.displayName }}</RouterLink>
+                            <RouterLink
+                                v-else-if="right?.teamId"
+                                :to="{ name: 'teamInfo', params: { teamId: right.teamId }, query: { tournamentId: match?.tournamentId } }"
+                                class="match-info-side__name user-link"
+                            >{{ right.displayName }}</RouterLink>
+                            <span v-else class="match-info-side__name">{{ right?.displayName ?? 'TBD' }}</span>
                         </div>
                     </div>
                 </PanelBox>
@@ -306,7 +326,11 @@
                 <template #row="{ item }">
                     <template v-if="item">
                         <td class="match-info-history__score">{{ item.score }}</td>
-                        <td>{{ item.scoredByNickname }}</td>
+                        <td>
+                            <RouterLink :to="{ name: 'userProfile', params: { userId: item.scoredByUserId } }" class="user-link">
+                                {{ item.scoredByNickname }}
+                            </RouterLink>
+                        </td>
                         <td>{{ formatDate(item.dateTime) }} {{ formatTime(item.dateTime) }}</td>
                         <td v-if="tournametManager" class="panel__action-cell">
                             <button
@@ -462,6 +486,15 @@
     font-weight: 700;
     color: var(--color-text);
     white-space: nowrap;
+}
+
+.user-link {
+    color: inherit;
+    text-decoration: none;
+}
+
+.user-link:hover {
+    text-decoration: underline;
 }
 
 .match-info-history__score {

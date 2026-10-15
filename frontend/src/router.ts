@@ -53,6 +53,8 @@ export const router = createRouter({
       }),
     },
     { path: '/profile', name: 'profile', component: ProfilePage },
+    // profile of any user
+    { path: '/profile/:userId', name: 'userProfile', component: ProfilePage, props: true },
     { path: '/admin', name: 'admin', component: AdminPage },
     // unknown url -> home
     { path: '/:pathMatch(.*)*', redirect: '/' },
