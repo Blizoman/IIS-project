@@ -187,6 +187,7 @@
                             {{ tournament.approvedState === 'REJECTED' ? 'Rejected by admin' : 'Waiting for admin approval' }}
                         </span>
                     </div>
+                    <span class="tournament-info-prize">Sport: {{ tournament.sport }}</span>
                     <span class="tournament-info-prize">Prize: {{ tournament.prize }}</span>
                     <span class="tournament-info-prize">Manager: {{ tournament.creatorNickname }}</span>
                     <p v-if="tournament.description" class="tournament-info-description">
