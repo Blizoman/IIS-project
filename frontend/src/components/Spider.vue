@@ -155,6 +155,21 @@
         return Math.max(areaH.value, PAD + TOP_PAD + Math.max(0, ...bottoms))
     })
 
+    // winner of a finished match = slot with higher score (draw = no winner)
+    function slotResult(m: BracketMatch, j: number): 'win' | 'lose' | null {
+        if (m.state !== 'FINISHED') return null
+        const mine = m.slots[j].score
+        const other = m.slots[1 - j].score
+        if (mine === null || other === null || mine === other) return null
+        return mine > other ? 'win' : 'lose'
+    }
+
+    // tournament winner = winner of the last match (final)
+    function isChampion(m: BracketMatch, j: number) {
+        const last = rounds.value[rounds.value.length - 1]
+        return m === last?.[0] && slotResult(m, j) === 'win'
+    }
+
     function roundTitle(index: number) {
         if (index === rounds.value.length - 1) return 'Final'
         if (index === rounds.value.length - 2 && rounds.value.length > 2) return 'Semifinal'
@@ -198,7 +213,14 @@
                         height: boxH + 'px',
                     }"
                 >
-                    <div v-for="(s, j) in m.slots" :key="j" class="spider__slot" :class="{ 'spider__slot--empty': !s.name }">
+                    <div v-for="(s, j) in m.slots" :key="j" class="spider__slot"
+                        :class="{
+                            'spider__slot--empty': !s.name,
+                            'spider__slot--win': slotResult(m, j) === 'win',
+                            'spider__slot--lose': slotResult(m, j) === 'lose',
+                            'spider__slot--champion': isChampion(m, j),
+                        }"
+                    >
                         <RouterLink
                             v-if="s.teamId"
                             class="spider__link"
@@ -325,6 +347,25 @@
 .spider__score {
     margin-left: auto;
     padding-left: 8px;
+}
+
+.spider__slot--win {
+    background: var(--color-green);
+    color: var(--color-green-text);
+    font-weight: 800;
+}
+
+.spider__slot--champion {
+    background: gold;
+    color: #282a36;
+}
+
+.spider__trophy {
+    padding-left: 6px;
+}
+
+.spider__slot--lose {
+    opacity: 0.55;
 }
 
 .spider__link {
