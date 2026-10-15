@@ -81,6 +81,7 @@ export const ApiUrls = {
 		create: (matchId: string) => `/match/${matchId}/point`,
 		delete: (id: string) => `/point/${id}`,
 		teamScore: (teamId: string) => `/team/${teamId}/points`,
+		teamPoints: (teamId: string) => `/team/${teamId}/points/list`,
 		userRecorded: (userId: string) => `/user/${userId}/pointsScored`,
 	},
 }

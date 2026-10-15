@@ -14,6 +14,7 @@ export interface MatchResponse {
 	endDate: string | null
 	tournamentId: string
 	tournamentTitle: string
+	participants: MatchParticipantResponse[]
 }
 
 export interface MatchParticipantResponse {
@@ -22,4 +23,5 @@ export interface MatchParticipantResponse {
 	logo: number | null
 	teamId: string | null
 	userId: string | null
+	score: number
 }

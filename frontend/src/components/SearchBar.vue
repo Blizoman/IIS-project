@@ -1,11 +1,14 @@
+<!--
+  @author Andrej Bližnák (xblizna00)
+  @description Provides a reusable search input with v-model support and configurable width.
+-->
 <script setup lang="ts">
 defineProps<{
   placeholder?: string
-  // overrides the default flex-grow:1 (fill all remaining toolbar space) - pass a
-  // smaller value on toolbars with other buttons that should share that space too
-  grow?: number
+  grow?: number // Controls how much available flex space the search input occupies.
 }>()
 
+// Enables two-way binding with the parent component using v-model.
 const model = defineModel<string>({ default: '' })
 </script>
 

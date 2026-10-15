@@ -1,10 +1,11 @@
 <script setup lang="ts">
+import { persistedReactive, persistedRef } from '../helpers/persistedState'
 import NavBar from '../components/NavBar.vue'
 import ListPanel from '../components/ListPanel.vue'
 import SearchBar from '../components/SearchBar.vue'
 import PillButton from '../components/PillButton.vue'
 import SortButton from '../components/SortButton.vue'
-import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { getMatchesPage, type MatchRow } from '../data/matches'
 import { compareByStartDate, type ListFilter } from '../data/filters'
@@ -24,7 +25,7 @@ const route = useRoute()
 
 // bound to the input immediately; the backend call uses the debounced value
 // below so a fast typist doesn't fire a request per keystroke
-const searchQuery = ref('')
+const searchQuery = persistedRef('matches.search', '')
 const appliedQuery = useDebounced(searchQuery, 300)
 
 // `/match/mine` (matches the user plays, directly or via a team) vs the
@@ -32,7 +33,10 @@ const appliedQuery = useDebounced(searchQuery, 300)
 // relationship, no separate created/participating split. Router-addressable
 // (?mine=true), so ProfilePage's "My Matches" can link straight into it -
 // same pattern as TeamsPage/TournamentsPage.
-const mineOnly = ref(isAuthenticated.value && route.query.mine === 'true')
+const mineOnly = persistedRef('matches.mine', false)
+// link with ?mine=true wins over the remembered value; logged out can't have "mine"
+if (route.query.mine === 'true') mineOnly.value = true
+if (!isAuthenticated.value) mineOnly.value = false
 
 // callback for My Matches button
 function toggleMineOnly() {
@@ -57,7 +61,7 @@ watch(isAuthenticated, (authenticated) => {
 })
 
 // reactive, not staged behind an "Apply" button - same pattern as TournamentsPage
-const filter = reactive(defaultMatchFilter())
+const filter = persistedReactive('matches.filter', defaultMatchFilter())
 
 // backend `sortDate`/`sortName` of the selected sort button
 const sortParams = computed(() => toSortParams(filter, 'date', 'tournament'))
@@ -166,6 +170,7 @@ function openMatch(match: MatchRow) {
         pager
         :col-widths="['30%', '28%', '15%', '15%', '12%']"
         default-filter="LIVE"
+        persist-key="matches"
         @see-more="seeMore"
         @row-click="openMatch"
       >

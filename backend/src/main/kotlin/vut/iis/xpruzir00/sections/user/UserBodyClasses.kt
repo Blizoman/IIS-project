@@ -55,13 +55,20 @@ data class UserResponse(
 	val isAdmin: Boolean,
 	val isActive: Boolean,
 	val regDate: LocalDateTime,
+	val totalGoalsScored: Int,
+	val tournamentsAttended: Int,
 )
 
-fun User.toResponse() = UserResponse(
+fun User.toResponse(
+	totalGoalsScored: Int,
+	tournamentsAttended: Int,
+) = UserResponse(
 	id = id!!,
 	nickname = nickname,
 	dateOfBirth = dateOfBirth,
 	isAdmin = isAdmin,
 	isActive = isActive,
 	regDate = regDate,
+	totalGoalsScored = totalGoalsScored,
+	tournamentsAttended = tournamentsAttended,
 )

@@ -56,6 +56,7 @@ export type TournamentScope = 'all' | 'created' | 'participating'
  * (not just loaded pages)
  * @param scope 'all' (default), 'created' (mineCreated) or 'participating' (mineParticipated)
  * @param sort backend `sortDate` and `sortName`, omit = unsorted
+ * @param participantType only SOLO or only TEAM tournaments, omit = both
  * @returns `StatePage<TournamentRow>` - 200
  *
  * Errors: rejects when request fails (no codes expected for 'all', which is public;
@@ -67,8 +68,19 @@ export async function getTournamentsPage(
 	titleQuery?: string,
 	scope: TournamentScope = 'all',
 	sort?: SortParams,
+	participantType?: ParticipantType,
 ): Promise<StatePage<TournamentRow>> {
-	const params = { wantedState: state, wantedTitleQuery: titleQuery, ...sort, page, size: PAGE_SIZE }
+	const params = {
+		wantedState: state,
+		wantedTitleQuery: titleQuery,
+		wantedParticipantType: participantType,
+		// public browsing and 'participating' hide not-yet-approved tournaments, but "created by me"
+		// still shows the creator their own pending/rejected submissions
+		wantedApprovedState: scope === 'created' ? undefined : ('APPROVED' as const),
+		...sort,
+		page,
+		size: PAGE_SIZE,
+	}
 	const result =
 		scope === 'created'
 			? await tournamentApi.mineCreated(params)
@@ -76,39 +88,8 @@ export async function getTournamentsPage(
 				? await tournamentApi.mineParticipated(params)
 				: await tournamentApi.getAll(params)
 
-	// public browsing (and 'participating') hides not-yet-approved tournaments -
-	// but "created by me" should still show the creator their own pending/
-	// rejected submissions, otherwise they couldn't see what they just made
-	const content = scope === 'created' ? result.content : result.content.filter((t) => t.approvedState === 'APPROVED')
-
 	return {
-		rows: content.map(toRow),
+		rows: result.content.map(toRow),
 		hasMore: result.number + 1 < result.totalPages,
 	}
-}
-
-// every tournament id -> title, paged through fully (not a bounded ALL_PAGE_SIZE
-// batch - that silently dropped titles once there were more tournaments than fit
-// in one page, leaving some matches' Tournament column blank). A match can only
-// exist under an approved tournament (see TournamentController.start()), so this
-// intentionally doesn't filter by approvedState.
-async function fetchAllTournamentTitles(): Promise<Map<string, string>> {
-	const titles = new Map<string, string>()
-	let page = 0
-	let totalPages = 1
-	while (page < totalPages) {
-		const result = await tournamentApi.getAll({ page, size: 100 })
-		result.content.forEach((t) => titles.set(t.id, t.title))
-		totalPages = result.totalPages
-		page++
-	}
-	return titles
-}
-
-// fetched once and reused by every match/team page (titles rarely change mid-session,
-// not worth re-fetching on every "see more" click)
-let titlesCache: Promise<Map<string, string>> | null = null
-export function getTournamentTitles(): Promise<Map<string, string>> {
-	if (!titlesCache) titlesCache = fetchAllTournamentTitles()
-	return titlesCache
 }

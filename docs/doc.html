@@ -1,0 +1,449 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd">
+<html>
+	<head>
+		<meta http-equiv="content-type" content="text/html; charset=utf-8" />
+		<title>Project IIS</title>
+		<style type="text/css">
+			table {
+				border-collapse: collapse;
+			}
+			td,
+			th {
+				border: 1px solid black;
+				padding: 0.3em 0.5em;
+				text-align: left;
+			}
+			dt {
+				font-weight: bold;
+				margin-top: 0.5em;
+			}
+		</style>
+	</head>
+	<body>
+		<h1>Studentské turnaje</h1>
+
+		<dl>
+			<dt>Authors</dt>
+			<dd>
+				Roman Pružinský
+				<a href="mailto:xpruzir00@stud.fit.vutbr.cz">xpruzir00@stud.fit.vutbr.cz</a> - Leader,
+				project settings, backend, documentation
+			</dd>
+			<dd>
+				Andrej Bližnák
+				<a href="mailto:xblizna00@stud.fit.vutbr.cz">xblizna00@stud.fit.vutbr.cz</a> - Frontend,
+				video
+			</dd>
+			<dd>
+				Kristián Valjent
+				<a href="mailto:xvaljek00@stud.fit.vutbr.cz">xvaljek00@stud.fit.vutbr.cz</a> - Frontend,
+				video
+			</dd>
+			<dt>Application URL</dt>
+			<dd><a href="https://IIS-xpruzir00.teslaram.me">https://IIS-xpruzir00.teslaram.me</a></dd>
+			<dd>
+				<a href="https://IIS-xvaljek00.teslaram.me">https://IIS-xvaljek00.teslaram.me</a>
+				(alternative if the <b>first link</b> doesn't work)
+			</dd>
+		</dl>
+
+		<h2>System users for testing</h2>
+		<table>
+			<tr>
+				<th>Login</th>
+				<th>Password</th>
+				<th>Role</th>
+			</tr>
+			<tr>
+				<td>silvia</td>
+				<td>Password123</td>
+				<td>Administrator</td>
+			</tr>
+			<tr>
+				<td>eva</td>
+				<td>Password123</td>
+				<td>Registered user</td>
+			</tr>
+		</table>
+		<p><img src="usecase_diagram.png" alt="Use Case Diagram" /></p>
+
+		<h3>Video</h3>
+
+		<p>
+			<iframe
+				width="560"
+				height="315"
+				src="https://www.youtube.com/embed/8BNP126zgPU"
+				title="Demo video"
+				referrerpolicy="strict-origin-when-cross-origin"
+				allowfullscreen="allowfullscreen"
+			></iframe>
+		</p>
+		<p>TODO: ado kiko</p>
+
+		<p>
+			Přiložte odkaz na komentované video demostrující použití informačního systému. Zaměřte se
+			na případy užití definované zadáním (např. registrace uživatele, správa uživatelů a
+			činnosti jednotlivých rolí). Video nahrajte například na VUT Google Drive, kde ho bude
+			možné přímo spustit z odkazu.
+		</p>
+
+		<h2>Implementation</h2>
+		<p>
+			Backend files are in
+			<code>backend/src/main/kotlin/vut/iis/xpruzir00/sections/&lt;table&gt;/</code>.<br />
+			Endpoints authorization is in <code>security/SecurityConfig.kt</code>.
+		</p>
+
+		<h3>Unregistered user</h3>
+		<table>
+			<tr>
+				<th>Use case</th>
+				<th>Code location</th>
+				<th>Description</th>
+			</tr>
+			<tr>
+				<td>View teams / matches / tournaments</td>
+				<td>
+					TeamController.getAll(), getById()<br />MatchController.getAll(), getById()<br />TournamentController.getAll(),
+					getById(), matches()<br />ParticipantController.getAll()<br />TeamMemberController.getAllTeamMembers()
+				</td>
+				<td>
+					Filters by state, type, sport, title or name; sorts by date and name; also lists
+					tournament participants and team members
+				</td>
+			</tr>
+			<tr>
+				<td>View results of matches / tournaments</td>
+				<td>MatchController.getById(), participants()<br />PointController.getAllPoints()</td>
+				<td>Shows matches with participants and their points</td>
+			</tr>
+			<tr>
+				<td>View points scored by the user / team</td>
+				<td>
+					PointController.teamScore(), teamPoints(), userRecordedScore()<br />UserController.getById(),
+					tournamentsAsPlayer(), matches()
+				</td>
+				<td>Sums points per team or user, optionally per tournament or match</td>
+			</tr>
+			<tr>
+				<td>Sign up</td>
+				<td>UserController.register()</td>
+				<td>Hashes password; checks for nickname duplications; logs in user</td>
+			</tr>
+		</table>
+
+		<h3>Registered user</h3>
+		<table>
+			<tr>
+				<th>Use case</th>
+				<th>Code location</th>
+				<th>Description</th>
+			</tr>
+			<tr>
+				<td>View my teams / matches / tournaments</td>
+				<td>
+					TeamController.getAll() (showMine)<br />MatchController.mine()<br />TournamentController.mineParticipated(),
+					mineCreated()
+				</td>
+				<td>
+					Includes matches and tournaments played directly or by team user is member of<br />Teams
+					filter by active and name<br />Matches filter by state and tournament title<br />Tournaments
+					filter by state, approved state, participant type, sport and title<br />All sort by
+					date and name
+				</td>
+			</tr>
+			<tr>
+				<td>Join tournament</td>
+				<td>ParticipantController.add()</td>
+				<td>Solo tournaments only; only before tournament start; waits for approval</td>
+			</tr>
+			<tr>
+				<td>Log in / out</td>
+				<td>
+					AuthController.login()<br />UserAuther.loadUserByUsername()<br />SecurityConfig.securityFilterChain()
+				</td>
+				<td>
+					Deactivated account is refused; session kept in cookie; logout invalidates session
+					and deletes JSESSIONID cookie
+				</td>
+			</tr>
+			<tr>
+				<td>Create team</td>
+				<td>TeamController.create()</td>
+				<td>Creates team with default name and random logo; creator becomes team manager</td>
+			</tr>
+			<tr>
+				<td>Create tournament</td>
+				<td>TournamentController.create()</td>
+				<td>
+					Start must be before end; people in team required only for team tournament; creator
+					becomes tournament manager; waits for admin approval
+				</td>
+			</tr>
+			<tr>
+				<td>Edit my profile</td>
+				<td>UserController.me(), updateNickname(), updatePassword()</td>
+				<td>
+					Requires current password; new nickname refreshes session; duplicate nickname gives
+					conflict
+				</td>
+			</tr>
+		</table>
+
+		<h3>Team manager</h3>
+		<table>
+			<tr>
+				<th>Use case</th>
+				<th>Code location</th>
+				<th>Description</th>
+			</tr>
+			<tr>
+				<td>Delete team</td>
+				<td>TeamController.delete()</td>
+				<td>Refused when team participates in tournament</td>
+			</tr>
+			<tr>
+				<td>Add member</td>
+				<td>TeamMemberController.add()<br />UserController.getAll()</td>
+				<td>Refused when team participates in tournament; duplicate member gives conflict</td>
+			</tr>
+			<tr>
+				<td>Remove member</td>
+				<td>TeamMemberController.remove()</td>
+				<td>Refused when team participates in tournament</td>
+			</tr>
+			<tr>
+				<td>Edit team info</td>
+				<td>TeamController.updateName(), updateLogo()</td>
+				<td>Logo index must be in allowed range</td>
+			</tr>
+			<tr>
+				<td>Join tournament</td>
+				<td>ParticipantController.add()</td>
+				<td>
+					Team tournaments only; only before tournament start; team must be active, not
+					registered yet and have allowed member count; waits for approval
+				</td>
+			</tr>
+		</table>
+
+		<h3>Tournament manager</h3>
+		<table>
+			<tr>
+				<th>Use case</th>
+				<th>Code location</th>
+				<th>Description</th>
+			</tr>
+			<tr>
+				<td>Delete tournament</td>
+				<td>TournamentController.delete()</td>
+				<td>Deletes points, match participants, matches, participants, tournament</td>
+			</tr>
+			<tr>
+				<td>Approve / reject / delete participant</td>
+				<td>ParticipantController.approve(), reject(), delete()</td>
+				<td>Only before tournament start</td>
+			</tr>
+			<tr>
+				<td>Start tournament</td>
+				<td>TournamentController.start(), generateBracket(), attachCompetitor()</td>
+				<td>
+					Needs approved, not started, not ended tournament and even non-zero even approved
+					participants; shuffles participants, creates matches round by round, extra
+					participants advance to next round
+				</td>
+			</tr>
+			<tr>
+				<td>Add point</td>
+				<td>PointController.create()</td>
+				<td>Records who scored; only while match is ongoing</td>
+			</tr>
+			<tr>
+				<!-- TODO: this -->
+				<td>Delete point</td>
+				<td>PointController.delete()</td>
+				<td>Removes recorded point</td>
+			</tr>
+			<tr>
+				<td>Finish match</td>
+				<td>
+					MatchController.endMatch(), determineWinner()<br />MatchFinisher.advanceOrEndTournament()
+				</td>
+				<td>
+					Sums points of both sides; draw refused; winner goes to next round match; after last
+					round finishes tournament and deactivates tournament's teams
+				</td>
+			</tr>
+			<tr>
+				<td>Start match</td>
+				<td>MatchController.startMatch()</td>
+				<td>Match must not be started and must have exactly 2 participants</td>
+			</tr>
+			<tr>
+				<!-- TODO: this -->
+				<td>Set match schedule</td>
+				<td>MatchController.updateSchedule()</td>
+				<td>Dates must be ordered and inside tournament dates</td>
+			</tr>
+			<tr>
+				<td>Edit tournament info</td>
+				<td>TournamentController.updateDescription(), updatePrize(), updateSchedule()</td>
+				<td>Start must be before end</td>
+			</tr>
+			<tr>
+				<td>Disqualify participant</td>
+				<td>
+					ParticipantController.disqualify()<br />MatchFinisher.disqualify(),
+					finishWithForcedResult()
+				</td>
+				<td>Opponent wins latest match 3-0, participant is marked disqualified</td>
+			</tr>
+		</table>
+
+		<h3>Admin</h3>
+		<table>
+			<tr>
+				<th>Use case</th>
+				<th>Code location</th>
+				<th>Description</th>
+			</tr>
+			<tr>
+				<td>Promote user to admin</td>
+				<td>UserAsAdminController.makeAdmin()</td>
+				<td>Make user admin</td>
+			</tr>
+			<tr>
+				<!-- TODO: this -->
+				<td>Remove user from admins</td>
+				<td>UserAsAdminController.removeAdmin()</td>
+				<td>Deadmin user; cannot deadmin myself</td>
+			</tr>
+			<tr>
+				<td>Activate user</td>
+				<td>UserAsAdminController.activate()</td>
+				<td>Deactivated user can log in again</td>
+			</tr>
+			<tr>
+				<td>Deactivate user</td>
+				<td>UserAsAdminController.deactivate()</td>
+				<td>Deactivates user; cannot deactivate myself</td>
+			</tr>
+			<tr>
+				<td>Display all users</td>
+				<td>UserController.getAll()</td>
+				<td>Display all; filters by nickname</td>
+			</tr>
+			<tr>
+				<td>Approve tournament</td>
+				<td>TournamentController.approve()</td>
+				<td>Allow tournament</td>
+			</tr>
+			<tr>
+				<td>Reject tournament</td>
+				<td>TournamentController.reject()</td>
+				<td>Reject tournament</td>
+			</tr>
+		</table>
+
+		<h3>Time</h3>
+		<table>
+			<tr>
+				<th>Use case</th>
+				<th>Code location</th>
+				<th>Description</th>
+			</tr>
+			<tr>
+				<td>Automatic logout</td>
+				<td>application.properties (server.servlet.session.timeout)</td>
+				<td>Session expires after N minutes of inactivity</td>
+			</tr>
+		</table>
+
+		<h3>Database</h3>
+
+		<p><img src="database_diagram.png" alt="ERD" /></p>
+
+		<h2>Installation</h2>
+
+		<h3>Software requirements</h3>
+		<ul>
+			<li>Docker Compose: 2.1+</li>
+			<li>Java (JDK): 21</li>
+			<li>GNU make: 3.81+</li>
+		</ul>
+
+		<h3>3rd party libraries</h3>
+
+		<p><i>Downloaded automatically during build (Gradle, npm), not part of the archive.</i></p>
+
+		<p>Backend:</p>
+		<ul>
+			<li>Gradle: 9.7.1</li>
+			<li>Kotlin: 2.3.21</li>
+			<li>
+				Spring Boot: 4.1.1 (Spring MVC 7.0.9, Spring Security 7.1.1, Spring Data JPA,
+				Validation)
+			</li>
+			<li>Hibernate: 7.4.5</li>
+			<li>PostgreSQL JDBC driver: 42.7.13</li>
+			<li>Jackson Kotlin module: 3.1.5</li>
+		</ul>
+		<p>Frontend:</p>
+		<ul>
+			<li>Vue: 3.5</li>
+			<li>Vue Router: 5.3</li>
+			<li>Axios: 1.20</li>
+			<li>Vite: 8.3</li>
+			<li>TypeScript: 6.0</li>
+		</ul>
+
+		<h3>Server installation</h3>
+		<ul>
+			<li>Copy project files to server</li>
+			<li>
+				In <code>docker/.env</code> set <code>LOGIN</code> (<code>xpruzir00</code> ||
+				<code>xvaljek00</code>)
+			</li>
+			<li>Run <code>make docker-up</code></li>
+		</ul>
+
+		<h3>Database configuration</h3>
+		<ul>
+			<li>
+				PostgreSQL 18 runs in a Docker container (<code>iis-db</code>), nothing to install or
+				configure by hand
+			</li>
+			<li>
+				Sample data (users, teams, tournaments, matches) is inserted by
+				<code>SeedRunner</code> on every backend start; all seeded users have password
+				<code>Password123</code>
+			</li>
+			<li>
+				Schema is deleted and recreated by Hibernate on every backend start
+				(<code>spring.jpa.hibernate.ddl-auto=create</code>), so no SQL script is needed
+			</li>
+			<li>
+				Connection is set by <code>SPRING_DATASOURCE_URL/USERNAME/PASSWORD</code> in
+				<code>docker/docker-compose.&lt;LOGIN&gt;.yml</code>
+			</li>
+			<li>
+				Other database and schema configuration is edited in
+				<code>application.properties</code> and <u>docker files</u>
+			</li>
+		</ul>
+
+		<h2>Known problems</h2>
+		<ul>
+			<li><i>Due to time constraints</i>, the bracket displays properly only up to 32 teams.</li>
+			<li>
+				Admin can (de)activate and change role of users, but cannot create, edit or delete them
+				- <i>we wanted it this way</i>
+			</li>
+			<li>
+				Tournament has no limit on number of participating teams or players -
+				<i>it is upon organizer to manage it, we allow variety</i>
+			</li>
+		</ul>
+	</body>
+</html>

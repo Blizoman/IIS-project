@@ -247,6 +247,7 @@ function cancel() {
         <UserSearchPicker
           v-else
           :excluded-user-ids="displayedMembers.map((m) => m.userId)"
+          :team-id="props.teamId"
           placeholder="Search users to add"
           @add="addMember"
         />

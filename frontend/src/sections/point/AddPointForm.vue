@@ -4,8 +4,6 @@
     import { pointApi } from './pointApi';
     import type { PointResponse } from './bodyClasses';
     import type { MatchParticipantResponse } from '../match/bodyClasses';
-    import { participantApi } from '../participant/participantApi';
-    import type { ParticipantResponse } from '../participant/bodyClasses';
     import { teamMemberApi } from '../teammember/teamMemberApi';
     import type { TeamMemberResponse } from '../teammember/bodyClasses';
     import PillButton from '../../components/PillButton.vue';
@@ -26,19 +24,13 @@
     const value = ref(1)
     const scorerId = ref('')
     const members = ref<TeamMemberResponse[]>([])
-    // tournament participants tell us if the side is a team (teamId) or a single person (userId)
-    const tournamentParticipants = ref<ParticipantResponse[]>([])
     const sending = ref(false)
 
+    // side of the match is a team (teamId) or a single person (userId)
     const selected = computed(() =>
-        tournamentParticipants.value.find((p) => p.id === participantId.value) ?? null
+        props.participants.find((p) => p.participantId === participantId.value) ?? null
     )
     const isTeam = computed(() => !!selected.value?.teamId)
-
-    // load whether sides are teams or single persons, once per tournament
-    watch(() => props.tournamentId, async (tournamentId) => {
-        tournamentParticipants.value = await participantApi.getAll(tournamentId)
-    }, { immediate: true })
 
     // when side changes: team -> load its members to pick the scorer, single person -> they are the scorer
     watch(selected, async (side) => {
@@ -50,7 +42,7 @@
         } else if (side?.userId) {
             scorerId.value = side.userId
         }
-    })
+    }, { immediate: true })
 
     async function submit() {
         sending.value = true
