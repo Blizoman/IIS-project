@@ -119,10 +119,14 @@
         // second pass: units -> px, last box ends exactly at the bottom of the area
         const avail = areaH.value - PAD - TOP_PAD
         const boxH = Math.floor(Math.min(MAX_BOX_H, Math.max(MIN_BOX_H, avail / (maxY + 1))))
-        const scale = maxY > 0 ? (avail - boxH) / maxY : 0
+        // one unit is never smaller than a box, so boxes can not cover each other
+        const scale = maxY > 0 ? Math.max((avail - boxH) / maxY, boxH) : 0
         for (const col of cols) for (const m of col) m.y *= scale
-        return { cols, boxH }
+        return { cols, boxH, maxY }
     })
+
+    // height the bracket needs to show all boxes (area is never smaller, page scrolls instead)
+    const neededH = computed(() => PAD + TOP_PAD + (layout.value.maxY + 1) * MIN_BOX_H)
 
     const rounds = computed(() => layout.value.cols)
     const boxH = computed(() => layout.value.boxH)
@@ -183,7 +187,7 @@
 
 <template>
     <PanelBox title="Bracket" class="spider">
-        <div ref="area" class="spider__area">
+        <div ref="area" class="spider__area" :style="{ minHeight: neededH + 'px' }">
             <div v-if="rounds.length" class="spider__canvas" :style="{ width: width + 'px', height: height + 'px' }">
                 <!-- LINES -->
                 <svg class="spider__lines" :width="width" :height="height">
@@ -264,22 +268,25 @@
     --spider-detail-width: 30%;
 }
 
-/* panel fills the space given by the page, content scrolls inside */
+/* panel fills the space given by the page and grows when the bracket needs more */
 .spider {
     display: flex;
     flex-direction: column;
     flex: 1;
-    min-height: 0;
 }
 
+/* area is as tall as the bracket needs (min-height set in template), no vertical scroll */
 .spider__area {
     flex: 1;
-    min-height: 0;
-    overflow: auto;
+    position: relative;
+    overflow-x: auto;
+    overflow-y: hidden;
 }
 
 .spider__canvas {
-    position: relative;
+    position: absolute;
+    top: 0;
+    left: 0;
 }
 
 .spider__lines {

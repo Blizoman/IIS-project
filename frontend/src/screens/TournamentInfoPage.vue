@@ -337,14 +337,7 @@
     padding: 32px 100px;
 }
 
-/* started tournament: whole screen, no page scroll, bracket takes the rest */
-.tournament-info-page:has(.tournament-info-main--bracket) {
-    height: 100vh;
-    overflow: hidden;
-}
-
 .tournament-info-main--bracket {
-    min-height: 0;
     gap: 16px;
     padding: 16px 24px;
 }
