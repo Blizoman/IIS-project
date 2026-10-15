@@ -1,4 +1,4 @@
-.PHONY: firstSetup docker-up docker-down docker-clear docker-logs deploy-rpi-xpruzir00 deploy-rpi-xvaljek00 dev-be dev-fe
+.PHONY: firstSetup docker-up docker-down docker-clear docker-logs deploy-rpi-xpruzir00 deploy-rpi-xvaljek00 uploadToEva dev-be dev-fe
 
 include docker/.env
 
@@ -35,6 +35,9 @@ deploy-rpi-xpruzir00:
 
 deploy-rpi-xvaljek00:
 	@scripts/deployRpi_xvaljek00.sh
+
+uploadToEva:
+	@cd scripts && ./uploadIndexToEva.sh
 
 ##################### DEPLOY #####################
 ##################################################
