@@ -57,11 +57,13 @@ data class UserResponse(
 	val regDate: LocalDateTime,
 	val totalGoalsScored: Int,
 	val tournamentsAttended: Int,
+	val winRate: Int?,
 )
 
 fun User.toResponse(
 	totalGoalsScored: Int,
 	tournamentsAttended: Int,
+	winRate: Int?,
 ) = UserResponse(
 	id = id!!,
 	nickname = nickname,
@@ -71,4 +73,5 @@ fun User.toResponse(
 	regDate = regDate,
 	totalGoalsScored = totalGoalsScored,
 	tournamentsAttended = tournamentsAttended,
+	winRate = winRate,
 )
