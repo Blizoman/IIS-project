@@ -186,6 +186,13 @@
                         >
                             {{ tournament.approvedState === 'REJECTED' ? 'Rejected by admin' : 'Waiting for admin approval' }}
                         </span>
+                        <!-- approved, shown only until the tournament starts -->
+                        <span
+                            v-else-if="tournamentNotStarted"
+                            class="tournament-info-unapproved tournament-info-approved"
+                        >
+                            Approved by admin
+                        </span>
                     </div>
                     <span class="tournament-info-prize">Sport: {{ tournament.sport }}</span>
                     <span class="tournament-info-prize">Prize: {{ tournament.prize }}</span>
@@ -289,6 +296,11 @@
                 </ListPanelGeneric>
             </div>
 
+            <!-- why the start button is disabled, always visible (not only as a tooltip) -->
+            <p v-if="isTournamentManager && tournamentNotStarted && startBlockedReason" class="tournament-info-start-hint">
+                Can't start yet: {{ startBlockedReason }}
+            </p>
+
             <!-- START + EDIT + DELETE buttons, tournament manager only -->
             <div v-if="isTournamentManager && tournamentNotStarted" class="tournament-info-actions">
                 <button
@@ -300,12 +312,11 @@
                 >
                     Start tournament
                 </button>
-                <!-- TODO: no tournament edit page yet -->
                 <button
                     type="button"
                     class="tournament-info-actions__btn tournament-info-actions__btn--edit"
-                    disabled
-                    title="Not implemented yet"
+                    :disabled="busy"
+                    @click="router.push({ name: 'tournamentEdit', params: { tournamentId } })"
                 >
                     Edit tournament
                 </button>
@@ -383,6 +394,11 @@
     font-size: 18px;
 }
 
+.tournament-info-approved {
+    border-color: var(--color-green);
+    color: var(--color-green);
+}
+
 .tournament-info-description {
     margin: 16px 0 0;
     max-width: 900px;
@@ -458,6 +474,14 @@
     display: block;
     width: 24px;
     height: 24px;
+}
+
+.tournament-info-start-hint {
+    margin: 0;
+    text-align: center;
+    font-size: 22px;
+    font-weight: 600;
+    color: var(--color-live);
 }
 
 .tournament-info-actions {

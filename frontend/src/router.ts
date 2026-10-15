@@ -19,6 +19,12 @@ export const router = createRouter({
     { path: '/tournaments', name: 'tournaments', component: TournamentsPage },
     { path: '/tournaments/create', name: 'tournamentCreate', component: TournamentCreatePage },
     {
+      path: '/tournaments/:tournamentId/edit',
+      name: 'tournamentEdit',
+      component: TournamentCreatePage,
+      props: true,
+    },
+    {
       path: '/tournaments/:tournamentId',
       name: 'tournamentInfo',
       component: TournamentInfoPage,
@@ -28,7 +34,6 @@ export const router = createRouter({
     { path: '/matches/:matchId', name: 'matchInfo', component: MatchInfoPage, props: true },
     { path: '/teams', name: 'teams', component: TeamsPage },
     { path: '/teams/create', name: 'teamCreate', component: TeamCreatePage },
-    // same page as create, prefilled with the existing team
     {
       path: '/teams/:teamId/edit',
       name: 'teamEdit',
