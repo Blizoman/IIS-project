@@ -13,10 +13,19 @@
     import { scoreFor } from '../data/matches';
     import { teamLogoSrc } from '../helpers/teamIcons';
     import AddPointForm from '../sections/point/AddPointForm.vue';
+    import EditMatchSchedule from '../sections/match/EditMatchSchedule.vue';
     import DisqualifyParticipant from '../sections/participant/DisqualifyParticipant.vue';
     import PillButton from '../components/PillButton.vue';
     import PanelBox from '../components/PanelBox.vue';
     import { currentUser } from '../data/session';
+    import type { EventState } from '../states/eventState';
+
+    // text of the state badge in the scoreboard header
+    const STATE_LABELS: Record<EventState, string> = {
+        NOT_STARTED: 'UPCOMING',
+        ONGOING: 'LIVE',
+        FINISHED: 'FINISHED',
+    }
 
     // define prop to which match to show
     const props = defineProps<{
@@ -48,6 +57,13 @@
         && match.value?.state === 'NOT_STARTED'
     )
 
+    // can the tournament creator still change dates of the match - only before it starts
+    const canEditSchedule = computed(() =>
+        !!currentUser.value
+        && tournament.value?.creatorId === currentUser.value.id
+        && match.value?.state === 'NOT_STARTED'
+    )
+
     // backend needs exactly 2 participants to start the match
     const hasBothSides = computed(() => participants.value.length === 2)
 
@@ -75,6 +91,11 @@
     // callback function which adds point into points list
     function onPointAdded(point: PointResponse) {
         points.value = [...points.value, point]
+    }
+
+    // date and time for the header of the scoreboard, '-' when not set
+    function dateText(value: string | null) {
+        return value ? `${formatDate(value)} ${formatTime(value)}` : '-'
     }
 
     // is some point being deleted? (prevent double clicks)
@@ -184,8 +205,18 @@
                 <!-- SCOREBOARD -->
                 <PanelBox :title="tournament?.title">
                     <template #header-extra>
+                        <!-- state of the match: upcoming / live / finished -->
+                        <span v-if="match" class="match-info-state" :class="`match-info-state--${match.state}`">
+                            {{ STATE_LABELS[match.state] }}
+                        </span>
                         <span v-if="match" class="match-info-board__round">Round {{ match.round }}</span>
                     </template>
+
+                    <!-- start and end of the match, planned until the match starts -->
+                    <div v-if="match" class="match-info-dates">
+                        <span>{{ match.state === 'NOT_STARTED' ? 'Planned start' : 'Start' }}: {{ dateText(match.startDate) }}</span>
+                        <span>{{ match.state === 'NOT_STARTED' ? 'Planned end' : 'End' }}: {{ dateText(match.endDate) }}</span>
+                    </div>
 
                     <div class="match-info-board__body">
                         <div class="match-info-side">
@@ -225,6 +256,15 @@
                     :disabled="!hasBothSides || starting"
                     :title="hasBothSides ? '' : 'Match needs both participants'"
                     @click="startMatch"
+                />
+
+                <!-- EDIT START/END DATE, tournament manager only, before the match starts -->
+                <EditMatchSchedule
+                    v-if="canEditSchedule && match"
+                    :match-id="matchId"
+                    :start-date="match.startDate"
+                    :end-date="match.endDate"
+                    @saved="loadMatch(matchId)"
                 />
 
                 <!-- ADD POINT FORM, tournament manager only -->
@@ -335,9 +375,47 @@
     align-self: flex-start;
 }
 
+.match-info-state {
+    margin-left: auto;
+    padding: 2px 12px;
+    border-radius: 999px;
+    color: var(--color-primary-text);
+    font-weight: 700;
+    letter-spacing: 0.08em;
+}
+
+.match-info-state--ONGOING {
+    background: var(--color-live);
+    color: #fff;
+}
+
+.match-info-state--NOT_STARTED {
+    background: var(--color-future);
+}
+
+.match-info-state--FINISHED {
+    background: var(--color-green);
+    color: var(--color-green-text);
+}
+
+/* state badge already pushes itself and the round to the right */
+.match-info-state + .match-info-board__round {
+    margin-left: 16px;
+}
+
 .match-info-board__round {
     margin-left: auto;
     color: var(--color-text-muted);
+    font-weight: 600;
+}
+
+.match-info-dates {
+    display: flex;
+    justify-content: space-between;
+    gap: 24px;
+    padding: 16px 24px 0 24px;
+    color: var(--color-text-muted);
+    font-size: 20px;
     font-weight: 600;
 }
 
@@ -346,7 +424,7 @@
     grid-template-columns: 1fr auto 1fr;
     align-items: center;
     gap: 24px;
-    padding: 48px 24px;
+    padding: 32px 24px 48px 24px;
 }
 
 .match-info-side {
