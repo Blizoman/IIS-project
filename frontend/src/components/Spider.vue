@@ -34,6 +34,7 @@
     // fixed gaps (px), box size is computed from available space
     const GAP_X = 60
     const PAD = 16
+    const TOP_PAD = 44 // room for round titles
     const MIN_BOX_W = 160
     const MIN_BOX_H = 52
     const MAX_BOX_H = 90
@@ -113,7 +114,7 @@
         })
 
         // second pass: units -> px, last box ends exactly at the bottom of the area
-        const avail = areaH.value - 2 * PAD
+        const avail = areaH.value - PAD - TOP_PAD
         const boxH = Math.floor(Math.min(MAX_BOX_H, Math.max(MIN_BOX_H, avail / (maxY + 1))))
         const scale = maxY > 0 ? (avail - boxH) / maxY : 0
         for (const col of cols) for (const m of col) m.y *= scale
@@ -132,9 +133,9 @@
                 const kids = rounds.value[r - 1].filter((k) => Math.ceil(k.order / 2) === parent.order)
                 for (const k of kids) {
                     const x1 = k.x + boxW.value
-                    const y1 = k.y + PAD + boxH.value / 2
+                    const y1 = k.y + TOP_PAD + boxH.value / 2
                     const x2 = parent.x
-                    const y2 = parent.y + PAD + boxH.value / 2
+                    const y2 = parent.y + TOP_PAD + boxH.value / 2
                     const xm = x1 + GAP_X / 2
                     result.push(`M ${x1} ${y1} H ${xm} V ${y2} H ${x2}`)
                 }
@@ -148,7 +149,7 @@
         Math.max(areaW.value, 2 * PAD + rounds.value.length * boxW.value + (rounds.value.length - 1) * GAP_X))
     const height = computed(() => {
         const bottoms = rounds.value.flat().map((m) => m.y + boxH.value)
-        return Math.max(areaH.value, 2 * PAD + Math.max(0, ...bottoms))
+        return Math.max(areaH.value, PAD + TOP_PAD + Math.max(0, ...bottoms))
     })
 
     function roundTitle(index: number) {
@@ -189,7 +190,7 @@
                     :class="{ 'spider__box--live': m.state === 'ONGOING' }"
                     :style="{
                         left: m.x + 'px',
-                        top: m.y + PAD + 'px',
+                        top: m.y + TOP_PAD + 'px',
                         width: boxW + 'px',
                         height: boxH + 'px',
                     }"
@@ -268,9 +269,10 @@
 
 .spider__round-title {
     position: absolute;
-    top: 0;
+    top: 8px;
     text-align: center;
-    font-size: 14px;
+    font-size: 20px;
+    font-weight: 600;
     color: var(--color-text-muted);
 }
 
