@@ -278,6 +278,11 @@
                     </div>
                 </PanelBox>
 
+                <!-- why the start button is disabled, always visible (not only as a tooltip) -->
+                <p v-if="canStart && !hasBothSides" class="match-info-hint">
+                    Can't start yet: match needs both participants
+                </p>
+
                 <!-- START MATCH, tournament manager only, once the tournament is started -->
                 <PillButton
                     v-if="canStart"
@@ -413,7 +418,7 @@
 
 .match-info-hint {
     margin: 0;
-    font-size: 22px;
+    font-size: 16px;
     font-weight: 600;
     color: var(--color-live);
 }

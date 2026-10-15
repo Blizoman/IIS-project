@@ -501,7 +501,7 @@
 .tournament-info-start-hint {
     margin: 0;
     text-align: center;
-    font-size: 22px;
+    font-size: 16px;
     font-weight: 600;
     color: var(--color-live);
 }
