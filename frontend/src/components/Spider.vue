@@ -204,6 +204,16 @@
                     {{ roundTitle(i) }}
                 </span>
 
+                <!-- "LIVE" BADGES for matches that are being played, sits on the top border of the box -->
+                <span
+                    v-for="m in rounds.flat().filter((x) => x.state === 'ONGOING')"
+                    :key="`live-${m.round}-${m.order}`"
+                    class="spider__live"
+                    :style="{ left: m.x + 10 + 'px', top: m.y + TOP_PAD + 'px' }"
+                >
+                    LIVE
+                </span>
+
                 <!-- MATCH BOXES -->
                 <div
                     v-for="m in rounds.flat()"
@@ -322,6 +332,19 @@
 
 .spider__box--live {
     border-color: var(--spider-live);
+}
+
+.spider__live {
+    position: absolute;
+    z-index: 1;
+    transform: translateY(-50%);
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: var(--spider-live);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
 }
 
 .spider__slot {
