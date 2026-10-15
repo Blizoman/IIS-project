@@ -17,6 +17,8 @@
         name: string | null
         // set for teams only, makes the name clickable
         teamId: string | null
+        // null when no participant or match not real
+        score: number | null
     }
 
     // one box of the bracket
@@ -68,6 +70,7 @@
                 slots: [0, 1].map((j) => ({
                     name: m.participants[j]?.displayName ?? null,
                     teamId: m.participants[j]?.teamId ?? null,
+                    score: m.participants[j]?.score ?? null,
                 })),
                 x: 0,
                 y: 0,
@@ -203,7 +206,8 @@
                         >
                             {{ s.name }}
                         </RouterLink>
-                        <span v-else>{{ s.name ?? 'TBD' }}</span>
+                        <span v-else class="spider__name">{{ s.name ?? 'TBD' }}</span>
+                        <span v-if="s.score !== null" class="spider__score">{{ s.score }}</span>
                     </div>
                     <!-- link to match detail (only real matches) -->
                     <RouterLink
@@ -299,10 +303,9 @@
     font-weight: 600;
     white-space: nowrap;
     overflow: hidden;
-    text-overflow: ellipsis;
 }
 
-.spider__slot + .spider__slot {
+.spider__slot +  .spider__slot {
     border-top: 1px solid var(--spider-box-border);
 }
 
@@ -310,6 +313,18 @@
     color: var(--color-text-muted);
     font-weight: 400;
     font-style: italic;
+}
+
+.spider__name,
+.spider__link {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.spider__score {
+    margin-left: auto;
+    padding-left: 8px;
 }
 
 .spider__link {
