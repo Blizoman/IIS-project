@@ -8,12 +8,14 @@ import vut.iis.xpruzir00.sections.participant.Participant
 import vut.iis.xpruzir00.sections.participant.ParticipantRepository
 import vut.iis.xpruzir00.sections.point.Point
 import vut.iis.xpruzir00.sections.point.PointRepository
+import vut.iis.xpruzir00.sections.team.TeamRepository
 import vut.iis.xpruzir00.sections.teammember.TeamMemberRepository
 import vut.iis.xpruzir00.sections.tournament.ParticipantType
 import vut.iis.xpruzir00.sections.tournament.TournamentRepository
 import vut.iis.xpruzir00.sections.user.User
 import vut.iis.xpruzir00.states.EventState
 import java.time.LocalDateTime
+import java.util.UUID
 
 @Component
 class MatchFinisher(
@@ -23,16 +25,20 @@ class MatchFinisher(
 	private val pointRepository: PointRepository,
 	private val tournamentRepository: TournamentRepository,
 	private val teamMemberRepository: TeamMemberRepository,
+	private val teamRepository: TeamRepository,
 ) {
 	fun disqualify(participant: Participant) {
+		if (participant.disqualified) throw BadRequestException("Participant already disqualified")
+
 		val latestMatchParticipant = matchParticipantRepository.findByParticipantId(participant.id!!)
 			.maxByOrNull { it.match.round }
 			?: throw BadRequestException("Participant has no matches yet")
 		val match = latestMatchParticipant.match
 		val winner = matchParticipantRepository.findByMatchId(match.id!!)
-			.first { it.participant.id != participant.id }
-			.participant
-		
+			.firstOrNull { it.participant.id != participant.id }
+			?.participant
+			?: throw BadRequestException("Opponent of participant is not decided yet")
+
 		finishWithForcedResult(match, winner)
 		participant.disqualified = true
 		participantRepository.save(participant)
@@ -74,6 +80,7 @@ class MatchFinisher(
 			tournament.state = EventState.FINISHED
 			tournament.endDate = LocalDateTime.now()
 			tournamentRepository.save(tournament)
+			deactivateTeams(tournamentId)
 			return
 		}
 		
@@ -85,5 +92,12 @@ class MatchFinisher(
 		)!!
 		
 		matchParticipantRepository.save(MatchParticipant(match = nextMatch, participant = winner))
+	}
+
+	/** Deactivates teams of all participants of tournament `tournamentId` */
+	private fun deactivateTeams(tournamentId: UUID) {
+		val teams = participantRepository.findByTournamentId(tournamentId).mapNotNull { it.team }
+		teams.forEach { it.isActive = false }
+		teamRepository.saveAll(teams)
 	}
 }

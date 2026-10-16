@@ -184,6 +184,11 @@
 					conflict
 				</td>
 			</tr>
+			<tr>
+				<td>Display all users</td>
+				<td>UserController.getAll()</td>
+				<td>Display all; filters by nickname; can skip members of given team</td>
+			</tr>
 		</table>
 
 		<h3>Team manager</h3>
@@ -325,11 +330,6 @@
 				<td>Deactivates user; cannot deactivate myself</td>
 			</tr>
 			<tr>
-				<td>Display all users</td>
-				<td>UserController.getAll()</td>
-				<td>Display all; filters by nickname</td>
-			</tr>
-			<tr>
 				<td>Approve tournament</td>
 				<td>TournamentController.approve()</td>
 				<td>Allow tournament</td>
@@ -351,7 +351,7 @@
 			<tr>
 				<td>Automatic logout</td>
 				<td>application.properties (server.servlet.session.timeout)</td>
-				<td>Session expires after N minutes of inactivity</td>
+				<td>Session expires after 15 minutes of inactivity</td>
 			</tr>
 		</table>
 

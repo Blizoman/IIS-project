@@ -142,8 +142,8 @@ class MatchController(
 		val match = matchRepository.findById(id).orNotFound()
 		requireTournamentCreator(auth, match)
 		
-		if (match.state == EventState.FINISHED)
-			throw BadRequestException("Cannot finish finished match")
+		if (match.state != EventState.ONGOING)
+			throw BadRequestException("Can only finish ongoing match")
 		val winner = determineWinner(match) ?: throw BadRequestException("Cannot be draw")
 		
 		match.state = EventState.FINISHED
