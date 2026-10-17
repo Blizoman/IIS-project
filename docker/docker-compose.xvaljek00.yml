@@ -1,5 +1,3 @@
-# kiko: your RPi's own compose file, mirrors docker-compose.xpruzir00.yml
-# tunnel hostname (Cloudflare dashboard side): iis-xvaljek00.teslaram.me -> iis-fe:80 (nginx proxies /api/ to iis-be itself)
 services:
   iis-db:
     image: postgres:18
@@ -29,9 +27,9 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://iis-db:5432/iis_db
       SPRING_DATASOURCE_USERNAME: iis_db_username
       SPRING_DATASOURCE_PASSWORD: viherni_tim
-      APP_CORS_ALLOWED_ORIGIN: https://iis-xvaljek00.teslaram.me
+      APP_CORS_ALLOWED_ORIGIN: https://iis.valjent.eu
     ports:
-      - "8080:8080"
+      - "9080:8080"
     depends_on:
       iis-db:
         condition: service_healthy
@@ -43,14 +41,8 @@ services:
       context: ..
       dockerfile: docker/Dockerfile_FE
     restart: unless-stopped
-    networks:
-      - iis-net
-
-  cloudflared:
-    container_name: iis-cloudflared-xvaljek00
-    restart: unless-stopped
-    image: cloudflare/cloudflared:latest
-    command: tunnel --no-autoupdate run --token ${TOKEN_XVALJEK00}
+    ports:
+      - "9081:80"
     networks:
       - iis-net
 
