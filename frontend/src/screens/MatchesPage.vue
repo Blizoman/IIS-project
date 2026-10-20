@@ -57,8 +57,7 @@ function compareMatches(a: MatchRow, b: MatchRow, listFilter: ListFilter): numbe
   return compareByStartDate(a, b, listFilter)
 }
 
-// (re)load from page 0; search, "My Matches" and sorting are all done by the backend.
-// ListPanel keeps its selected tab because it gets :reset-page-token, not a new :key
+// Reload matches from page 0 when search, sorting or My Matches changes.
 async function reload() {
   matches.value = []
   try {
@@ -69,8 +68,8 @@ async function reload() {
   }
 }
 
-onMounted(reload)
-watch([appliedQuery, mineOnly, sortParams], reload)
+onMounted(reload) // Reload when first moutned
+watch([appliedQuery, mineOnly, sortParams], reload) // reload when val changes
 
 // which tab (LIVE/FINISHED/UPCOMING) the match belongs to
 function classify(match: MatchRow): ListFilter {
@@ -139,6 +138,7 @@ function openMatch(match: MatchRow) {
           <th>Date</th>
           <th>Score</th>
         </template>
+
         <template #row="{ item }">
           <template v-if="item">
             <td>{{ item.team1 }} - {{ item.team2 }}</td>
@@ -147,6 +147,7 @@ function openMatch(match: MatchRow) {
             <td>{{ item.date }}</td>
             <td>{{ item.score }}</td>
           </template>
+          
           <!-- empty filler row, keeps the panel height fixed -->
           <template v-else>
             <td>&nbsp;</td>

@@ -26,15 +26,12 @@ import { toSortParams, toggleSortField } from '../data/sortCycle'
 import { useStatePaging } from '../helpers/useStatePaging'
 import type { ParticipantType } from '../sections/tournament/participantType'
 
-// mark tournaments as active tab on navbar
 const activeTab: NavTab = 'tournaments'
 
-// router for navigation, route for reading/writing ?scope in the URL
 const router = useRouter()
 const route = useRoute()
 
-// bound to the input immediately; the backend call uses the debounced value
-// so a fast typist doesn't fire a request per keystroke
+// Apply search only after 300 ms without typing to avoid excessive API requests.
 const searchQuery = persistedRef('tournaments.search', '')
 const appliedQuery = useDebounced(searchQuery, 300)
 
@@ -43,44 +40,32 @@ function scopeFromQuery(q: unknown): TournamentScope {
   return q === 'created' || q === 'participating' ? q : 'all'
 }
 
-// 'all' (default) / 'created' / 'participating' - maps 1:1 onto getAll/
-// mineCreated/mineParticipated, see data/tournaments.ts. Click the active one
-// again to go back to 'all' (exclusive, not additive like the Solo/Team pills).
-// Router-addressable (?scope=created|participating), so ProfilePage's "My
-// Tournaments" can link straight into it - same pattern as TeamsPage's
-// ?mine=true.
+// Select all, created or participating tournaments using a URL-aware filter.
 const scope = ref<TournamentScope>(isAuthenticated.value ? scopeFromQuery(route.query.scope) : 'all')
 
-// callback for Created by me / Participating buttons
+// click the active scope again to go back to 'all'
 function toggleScope(value: TournamentScope) {
   scope.value = scope.value === value ? 'all' : value
 }
 
-// keeps the URL in sync so the current scope survives a refresh/share,
-// without polluting browser history on every toggle click
+// keep the URL in sync (replace = no browser history entry per click)
 watch(scope, (s) => {
   router.replace({ query: { ...route.query, scope: s === 'all' ? undefined : s } })
 })
 
-// logging out while a "mine" scope is active would otherwise keep firing
-// now-unauthorized requests. The other direction matters too: a hard
-// navigation straight to e.g. `?scope=created` mounts this page before
-// `refreshSession()` (fire-and-forget, see main.ts) has resolved, so
-// `isAuthenticated` is still false when `scope`'s initial value is computed
-// above - re-check the URL once the session actually comes back.
+// Restore the URL scope after login and reset it on logout.
 watch(isAuthenticated, (authenticated) => {
   if (!authenticated) scope.value = 'all'
   else scope.value = scopeFromQuery(route.query.scope)
 })
 
-// reactive, not staged behind an "Apply" button - every click below updates the
-// list immediately (filters/sort are sent to the backend)
+// reactive, every click updates the list immediately (no "Apply" button)
 const filter = persistedReactive('tournaments.filter', defaultTournamentFilter())
 
-// backend `sortDate`/`sortName` of the selected sort button
+// Convert sorting preferences to backend query parameters
 const sortParams = computed(() => toSortParams(filter, 'date', 'name'))
 
-// backend `wantedParticipantType`: set when only one of the Solo/Team buttons is on, both = all
+// Send a participant type only when exactly one type is selected.
 const participantTypeParam = computed<ParticipantType | undefined>(() =>
   filter.types.length === 1 ? filter.types[0] : undefined,
 )
@@ -103,29 +88,34 @@ const {
   ),
 )
 
-// sort buttons shown in the toolbar
+// SORTING
 const SORT_OPTIONS: { field: TournamentSortField; label: string }[] = [
   { field: 'date', label: 'Date' },
   { field: 'name', label: 'Name' },
 ]
 
-// callback for sort buttons, clicking the same one again flips the direction
 function toggleSort(field: TournamentSortField) {
   toggleSortField(filter, field, SORT_DEFAULT_DIR)
 }
 
-// callback for Solo / Team buttons
+// Solo / Team pills
 function toggleType(type: ParticipantType) {
   if (filter.types.includes(type)) {
-    // keep at least one active - turning both off would just show nothing
+    // Keep at least one participant type selected.
     if (filter.types.length > 1) filter.types = filter.types.filter((t) => t !== type)
-  } else {
+  } 
+  else {
     filter.types = [...filter.types, type]
   }
 }
 
-// (re)load from page 0; search, scope, sorting and Solo/Team are all done by the backend.
-// ListPanel keeps its selected tab because it gets :reset-page-token, not a new :key
+// changes whenever the list restarts from page 0, ListPanel then resets its pager
+const resetPageToken = computed(
+  () =>
+    `${appliedQuery.value}-${scope.value}-${sortParams.value.sortDate}-${sortParams.value.sortName}-${participantTypeParam.value}`,
+)
+
+// Reload tournaments from page 0 when search, scope, type or sorting changes.
 async function reload() {
   tournaments.value = []
   try {
@@ -135,22 +125,21 @@ async function reload() {
   }
 }
 
-onMounted(reload)
-watch([appliedQuery, scope, sortParams, participantTypeParam], reload)
+onMounted(reload) // Reload when first loaded
+watch([appliedQuery, scope, sortParams, participantTypeParam], reload) // reload when val changes
 
 // which tab (LIVE/FINISHED/UPCOMING) the tournament belongs to
 function classify(tournament: TournamentRow): ListFilter {
   return tournament.filter
 }
 
-// labels for the Type column
+// SOLO / TEAM
 const participantTypeLabel: Record<TournamentRow['participantType'], string> = {
   SOLO: 'Solo',
   TEAM: 'Team',
 }
 
-// Date/Name sort buttons are sorted by backend, keeps its order then, otherwise
-// default LIVE/FINISHED/UPCOMING date order
+// Preserve backend sorting when selected; otherwise sort by start date.
 function compareTournaments(a: TournamentRow, b: TournamentRow, listFilter: ListFilter): number {
   // date/name are sorted by backend
   if (filter.sortBy === 'date' || filter.sortBy === 'name') return 0
@@ -183,7 +172,7 @@ function openTournament(tournament: TournamentRow) {
           :label="opt.label"
           :active="filter.sortBy === opt.field"
           :dir="filter.sortDir"
-          style="flex: 0.5 1 0; min-width: 160px"
+          class="tournaments__filter-btn"
           @click="toggleSort(opt.field)"
         />
 
@@ -191,13 +180,13 @@ function openTournament(tournament: TournamentRow) {
         <PillButton
           label="Solo"
           :active="filter.types.includes('SOLO')"
-          style="flex: 0.5 1 0; min-width: 160px"
+          class="tournaments__filter-btn"
           @click="toggleType('SOLO')"
         />
         <PillButton
           label="Team"
           :active="filter.types.includes('TEAM')"
-          style="flex: 0.5 1 0; min-width: 160px"
+          class="tournaments__filter-btn"
           @click="toggleType('TEAM')"
         />
 
@@ -206,13 +195,13 @@ function openTournament(tournament: TournamentRow) {
           <PillButton
             label="Created by me"
             :active="scope === 'created'"
-            style="flex: 0.5 1 0; min-width: 160px"
+            class="tournaments__filter-btn"
             @click="toggleScope('created')"
           />
           <PillButton
             label="Participating"
             :active="scope === 'participating'"
-            style="flex: 0.5 1 0; min-width: 160px"
+            class="tournaments__filter-btn"
             @click="toggleScope('participating')"
           />
         </template>
@@ -222,7 +211,7 @@ function openTournament(tournament: TournamentRow) {
 
       <!-- LIST OF TOURNAMENTS -->
       <ListPanel
-        :reset-page-token="`${appliedQuery}-${scope}-${sortParams.sortDate}-${sortParams.sortName}-${participantTypeParam}`"
+        :reset-page-token="resetPageToken"
         title="Tournaments"
         :items="tournaments"
         :classify="classify"
@@ -243,6 +232,7 @@ function openTournament(tournament: TournamentRow) {
           <th>Dates</th>
           <th>Prize</th>
         </template>
+
         <template #row="{ item }">
           <template v-if="item">
             <td>{{ item.title }}</td>
@@ -286,6 +276,11 @@ function openTournament(tournament: TournamentRow) {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
+}
+
+.tournaments__filter-btn {
+  flex: 0.5 1 0;
+  min-width: 160px;
 }
 
 .tournaments :deep(.panel__row:not(.panel__row--empty)) {
