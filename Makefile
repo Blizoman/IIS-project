@@ -1,6 +1,6 @@
-.PHONY: firstSetup docker-up docker-down docker-clear docker-logs deploy-rpi-xpruzir00 deploy-rpi-xvaljek00 uploadToEva dev-be dev-fe
+.PHONY: firstSetup docker-up docker-down docker-clear docker-logs deploy-rpi-xpruzir00 deploy-rpi-xvaljek00 uploadToEva dev-be dev-fe dev-stop zip
 
-include docker/.env
+-include docker/.env
 
 ##################### VALUES #####################
 ##################################################
@@ -58,4 +58,35 @@ dev-stop:
 	docker compose --env-file docker/.env -f docker/docker-compose.xpruzir00.yml down iis-be iis-db
 
 ###################### DEV #######################
+##################################################
+###################### ZIP #######################
+
+zip:
+	rm -f ~/Downloads/xpruzir00.zip
+	zip -r xpruzir00.zip \
+		docs/doc.html \
+		docs/usecase_diagram.png \
+		docs/database_diagram.png \
+		backend \
+		frontend \
+		docker \
+		Makefile \
+		-x "*/node_modules/*" \
+		-x "*/build/*" \
+		-x "*/.gradle/*" \
+		-x "*/dist/*" \
+		-x "*/.idea/*" \
+		-x "*/.kotlin/*" \
+		-x "*/.claude/*" \
+		-x "*/.vscode/*" \
+		-x "*.gitignore" \
+		-x "*.dockerignore" \
+		-x "*.gitattributes" \
+		-x docker/.env \
+		-x backend/local.properties \
+		-x "frontend/homepageidea*" \
+		-x frontend/TODO.md
+	mv xpruzir00.zip ~/Downloads/
+
+###################### ZIP #######################
 ##################################################

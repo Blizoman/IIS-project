@@ -10,8 +10,8 @@ cd "../docs"
 echo "==> Preparing $EVA_HOST:$EVA_DIR"
 ssh "$EVA_HOST" "rm -rf '$EVA_DIR' && mkdir -p '$EVA_DIR'"
 
-echo "==> Uploading index.html and images"
-scp index.html usecase_diagram.png database_diagram.png "$EVA_HOST:$EVA_DIR/"
+echo "==> Uploading index.html"
+scp index.html "$EVA_HOST:$EVA_DIR/"
 
 echo "==> Setting permissions"
 ssh "$EVA_HOST" "chmod o=x ~ && chmod -R o=rX,g= ~/WWW"
@@ -19,4 +19,4 @@ ssh "$EVA_HOST" "chmod o=x ~ && chmod -R o=rX,g= ~/WWW"
 echo "==> Opening $PAGE_URL"
 xdg-open "$PAGE_URL"
 
-echo "\t(: SUCCESS :)"
+printf "\t(: SUCCESS :)\n"
