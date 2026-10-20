@@ -42,7 +42,7 @@
 			<dt>Application URL</dt>
 			<dd><a href="https://IIS-xpruzir00.teslaram.me">https://IIS-xpruzir00.teslaram.me</a></dd>
 			<dd>
-				<a href="https://https://iis.valjent.eu/">https://https://iis.valjent.eu/</a>
+				<a href="https://iis.valjent.eu/">https://iis.valjent.eu/</a>
 				(alternative if the <b>first link</b> doesn't work, we run it on our own RaspberryPis
 				(xpruzir00 and xvaljek00 have both their own))
 			</dd>
@@ -64,7 +64,6 @@
 				<td>eva</td>
 				<td>Password123</td>
 				<td>Registered user</td>
-				<!-- TODO: add more users for tournamentcreator or teamcreator -->
 			</tr>
 		</table>
 		<p><img src="usecase_diagram.png" alt="Use Case Diagram" /></p>
@@ -72,17 +71,10 @@
 		<h3>Video</h3>
 
 		<p>
-			<a href="https://www.youtube.com/watch?v=8BNP126zgPU">https://www.youtube.com/watch?v=8BNP126zgPU</a>
+			<a href="https://www.youtube.com/watch?v=8BNP126zgPU"
+				>https://www.youtube.com/watch?v=8BNP126zgPU</a
+			>
 		</p>
-		<p>TODO: ado kiko</p>
-
-		<p>
-			Přiložte odkaz na komentované video demostrující použití informačního systému. Zaměřte se
-			na případy užití definované zadáním (např. registrace uživatele, správa uživatelů a
-			činnosti jednotlivých rolí). Video nahrajte například na VUT Google Drive, kde ho bude
-			možné přímo spustit z odkazu.
-		</p>
-
 		<h2>Implementation</h2>
 		<p>
 			Backend files are in
@@ -185,7 +177,7 @@
 				</td>
 			</tr>
 			<tr>
-				<td>Display all users</td>
+				<td>Display user info</td>
 				<td>UserController.getAll()</td>
 				<td>Display all; filters by nickname; can skip members of given team</td>
 			</tr>
@@ -260,7 +252,6 @@
 				<td>Records who scored; only while match is ongoing</td>
 			</tr>
 			<tr>
-				<!-- TODO: this -->
 				<td>Delete point</td>
 				<td>PointController.delete()</td>
 				<td>Removes recorded point</td>
@@ -281,8 +272,7 @@
 				<td>Match must not be started and must have exactly 2 participants</td>
 			</tr>
 			<tr>
-				<!-- TODO: this -->
-				<td>Set match schedule</td>
+				<td>Update match schedule</td>
 				<td>MatchController.updateSchedule()</td>
 				<td>Dates must be ordered and inside tournament dates</td>
 			</tr>
@@ -314,8 +304,7 @@
 				<td>Make user admin</td>
 			</tr>
 			<tr>
-				<!-- TODO: this -->
-				<td>Remove user from admins</td>
+				<td>Demote admin to user</td>
 				<td>UserAsAdminController.removeAdmin()</td>
 				<td>Deadmin user; cannot deadmin myself</td>
 			</tr>

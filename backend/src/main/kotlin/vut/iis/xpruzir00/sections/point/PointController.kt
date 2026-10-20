@@ -64,6 +64,8 @@ class PointController(
 	) {
 		val point = pointRepository.findById(id).orNotFound()
 		requireTournamentCreator(auth, point.matchParticipant.match.tournament)
+		if (point.matchParticipant.match.state != EventState.ONGOING)
+			throw BadRequestException("Can only delete points while match is ONGOING")
 
 		pointRepository.delete(point)
 	}
