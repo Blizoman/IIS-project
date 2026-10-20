@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import NavBar from '../components/NavBar.vue'
 import SearchBar from '../components/SearchBar.vue'
-import AddButton from '../components/AddButton.vue'
-import SortButton from '../components/SortButton.vue'
-import PillButton from '../components/PillButton.vue'
+import AddButton from '../buttons/AddButton.vue'
+import SortButton from '../buttons/SortButton.vue'
+import PillButton from '../buttons/PillButton.vue'
 import ListPanelGeneric from '../components/ListPanelGeneric.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'

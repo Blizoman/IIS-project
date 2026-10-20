@@ -3,8 +3,8 @@ import { persistedReactive, persistedRef } from '../helpers/persistedState'
 import NavBar from '../components/NavBar.vue'
 import ListPanel from '../components/ListPanel.vue'
 import SearchBar from '../components/SearchBar.vue'
-import PillButton from '../components/PillButton.vue'
-import SortButton from '../components/SortButton.vue'
+import PillButton from '../buttons/PillButton.vue'
+import SortButton from '../buttons/SortButton.vue'
 import { computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { getMatchesPage, type MatchRow } from '../data/matches'
@@ -26,7 +26,7 @@ const route = useRoute()
 // bound to the input immediately; the backend call uses the debounced value
 // below so a fast typist doesn't fire a request per keystroke
 const searchQuery = persistedRef('matches.search', '')
-const appliedQuery = useDebounced(searchQuery, 300)
+const appliedQuery = useDebounced(searchQuery, 300) 
 
 // `/match/mine` (matches the user plays, directly or via a team) vs the
 // public `/match/getAll` - unlike tournaments there's only the one "mine"

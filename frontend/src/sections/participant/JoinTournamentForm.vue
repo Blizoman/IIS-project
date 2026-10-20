@@ -4,7 +4,7 @@
     import { participantApi } from './participantApi';
     import { tournamentApi } from '../tournament/tournamentApi';
     import type { TournamentResponse } from '../tournament/bodyClasses';
-    import PillButton from '../../components/PillButton.vue';
+    import PillButton from '../../buttons/PillButton.vue';
     import PanelBox from '../../components/PanelBox.vue';
 
     // props for the team leader to register the team to a tournament

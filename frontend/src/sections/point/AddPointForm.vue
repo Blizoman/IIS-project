@@ -6,7 +6,7 @@
     import type { MatchParticipantResponse } from '../match/bodyClasses';
     import { teamMemberApi } from '../teammember/teamMemberApi';
     import type { TeamMemberResponse } from '../teammember/bodyClasses';
-    import PillButton from '../../components/PillButton.vue';
+    import PillButton from '../../buttons/PillButton.vue';
     import PanelBox from '../../components/PanelBox.vue';
 
     // form for the tournament manager to record a point in a running match

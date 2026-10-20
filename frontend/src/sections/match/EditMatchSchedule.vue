@@ -1,7 +1,7 @@
 <script setup lang="ts">
     import { ref } from 'vue';
     import { matchApi } from './matchApi';
-    import PillButton from '../../components/PillButton.vue';
+    import PillButton from '../../buttons/PillButton.vue';
     import PanelBox from '../../components/PanelBox.vue';
     import { extractErrorMessage } from '../../helpers/apiErrors';
 

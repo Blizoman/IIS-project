@@ -17,7 +17,7 @@
     import MatchSide from '../sections/match/MatchSide.vue';
     import ScoreHistory from '../sections/point/ScoreHistory.vue';
     import { useAction } from '../helpers/useAction';
-    import PillButton from '../components/PillButton.vue';
+    import PillButton from '../buttons/PillButton.vue';
     import PanelBox from '../components/PanelBox.vue';
     import { currentUser } from '../data/session';
     import type { EventState } from '../states/eventState';

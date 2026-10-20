@@ -1,5 +1,4 @@
-/**
- * @author Andrej Bližnák (xblizna00)
+/*
  * @description Manages the shared user session state and authentication status.
  */
 import { computed, ref } from 'vue'

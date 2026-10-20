@@ -3,7 +3,7 @@
     import { useRouter } from 'vue-router';
     import NavBar from '../components/NavBar.vue';
     import ListPanelGeneric from '../components/ListPanelGeneric.vue';
-    import TrashButton from '../components/TrashButton.vue';
+    import TrashButton from '../buttons/TrashButton.vue';
     import ParticipantLink from '../components/ParticipantLink.vue';
     import Spider from '../components/Spider.vue';
     import type { NavTab } from '../data/nav';

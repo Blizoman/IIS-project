@@ -4,7 +4,7 @@
     import type { UserResponse } from './bodyClasses';
     import { useDebounced } from '../../helpers/debouncedRef';
     import SearchBar from '../../components/SearchBar.vue';
-    import AddButton from '../../components/AddButton.vue';
+    import AddButton from '../../buttons/AddButton.vue';
 
     // props for search picker
     const props = defineProps<{

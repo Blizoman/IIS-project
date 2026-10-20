@@ -2,7 +2,7 @@
 import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import NavBar from '../components/NavBar.vue'
-import PillButton from '../components/PillButton.vue'
+import PillButton from '../buttons/PillButton.vue'
 import FormActions from '../components/FormActions.vue'
 import FormField from '../components/FormField.vue'
 import TitleInput from '../components/TitleInput.vue'

@@ -1,3 +1,6 @@
+/**
+ * @description Converts backend match data into display rows and loads paginated matches.
+ */
 import { matchApi } from '../sections/match/matchApi'
 import type { MatchResponse } from '../sections/match/bodyClasses'
 import { PAGE_SIZE, type StatePage } from '../helpers/useStatePaging'
@@ -19,14 +22,15 @@ export interface MatchRow {
 	endDate: string | null
 }
 
-// sums a participant's point values from a match's score entries
+// Sum all points belonging to the selected participant
 export function scoreFor(points: { participantId: string; value: number }[], participantId?: string): number {
 	if (!participantId) return 0
 	return points
-		.filter((p) => p.participantId === participantId)
-		.reduce((sum, p) => sum + p.value, 0)
+		.filter((p) => p.participantId === participantId) // choose which participant
+		.reduce((sum, p) => sum + p.value, 0)			  // then sum his score
 }
 
+// Convert a backend match response into a row displayed by ListPanel
 function toRow(m: MatchResponse): MatchRow {
 	const [p1, p2] = m.participants
 
@@ -46,18 +50,8 @@ function toRow(m: MatchResponse): MatchRow {
 }
 
 /**
- * Loads one real backend page of matches for a given LIVE/FINISHED/UPCOMING tab
- * (`EventState`) - used by MatchesPage and HomePage's preview panel alike via
- * `useStatePaging`, one real request per tab instead of one flat batch
- * filtered client-side
- * @param tournamentTitleQuery substring against the match's tournament title, searched across the
- * whole backend dataset (not just loaded pages)
- * @param mineOnly false (default) = public `/match/getAll`; true = `/match/mine`
- * (matches where the logged-in user plays, directly or via a team) - auth-only
- * @param sort backend `sortDate` and `sortName`, omit = unsorted
- * @returns `StatePage<MatchRow>` - 200
- *
- * Errors: rejects when request fails (no codes expected for public; `mineOnly` requires login)
+ * Loads and formats one backend page of matches for the selected state.
+ * Supports tournament search, user-specific matches and backend sorting.
  */
 export async function getMatchesPage(
 	state: EventState,
@@ -74,7 +68,7 @@ export async function getMatchesPage(
 		size: PAGE_SIZE,
 	}
 	const result = mineOnly ? await matchApi.mine(params) : await matchApi.getAll(params)
-	const rows = result.content.map(toRow)
+	const rows = result.content.map(toRow) // Edits all matches from BE response into MatchRow
 
 	return { rows, hasMore: result.number + 1 < result.totalPages }
 }

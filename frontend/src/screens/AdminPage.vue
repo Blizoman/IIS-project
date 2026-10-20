@@ -5,7 +5,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import NavBar from '../components/NavBar.vue'
-import PillButton from '../components/PillButton.vue'
+import PillButton from '../buttons/PillButton.vue'
 import AdminTournaments from '../sections/admin/AdminTournaments.vue'
 import AdminUsers from '../sections/admin/AdminUsers.vue'
 import type { NavTab } from '../data/nav'

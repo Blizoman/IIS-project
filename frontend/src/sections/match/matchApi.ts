@@ -1,3 +1,6 @@
+/**
+ * @description Provides HTTP API methods for retrieving and managing matches.
+ */
 import { ApiUrls } from "../../config/apiUrls";
 import { api, type Page } from "../../helpers/apiClient";
 import type { EventState } from "../../states/eventState";

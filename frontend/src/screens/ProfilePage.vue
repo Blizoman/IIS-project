@@ -6,7 +6,7 @@
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import NavBar from '../components/NavBar.vue'
-import PillButton from '../components/PillButton.vue'
+import PillButton from '../buttons/PillButton.vue'
 import type { NavTab } from '../data/nav'
 import { formatDate } from '../data/filters'
 import { currentUser, refreshSession } from '../data/session'

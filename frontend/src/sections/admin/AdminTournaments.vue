@@ -4,7 +4,7 @@
 -->
 <script setup lang="ts">
 import { onMounted, ref, watch } from 'vue'
-import PillButton from '../../components/PillButton.vue'
+import PillButton from '../../buttons/PillButton.vue'
 import AdminActionButton from '../../buttons/AdminActionButton.vue'
 import ListPanelGeneric from '../../components/ListPanelGeneric.vue'
 import { PAGE_SIZE } from '../../helpers/useStatePaging'

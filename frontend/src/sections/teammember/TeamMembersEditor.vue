@@ -1,7 +1,7 @@
 <script setup lang="ts">
     import { computed } from 'vue';
     import ListPanelGeneric from '../../components/ListPanelGeneric.vue';
-    import TrashButton from '../../components/TrashButton.vue';
+    import TrashButton from '../../buttons/TrashButton.vue';
     import UserSearchPicker from '../user/UserSearchPicker.vue';
     import type { UserResponse } from '../user/bodyClasses';
     import type { TeamMemberResponse } from './bodyClasses';
