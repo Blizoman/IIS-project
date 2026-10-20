@@ -1,7 +1,8 @@
+<!--
+  @description Displays page navigation controls using props and emitted events.
+-->
 <script setup lang="ts">
-// pure presentational prev/current/next pager - bidirectional page navigation
-// (‹ N ›). Owns no page state itself, the parent (ListPanel) decides what the
-// current page number is and whether prev/next are allowed.
+
 defineProps<{
   page: number
   canPrev: boolean
@@ -25,7 +26,9 @@ const emit = defineEmits<{
     >
       ‹
     </button>
+
     <span class="pager__label">{{ page }}</span>
+    
     <button
       type="button"
       class="pager__btn"

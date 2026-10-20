@@ -1,3 +1,6 @@
+<!--
+  @description Displays a participant name linked to a user profile or team details.
+-->
 <script setup lang="ts">
     defineProps<{
         // shown text

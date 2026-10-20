@@ -1,12 +1,13 @@
+<!--
+  @description Reusable title input with two-way binding and an optional required indicator.
+-->
 <script setup lang="ts">
     defineProps<{
         placeholder?: string
         maxlength?: number
         disabled?: boolean
-        // shows red star at the start of the line
-        required?: boolean
-        // font size in px
-        size?: number
+        required?: boolean // shows red star at the start of the line
+        size?: number // font size in px
     }>()
 
     const model = defineModel<string>({ required: true })
