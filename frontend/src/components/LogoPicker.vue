@@ -1,10 +1,15 @@
+<!-- 
+    Coponent for pickin a logo for team
+-->
+
 <script setup lang="ts">
     import { ref } from 'vue';
     import { teamLogoIcon, TEAM_ICON_COUNT } from '../helpers/teamIcons';
 
-    // index of picked team logo, null = nothing picked yet
+    // index of picked team logo
     const selected = defineModel<number | null>({ required: true })
 
+    // show available icons
     const showPicker = ref(false)
 
     // callback for logo option

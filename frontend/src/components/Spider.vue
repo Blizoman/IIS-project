@@ -1,3 +1,8 @@
+<!--
+  Tournament bracket ("spider"): match boxes in columns by round, joined by lines,
+  with scores, winners, LIVE badges and links to participants and match detail.
+  -->
+
 <script setup lang="ts">
     import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
     import PanelBox from './PanelBox.vue';
@@ -5,44 +10,56 @@
     import { participantApi } from '../sections/participant/participantApi';
     import type { EventState } from '../states/eventState';
 
-    // Tournament bracket. Fills the whole space given by parent (parent decides the size),
-    // box size is computed from that space. Look can be changed in <style> (CSS variables on top).
     const props = defineProps<{
+        // tournament whose matches are shown
         tournamentId: string
-        // started tournament has real matches in backend
+        // if the tournamet started (prevent match loading before start)
         started: boolean
     }>()
 
-    // one side of a match
+    // one participant of a match (one row in match)
     interface Slot {
+        // name of the participant
         name: string | null
-        // set for teams only, makes the name clickable
+        // which team? set for teams only
         teamId: string | null
-        // set for solo players only, makes the name clickable
+        // which player? set for solo players only
         userId: string | null
-        // null when no participant or match not real
+        // participant score in match
         score: number | null
+        // if the participant was disqualified
         disqualified: boolean
     }
 
-    // one box of the bracket
+    // one box of the bracket (match)
     interface BracketMatch {
+        // in which round is the match (X axis)
         round: number
+        // match order in the round (Y axis)
         order: number
+        // which match?
         matchId: string | null
+        // state of the match
         state: EventState | null
+        // participants of the match
         slots: Slot[]
-        // position of the box (px, computed)
+        // position of the box in px (computed)
         x: number
         y: number
     }
 
     // fixed gaps (px), box size is computed from available space
+    // horizontal gap between two round columns
     const GAP_X = 60
+    // padding around the whole bracket
     const PAD = 16
-    const TOP_PAD = 44 // room for round titles
+    // room above the first box for round titles
+    const TOP_PAD = 44
+    // smallest box width (if less bracket scrolls sideways)
     const MIN_BOX_W = 160
+    // smallest box height (if more page scrolls)
     const MIN_BOX_H = 52
+    // biggest box height
     const MAX_BOX_H = 90
 
     // size of the area, kept up to date by ResizeObserver
@@ -51,6 +68,7 @@
     const areaH = ref(0)
     let observer: ResizeObserver | null = null
 
+    // get area size
     onMounted(() => {
         observer = new ResizeObserver(([entry]) => {
             areaW.value = entry.contentRect.width
@@ -60,16 +78,20 @@
     })
     onBeforeUnmount(() => observer?.disconnect())
 
+    // matches loaded from backend
     const realMatches = ref<BracketMatch[]>([])
 
     // load real matches + their participants
     async function loadMatches() {
         try {
+            // load all matches and participants
             const [matches, all] = await Promise.all([
                 tournamentApi.matches(props.tournamentId),
                 participantApi.getAll(props.tournamentId),
             ])
+            // filter disqualified participants
             const disqualifiedIds = new Set(all.filter((p) => p.disqualified).map((p) => p.id))
+            // load the matches in `realMatches` (bracket matches)
             realMatches.value = matches.map((m) => ({
                 round: m.round,
                 order: m.orderInRound,
@@ -90,7 +112,7 @@
         }
     }
 
-    // matches grouped to columns by round (without positions)
+    // matches grouped (and ordered) to columns by round
     const columns = computed(() => {
         const source = realMatches.value
         const cols: BracketMatch[][] = []
@@ -98,24 +120,28 @@
         return cols.filter(Boolean).map((col) => col.sort((a, b) => a.order - b.order))
     })
 
-    // box width - stretched to the available width
-    const boxW = computed(() => {
+    // match box width
+    const matchBoxW = computed(() => {
         const n = columns.value.length || 1
         return Math.max(MIN_BOX_W, Math.floor((areaW.value - 2 * PAD - (n - 1) * GAP_X) / n))
     })
 
-    // vertical layout. First pass works in "units" (box = 1 unit high, gap = UNIT_GAP) so the real
-    // height of the whole bracket is known, then everything is scaled to exactly fill the area.
+    // empty space between two boxes in one column 
     const UNIT_GAP = 0.25
+    // vertical layout, first pass is in virtual uints and then it is converted to px
     const layout = computed(() => {
         const cols = columns.value
+        // y of the lowest box
         let maxY = 0
         cols.forEach((col, r) => {
+            // y of the previous box in this column
             let lastY = -1 - UNIT_GAP
             for (const m of col) {
-                m.x = PAD + r * (boxW.value + GAP_X)
+                // column r is r columns to the right of the first one
+                m.x = PAD + r * (matchBoxW.value + GAP_X)
                 // center between matches of previous round that feed into this one
                 const kids = r === 0 ? [] : cols[r - 1].filter((k) => Math.ceil(k.order / 2) === m.order)
+                // first round has no kids -> goes right under the previous box
                 const wanted = kids.length
                     ? kids.reduce((sum, k) => sum + k.y, 0) / kids.length
                     : lastY + 1 + UNIT_GAP
@@ -126,22 +152,26 @@
             }
         })
 
-        // second pass: units -> px, last box ends exactly at the bottom of the area
+        // second pass, units -> px
+        // space for boxes (without top and bottom padding)
         const avail = areaH.value - PAD - TOP_PAD
+        // box height
         const boxH = Math.floor(Math.min(MAX_BOX_H, Math.max(MIN_BOX_H, avail / (maxY + 1))))
-        // one unit is never smaller than a box, so boxes can not cover each other
+        // px per unit
         const scale = maxY > 0 ? Math.max((avail - boxH) / maxY, boxH) : 0
+        // units -> px
         for (const col of cols) for (const m of col) m.y *= scale
         return { cols, boxH, maxY }
     })
 
-    // height the bracket needs to show all boxes (area is never smaller, page scrolls instead)
+    // height the bracket needs to show all boxes
     const neededH = computed(() => PAD + TOP_PAD + (layout.value.maxY + 1) * MIN_BOX_H)
 
+    // positioned columns of matches, one per round
     const rounds = computed(() => layout.value.cols)
-    const boxH = computed(() => layout.value.boxH)
+    const matchBoxH = computed(() => layout.value.boxH)
 
-    // lines from every match to the match it feeds into
+    // connecting lines, from each match to the match in the next round its winner plays in
     const lines = computed(() => {
         const result: string[] = []
         rounds.value.forEach((col, r) => {
@@ -149,10 +179,10 @@
             for (const parent of col) {
                 const kids = rounds.value[r - 1].filter((k) => Math.ceil(k.order / 2) === parent.order)
                 for (const k of kids) {
-                    const x1 = k.x + boxW.value
-                    const y1 = k.y + TOP_PAD + boxH.value / 2
+                    const x1 = k.x + matchBoxW.value
+                    const y1 = k.y + TOP_PAD + matchBoxH.value / 2
                     const x2 = parent.x
-                    const y2 = parent.y + TOP_PAD + boxH.value / 2
+                    const y2 = parent.y + TOP_PAD + matchBoxH.value / 2
                     const xm = x1 + GAP_X / 2
                     result.push(`M ${x1} ${y1} H ${xm} V ${y2} H ${x2}`)
                 }
@@ -161,15 +191,15 @@
         return result
     })
 
-    // drawing size (bigger than area -> area scrolls)
-    const width = computed(() =>
-        Math.max(areaW.value, 2 * PAD + rounds.value.length * boxW.value + (rounds.value.length - 1) * GAP_X))
-    const height = computed(() => {
-        const bottoms = rounds.value.flat().map((m) => m.y + boxH.value)
+    // canvas drawing size
+    const canvasW = computed(() =>
+        Math.max(areaW.value, 2 * PAD + rounds.value.length * matchBoxW.value + (rounds.value.length - 1) * GAP_X))
+    const canvasH = computed(() => {
+        const bottoms = rounds.value.flat().map((m) => m.y + matchBoxH.value)
         return Math.max(areaH.value, PAD + TOP_PAD + Math.max(0, ...bottoms))
     })
 
-    // winner of a finished match = slot with higher score (draw = no winner)
+    // winner of a finished match?
     function slotResult(m: BracketMatch, j: number): 'win' | 'lose' | null {
         if (m.state !== 'FINISHED') return null
         const mine = m.slots[j].score
@@ -178,18 +208,20 @@
         return mine > other ? 'win' : 'lose'
     }
 
-    // tournament winner = winner of the last match (final)
+    // tournament winner?
     function isChampion(m: BracketMatch, j: number) {
         const last = rounds.value[rounds.value.length - 1]
         return m === last?.[0] && slotResult(m, j) === 'win'
     }
 
+    // column title (Round N, Semifinal, Final)
     function roundTitle(index: number) {
         if (index === rounds.value.length - 1) return 'Final'
         if (index === rounds.value.length - 2 && rounds.value.length > 2) return 'Semifinal'
         return `Round ${index + 1}`
     }
 
+    // load the bracket when the tournament starts (or the tournament changes)
     watch(() => [props.tournamentId, props.started], () => {
         if (props.started) loadMatches()
     }, { immediate: true })
@@ -198,9 +230,9 @@
 <template>
     <PanelBox title="Bracket" class="spider">
         <div ref="area" class="spider__area" :style="{ minHeight: neededH + 'px' }">
-            <div v-if="rounds.length" class="spider__canvas" :style="{ width: width + 'px', height: height + 'px' }">
-                <!-- LINES -->
-                <svg class="spider__lines" :width="width" :height="height">
+            <div v-if="rounds.length" class="spider__canvas" :style="{ width: canvasW + 'px', height: canvasH + 'px' }">
+                <!-- LINES BETWEEN MATCHES-->
+                <svg class="spider__lines" :width="canvasW" :height="canvasH">
                     <path v-for="(d, i) in lines" :key="i" :d="d" />
                 </svg>
 
@@ -209,12 +241,12 @@
                     v-for="(_, i) in rounds"
                     :key="`title-${i}`"
                     class="spider__round-title"
-                    :style="{ left: PAD + i * (boxW + GAP_X) + 'px', width: boxW + 'px' }"
+                    :style="{ left: PAD + i * (matchBoxW + GAP_X) + 'px', width: matchBoxW + 'px' }"
                 >
                     {{ roundTitle(i) }}
                 </span>
 
-                <!-- "LIVE" BADGES for matches that are being played, sits on the top border of the box -->
+                <!-- "LIVE" BADGES for matches -->
                 <span
                     v-for="m in rounds.flat().filter((x) => x.state === 'ONGOING')"
                     :key="`live-${m.round}-${m.order}`"
@@ -233,10 +265,11 @@
                     :style="{
                         left: m.x + 'px',
                         top: m.y + TOP_PAD + 'px',
-                        width: boxW + 'px',
-                        height: boxH + 'px',
+                        width: matchBoxW + 'px',
+                        height: matchBoxH + 'px',
                     }"
                 >
+                    <!-- PARTICIPANTS IN MATCH -->
                     <div v-for="(s, j) in m.slots" :key="j" class="spider__slot"
                         :class="{
                             'spider__slot--empty': !s.name,
@@ -263,7 +296,7 @@
                         <span v-else class="spider__name">{{ s.name ?? 'TBD' }}</span>
                         <span v-if="s.score !== null" class="spider__score">{{ s.score }}</span>
                     </div>
-                    <!-- link to match detail (only real matches) -->
+                    <!-- link to match detail -->
                     <RouterLink
                         v-if="m.matchId"
                         class="spider__detail"
@@ -291,7 +324,6 @@
     --spider-line: #000;
     --spider-line-width: 3px;
     --spider-live: var(--color-live);
-    /* share of the box that works as "open match" button */
     --spider-detail-width: 30%;
 }
 
@@ -440,7 +472,6 @@
     align-items: center;
     justify-content: center;
     border-left: 1px solid var(--spider-box-border);
-    /* always highlighted */
     background: var(--color-primary);
     color: var(--color-primary-text);
     text-decoration: none;

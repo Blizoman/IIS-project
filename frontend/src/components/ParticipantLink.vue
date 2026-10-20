@@ -15,7 +15,9 @@
 </script>
 
 <template>
+    <!-- used when participant is USER -->
     <RouterLink v-if="userId" :to="{ name: 'userProfile', params: { userId } }" class="user-link">{{ name }}</RouterLink>
+    <!-- used when participant is TEAM -->
     <RouterLink
         v-else-if="teamId"
         :to="{ name: 'teamInfo', params: { teamId }, query: { tournamentId } }"
