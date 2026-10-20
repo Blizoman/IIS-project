@@ -1,13 +1,17 @@
+<!-- 
+    @description Trash icon used for removing items
+-->
+
 <script setup lang="ts">
     defineProps<{
-        // tooltip + alt text, e.g. "Remove Pavel"
+        // message if the button is disabled
         title: string
+        // if the button should be disabled
         disabled?: boolean
     }>()
 </script>
 
 <template>
-    <!-- click falls through to the button -->
     <button type="button" class="trash-button" :title="title" :disabled="disabled">
         <img src="../assets/trash.svg" :alt="title" />
     </button>

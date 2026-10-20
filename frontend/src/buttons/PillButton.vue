@@ -1,10 +1,14 @@
+<!--
+  @description Pill button is used for active/inactive states (toggle button)
+  -->
+
 <script setup lang="ts">
-// shared toolbar pill button - used both as a plain toggle (Solo/Team) and as the
-// still-non-functional "My Tournaments"/"My Matches" button (active + disabled,
-// same purple look as before, just not clickable yet)
 defineProps<{
+  // label of the button
   label: string
+  // state of the button (active/inactive)
   active?: boolean
+  // if the button should be disabled
   disabled?: boolean
 }>()
 

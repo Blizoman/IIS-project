@@ -1,21 +1,24 @@
 <script setup lang="ts">
+    // define props with default values
     withDefaults(defineProps<{
         // text of the confirm button
         confirmLabel?: string
-        // disables confirm while the request is running
+        // disable confirm button (e.g. when request is running)
         busy?: boolean
     }>(), {
         confirmLabel: 'Confirm',
     })
 
     defineEmits<{
+        // emit on cancel button
         cancel: []
+        // emit on confirm button
         confirm: []
     }>()
 </script>
 
 <template>
-    <!-- fixed Cancel + Confirm bar in the bottom right corner -->
+    <!-- Cancel + Confirm buttons -->
     <div class="form-actions">
         <button type="button" class="form-actions__cancel" @click="$emit('cancel')">Cancel</button>
         <button type="button" class="form-actions__confirm" :disabled="busy" @click="$emit('confirm')">
@@ -58,11 +61,5 @@
 .form-actions__confirm:disabled {
     opacity: 0.5;
     cursor: not-allowed;
-}
-
-@media (max-width: 900px) {
-    .form-actions {
-        right: 24px;
-    }
 }
 </style>
