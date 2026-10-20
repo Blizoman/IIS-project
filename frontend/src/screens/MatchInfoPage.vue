@@ -17,6 +17,8 @@
     import EditMatchSchedule from '../sections/match/EditMatchSchedule.vue';
     import DisqualifyParticipant from '../sections/participant/DisqualifyParticipant.vue';
     import ParticipantLink from '../components/ParticipantLink.vue';
+    import TrashButton from '../components/TrashButton.vue';
+    import { useAction } from '../helpers/useAction';
     import PillButton from '../components/PillButton.vue';
     import PanelBox from '../components/PanelBox.vue';
     import { currentUser } from '../data/session';
@@ -74,24 +76,14 @@
     // backend needs exactly 2 participants to start the match
     const hasBothSides = computed(() => participants.value.length === 2)
 
-    // is start request in progress, blocks double clicks
-    const starting = ref(false)
+    // is some request in progress, blocks double clicks
+    const { busy, run } = useAction()
 
     // callback for start match button
     async function startMatch() {
-        starting.value = true
-        try {
-            // start match
-            await matchApi.start(props.matchId)
-            // load the new state of match
+        // start match, then load the new state of match
+        if (await run(() => matchApi.start(props.matchId), 'ERROR: Failed to start match!')) {
             await loadMatch(props.matchId)
-
-        } catch (e) {
-            console.error('Failed to start match :(', e)
-            alert('ERROR: Failed to start match!')
-
-        } finally {
-            starting.value = false
         }
     }
 
@@ -105,22 +97,10 @@
         return value ? `${formatDate(value)} ${formatTime(value)}` : '-'
     }
 
-    // is some point being deleted? (prevent double clicks)
-    const deletingPoint = ref(false)
-
     // callback for trash icon in score history
     async function deletePoint(pointId: string) {
-        if (!confirm('Really delete this point?')) return
-        deletingPoint.value = true
-        try {
-            await pointApi.delete(pointId)
-            points.value = points.value.filter((p) => p.id !== pointId)
-        } catch (e) {
-            console.error('failed to delete point', e)
-            alert('Failed to delete point')
-        } finally {
-            deletingPoint.value = false
-        }
+        const deleted = await run(() => pointApi.delete(pointId), 'Failed to delete point', 'Really delete this point?')
+        if (deleted) points.value = points.value.filter((p) => p.id !== pointId)
     }
 
     // score history has an extra column with trash icons for the tournament manager
@@ -174,24 +154,15 @@
     // backend can't pick a winner from a tie, so finishing is blocked until someone leads
     const isTied = computed(() => leftScore.value === rightScore.value)
 
-    // is finish request in progress, blocks double clicks
-    const finishing = ref(false)
-
     // callback for finish match button, ends the match by current score
     async function finishMatch() {
-        if (!confirm('Really finish the match? This can\'t be undone.')) return
-        finishing.value = true
-        try {
-            // finish match
-            await matchApi.end(props.matchId)
-            // load the new state of match
-            await loadMatch(props.matchId)
-        } catch (e) {
-            console.error('failed to finish match', e)
-            alert('Failed to finish match')
-        } finally {
-            finishing.value = false
-        }
+        const finished = await run(
+            () => matchApi.end(props.matchId),
+            'Failed to finish match',
+            'Really finish the match? This can\'t be undone.',
+        )
+        // load the new state of match
+        if (finished) await loadMatch(props.matchId)
     }
 
     // disqualification ends the match -> load the new state of match
@@ -282,7 +253,7 @@
                     label="Start match"
                     active
                     class="match-info-finish"
-                    :disabled="!hasBothSides || starting"
+                    :disabled="!hasBothSides || busy"
                     :title="hasBothSides ? '' : 'Match needs both participants'"
                     @click="startMatch"
                 />
@@ -316,7 +287,7 @@
                 label="Finish match"
                 active
                 class="match-info-finish"
-                :disabled="isTied || finishing"
+                :disabled="isTied || busy"
                 :title="isTied ? 'Match can\'t end in a tie' : ''"
                 @click="finishMatch"
                 />
@@ -347,15 +318,7 @@
                         </td>
                         <td>{{ formatDate(item.dateTime) }} {{ formatTime(item.dateTime) }}</td>
                         <td v-if="tournametManager" class="panel__action-cell">
-                            <button
-                                type="button"
-                                class="match-info-history__delete"
-                                title="Delete point"
-                                :disabled="deletingPoint"
-                                @click="deletePoint(item.id)"
-                            >
-                                <img src="../assets/trash.svg" alt="Delete point" />
-                            </button>
+                            <TrashButton title="Delete point" :disabled="busy" @click="deletePoint(item.id)" />
                         </td>
                     </template>
                 </template>
@@ -369,29 +332,6 @@
     min-height: 100vh;
     display: flex;
     flex-direction: column;
-}
-
-.match-info-history__delete {
-    border: none;
-    background: transparent;
-    padding: 4px;
-    cursor: pointer;
-    opacity: 0.8;
-}
-
-.match-info-history__delete:hover {
-    opacity: 1;
-}
-
-.match-info-history__delete:disabled {
-    opacity: 0.4;
-    cursor: not-allowed;
-}
-
-.match-info-history__delete img {
-    display: block;
-    width: 24px;
-    height: 24px;
 }
 
 .match-info-main {

@@ -14,6 +14,7 @@
     import type { TournamentResponse } from '../sections/tournament/bodyClasses';
     import { teamLogoSrc } from '../helpers/teamIcons';
     import { currentUser, isAuthenticated } from '../data/session';
+    import { useAction } from '../helpers/useAction';
     import JoinTournamentForm from '../sections/participant/JoinTournamentForm.vue';
 
     // props for which team to show, in which tournament (needed for optimalization)
@@ -54,19 +55,15 @@
     }
 
     // callback for deletion of team
-    // tries to delete the team
+    const { busy, run } = useAction()
     async function deleteTeam() {
-        if (!confirm(`Really delete team ${team.value?.name}?`)) return
-        try {
-            // delete team
-            await teamApi.delete(props.teamId)
-            // team is gone, go back to teams list
-            router.push({ name: 'teams' })
-
-        } catch (e) {
-            console.error('Failed to delete team :(', e)
-            alert('ERROR: Failed to delete team!')
-        }
+        const deleted = await run(
+            () => teamApi.delete(props.teamId),
+            'ERROR: Failed to delete team!',
+            `Really delete team ${team.value?.name}?`,
+        )
+        // team is gone, go back to teams list
+        if (deleted) router.push({ name: 'teams' })
     }
 
     // reload team + members + points whenever teamId or tournamentId changes
@@ -165,6 +162,7 @@
                         <button
                             v-if="!isJoined"
                             type="button"
+                            :disabled="busy"
                             class="team-info-actions__btn team-info-actions__btn--delete"
                             @click="deleteTeam"
                         >

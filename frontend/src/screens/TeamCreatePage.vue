@@ -4,6 +4,7 @@ import axios from 'axios'
 import { useRouter } from 'vue-router'
 import NavBar from '../components/NavBar.vue'
 import ListPanelGeneric from '../components/ListPanelGeneric.vue'
+import TrashButton from '../components/TrashButton.vue'
 import FormActions from '../components/FormActions.vue'
 import TitleInput from '../components/TitleInput.vue'
 import type { NavTab } from '../data/nav'
@@ -270,15 +271,11 @@ function cancel() {
               <td class="team-create-member__name">{{ item.nickname }}</td>
               <td>{{ item.joined }}</td>
               <td class="panel__action-cell">
-                <button
+                <TrashButton
                   v-if="!item.isLeader && !inTournament"
-                  type="button"
-                  class="team-create-member__remove"
                   :title="`Remove ${item.nickname}`"
                   @click="removeMember(item.userId)"
-                >
-                  <img src="../assets/trash.svg" alt="Remove" />
-                </button>
+                />
               </td>
             </template>
           </template>
@@ -342,24 +339,6 @@ function cancel() {
 
 .team-create-members .team-create-member__name {
   font-size: 28px;
-}
-
-.team-create-member__remove {
-  border: none;
-  background: transparent;
-  padding: 4px;
-  cursor: pointer;
-  opacity: 0.8;
-}
-
-.team-create-member__remove:hover {
-  opacity: 1;
-}
-
-.team-create-member__remove img {
-  display: block;
-  width: 24px;
-  height: 24px;
 }
 
 .team-create-locked {
