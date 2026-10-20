@@ -1,3 +1,7 @@
+<!--
+  @author Andrej Bližnák (xblizna00)
+  @description Displays paginated teams with search, sorting, status and user-specific filters.
+-->
 <script setup lang="ts">
 import NavBar from '../components/NavBar.vue'
 import SearchBar from '../components/SearchBar.vue'
@@ -23,39 +27,25 @@ import { toSortParams, toggleSortField } from '../data/sortCycle'
 import { useMineToggle } from '../helpers/useMineToggle'
 import { teamLogoSrc } from '../helpers/teamIcons'
 
-// mark teams as active tab on navbar
 const activeTab: NavTab = 'teams'
-
 const router = useRouter()
 
-// one backend page at a time, per the current Active/Inactive selection -
-// real lazy paging now that the backend supports a real tristate filter
-// (`wantActive`: omit = all, true = only active, false = only inactive)
-const teams = ref<TeamRow[]>([])
-const nextPage = ref(0)
-const hasMore = ref(true)
-let loadingPage = false
-// bumped on every reset, a response from an older generation is outdated and ignored
-let generation = 0
-// bound to the input, reflects every keystroke immediately
+// Apply search only after 300 ms without typing to avoid excessive API requests.
 const searchQuery = persistedRef('teams.search', '')
-// the query actually sent to the backend - updates 300ms after typing stops,
-// so a fast typist doesn't fire a request per keystroke
 const appliedQuery = useDebounced(searchQuery, 300)
 
-// "My Teams": only teams of the logged in user, see useMineToggle
+// Shared URL-aware filter for matches involving the authenticated user.
 const { mineOnly, toggleMineOnly } = useMineToggle('teams')
 
-// reactive, every click updates the list immediately (no "Apply" button)
+// Persist sorting preferences and convert them to backend query parameters.
 const filter = persistedReactive('teams.filter', defaultTeamFilter())
 
-// sort buttons shown in the toolbar
+// SORTING
 const SORT_OPTIONS: { field: TeamSortField; label: string }[] = [
   { field: 'date', label: 'Date' },
   { field: 'name', label: 'Name' },
 ]
 
-// callback for sort buttons, clicking the same one again flips the direction
 function toggleSort(field: TeamSortField) {
   toggleSortField(filter, field, SORT_DEFAULT_DIR)
 }
@@ -66,23 +56,31 @@ const sortParams = computed(() => toSortParams(filter, 'date', 'name'))
 // callback for Active / Inactive buttons
 function toggleStatus(status: TeamStatus) {
   if (filter.statuses.includes(status)) {
-    // keep at least one active - turning both off would just show nothing
+    // Keep at least one status selected
     if (filter.statuses.length > 1) filter.statuses = filter.statuses.filter((s) => s !== status)
-  } else {
+  } 
+  else {
     filter.statuses = [...filter.statuses, status]
   }
 }
 
-// derives the backend `wantActive` param from the two toggle pills - both (or
-// neither, which can't actually happen, see toggleStatus) on means "all"
+// Map Active/Inactive selection to the backend filter (undefined = both).
 const wantActiveParam = computed<boolean | undefined>(() => {
   const active = filter.statuses.includes('ACTIVE')
   const inactive = filter.statuses.includes('INACTIVE')
   return active === inactive ? undefined : active
 })
 
-// fetches the next backend page for the current filters - called by the
-// pager's "Next" once it reaches the loaded frontier
+// (Same as MatchesPage but extracted into this component - teams has only one list)
+// Track the next backend page for the current filters.
+const teams = ref<TeamRow[]>([])
+const nextPage = ref(0)
+const hasMore = ref(true)
+let loadingPage = false
+// Ignore responses from requests started before the latest reset.
+let generation = 0
+
+// Load the next backend page and ignore outdated responses.
 async function loadNext() {
   if (!hasMore.value || loadingPage) return
   loadingPage = true
@@ -95,21 +93,23 @@ async function loadNext() {
       mineOnly.value,
       sortParams.value,
     )
-    // filters changed while waiting -> this response is outdated
+    // Discard results if filters changed during the request.
     if (current !== generation) return
 
     teams.value.push(...result.rows)
     hasMore.value = result.hasMore
     nextPage.value++
-  } catch (e) {
+  } 
+  catch (e) {
     console.error('failed to load teams', e)
-  } finally {
+  } 
+  finally {
     // a newer request owns the flag now, don't unlock it
     if (current === generation) loadingPage = false
   }
 }
 
-// starts over from page 0 for (new) filters
+// Reset pagination and load page 0 after filters change.
 async function resetAndLoad() {
   generation++
   loadingPage = false
@@ -119,12 +119,8 @@ async function resetAndLoad() {
   await loadNext()
 }
 
-// load first page of teams
-onMounted(resetAndLoad)
-
-// search, status, "My Teams" and sorting all run server-side, so changing any
-// of them restarts paging from page 0
-watch([wantActiveParam, mineOnly, appliedQuery, sortParams], resetAndLoad)
+onMounted(resetAndLoad) // Reload when first moutned
+watch([wantActiveParam, mineOnly, appliedQuery, sortParams], resetAndLoad) // reload when val changes
 
 // clicking a row opens the team detail
 function openTeam(team: TeamRow) {
@@ -155,7 +151,7 @@ function openTeam(team: TeamRow) {
           :label="opt.label"
           :active="filter.sortBy === opt.field"
           :dir="filter.sortDir"
-          style="flex: 0.5 1 0; min-width: 160px"
+          class="teams__filter-btn"
           @click="toggleSort(opt.field)"
         />
 
@@ -163,22 +159,22 @@ function openTeam(team: TeamRow) {
         <PillButton
           label="Active"
           :active="filter.statuses.includes('ACTIVE')"
-          style="flex: 0.5 1 0; min-width: 160px"
+          class="teams__filter-btn"
           @click="toggleStatus('ACTIVE')"
         />
         <PillButton
           label="Inactive"
           :active="filter.statuses.includes('INACTIVE')"
-          style="flex: 0.5 1 0; min-width: 160px"
+          class="teams__filter-btn"
           @click="toggleStatus('INACTIVE')"
         />
 
-        <!-- MY TEAMS FILTER, only for logged-in users -->
+        <!-- MY TEAMS FILTER, (only for logged-in users) -->
         <PillButton
           v-if="isAuthenticated"
           label="My Teams"
           :active="mineOnly"
-          style="flex: 0.5 1 0; min-width: 160px"
+          class="teams__filter-btn"
           @click="toggleMineOnly"
         />
 
@@ -221,6 +217,7 @@ function openTeam(team: TeamRow) {
               {{ item.isActive ? 'Active' : 'Inactive' }}
             </td>
           </template>
+          
           <!-- empty filler row, keeps the panel height fixed -->
           <template v-else>
             <td>&nbsp;</td>
@@ -237,6 +234,11 @@ function openTeam(team: TeamRow) {
 </template>
 
 <style scoped>
+.teams__filter-btn {
+  flex: 0.5 1 0;
+  min-width: 160px;
+}
+
 .teams :deep(.panel__row:not(.panel__row--empty)) {
   cursor: pointer;
 }
