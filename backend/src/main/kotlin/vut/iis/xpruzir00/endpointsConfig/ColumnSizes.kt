@@ -45,6 +45,6 @@ object ColumnMinSize {
 	}
 
 	object Point {
-		const val VALUE = 0
+		const val VALUE = 1
 	}
 }

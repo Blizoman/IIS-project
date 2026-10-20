@@ -37,6 +37,6 @@ export const ColumnMinSize = {
 		PEOPLE_IN_TEAM_MIN: 1,
 	},
 	Point: {
-		VALUE: 0,
+		VALUE: 1,
 	},
 }
