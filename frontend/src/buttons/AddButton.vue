@@ -1,61 +1,43 @@
-<script setup lang="ts">
-// icon-only "+"/"-" button - pages wire their own create/remove flow via
-// @click; pages that don't have one yet (Tournament create isn't decided,
-// see PLAN.md) pass `disabled`
-import { computed } from 'vue'
+<!--
+  @description "+" button (optional stretch sizing).
+  -->
 
-const props = defineProps<{
+<script setup lang="ts">
+defineProps<{
+  // if the button is disabled (cant be clicked)
   disabled?: boolean
-  // square button that fills the height of a stretched flex parent (e.g.
-  // next to a search input) instead of the toolbar's rectangular padding
+  // square button that fills the height of a parent
   stretch?: boolean
-  // small fixed-size square icon button (e.g. one per row in a table),
-  // for places with no flex-stretch context to size `stretch` against
-  compact?: boolean
-  // 'add' (green "+") or 'remove' (red "-", e.g. remove a member)
-  variant?: 'add' | 'remove'
 }>()
 
 const emit = defineEmits<{
+  // emit if button was clicked
   click: []
 }>()
-
-const variant = computed(() => props.variant ?? 'add')
 </script>
 
 <template>
   <button
     type="button"
     class="add-button"
-    :class="[
-      `add-button--${variant}`,
-      { 'add-button--stretch': stretch, 'add-button--compact': compact },
-    ]"
+    :class="{ 'add-button--stretch': stretch }"
     :disabled="disabled"
-    :aria-label="variant === 'add' ? 'Add' : 'Remove'"
+    aria-label="Add"
     @click="emit('click')"
   >
-    {{ variant === 'add' ? '+' : '−' }}
+    +
   </button>
 </template>
 
 <style scoped>
 .add-button {
+  background: var(--color-green);
+  color: var(--color-green-text);
   border: none;
   border-radius: var(--radius);
   font-weight: 700;
   padding: 10px 16px;
   cursor: pointer;
-}
-
-.add-button--add {
-  background: var(--color-green);
-  color: var(--color-green-text);
-}
-
-.add-button--remove {
-  background: var(--color-live);
-  color: var(--color-primary-text);
 }
 
 .add-button:disabled {
@@ -64,12 +46,6 @@ const variant = computed(() => props.variant ?? 'add')
 }
 
 .add-button--stretch {
-  /* requires the flex parent to set an explicit (definite) height - relying
-     on implicit flex "stretch" + `aspect-ratio` to derive width from an
-     auto/indeterminate height is unreliable on a <button> across browsers
-     (silently collapses to the "+" glyph's own tiny width instead of a
-     square). `height: 100%` against a definite parent height resolves
-     cleanly, and aspect-ratio then derives a matching width from that. */
   height: 100%;
   width: auto;
   aspect-ratio: 1;
@@ -77,16 +53,6 @@ const variant = computed(() => props.variant ?? 'add')
   padding: 0;
   font-size: 20px;
   display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.add-button--compact {
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  font-size: 16px;
-  display: inline-flex;
   align-items: center;
   justify-content: center;
 }

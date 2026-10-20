@@ -1,13 +1,19 @@
+<!-- 
+  @description Cicle sort button used for sorting row elements
+-->
+
 <script setup lang="ts">
-// generic cycle-sort button (label + direction arrow) - reusable anywhere a list
-// needs a "click to sort, click again to flip direction" control, not just Tournaments
 defineProps<{
+  // label of the sort button
   label: string
+  // if the sort is active
   active: boolean
+  // sort direction
   dir?: 'asc' | 'desc'
 }>()
 
 const emit = defineEmits<{
+  // emit when button is clicked
   click: []
 }>()
 </script>
@@ -20,8 +26,7 @@ const emit = defineEmits<{
     @click="emit('click')"
   >
     <span>{{ label }}</span>
-    <!-- arrow slot is always rendered (just empty when inactive) so the button
-         never changes width when sorting turns on/off -->
+    <!-- Sort direction -->
     <span class="sort-button__arrow">{{ active ? (dir === 'asc' ? '▲' : '▼') : '' }}</span>
   </button>
 </template>
