@@ -3,6 +3,9 @@ import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import NavBar from '../components/NavBar.vue'
 import PillButton from '../components/PillButton.vue'
+import FormActions from '../components/FormActions.vue'
+import FormField from '../components/FormField.vue'
+import TitleInput from '../components/TitleInput.vue'
 import type { NavTab } from '../data/nav'
 import { tournamentApi } from '../sections/tournament/tournamentApi'
 import type { ParticipantType } from '../sections/tournament/participantType'
@@ -178,31 +181,23 @@ function cancel() {
     <NavBar :active="activeTab" />
 
     <main class="tournament-create-main">
-      <div class="tournament-create-title-wrap">
-        <input
-          v-model="title"
-          type="text"
-          class="tournament-create-title"
-          placeholder="Tournament name"
-          maxlength="32"
-          :disabled="isEdit"
-        />
-        <span class="tournament-create-required tournament-create-title-star">*</span>
-      </div>
+      <TitleInput
+        v-model="title"
+        placeholder="Tournament name"
+        :maxlength="ColumnMaxSize.Tournament.TITLE"
+        :disabled="isEdit"
+        required
+      />
 
       <div class="tournament-create-columns">
         <section class="tournament-create-panel">
           <h2 class="tournament-create-panel-title">General</h2>
 
-          <label class="tournament-create-field">
-            <span class="tournament-create-label">Sport <span class="tournament-create-required">*</span></span>
-            <input v-model="sport" type="text" placeholder="e.g. Chess" maxlength="32" :disabled="isEdit" />
-          </label>
+          <FormField label="Sport" required>
+            <input v-model="sport" type="text" placeholder="e.g. Chess" :maxlength="ColumnMaxSize.Tournament.SPORT" :disabled="isEdit" />
+          </FormField>
 
-          <div class="tournament-create-field">
-            <span class="tournament-create-label">
-              Participant type <span class="tournament-create-required">*</span>
-            </span>
+          <FormField label="Participant type" required as="div">
             <div class="tournament-create-type-toggle">
               <PillButton
                 label="Solo"
@@ -217,12 +212,9 @@ function cancel() {
                 @click="selectParticipantType('TEAM')"
               />
             </div>
-          </div>
+          </FormField>
 
-          <label v-if="participantType === 'TEAM'" class="tournament-create-field">
-            <span class="tournament-create-label">
-              People per team <span class="tournament-create-required">*</span>
-            </span>
+          <FormField v-if="participantType === 'TEAM'" label="People per team" required>
             <input
               v-model.number="peopleInTeam"
               type="number"
@@ -232,55 +224,39 @@ function cancel() {
               class="tournament-create-no-spinner"
               :disabled="isEdit"
             />
-          </label>
+          </FormField>
         </section>
 
         <section class="tournament-create-panel">
           <h2 class="tournament-create-panel-title">Schedule &amp; prize</h2>
 
-          <label class="tournament-create-field">
-            <span class="tournament-create-label">Start date <span class="tournament-create-required">*</span></span>
+          <FormField label="Start date" required>
             <input v-model="startDate" type="text" placeholder="YYYY-MM-DD HH:mm" />
-          </label>
+          </FormField>
 
-          <label class="tournament-create-field">
-            <span class="tournament-create-label">End date <span class="tournament-create-required">*</span></span>
+          <FormField label="End date" required>
             <input v-model="endDate" type="text" placeholder="YYYY-MM-DD HH:mm" />
-          </label>
+          </FormField>
 
-          <label class="tournament-create-field">
-            <span class="tournament-create-label">Prize <span class="tournament-create-required">*</span></span>
-            <input v-model="prize" type="text" placeholder="e.g. 500 EUR" maxlength="64" />
-          </label>
+          <FormField label="Prize" required>
+            <input v-model="prize" type="text" placeholder="e.g. 500 EUR" :maxlength="ColumnMaxSize.Tournament.PRIZE" />
+          </FormField>
         </section>
       </div>
 
       <section class="tournament-create-panel">
-        <label class="tournament-create-field">
-          <span class="tournament-create-label">
-            Description <span class="tournament-create-optional">(optional)</span>
-          </span>
+        <FormField label="Description" optional>
           <textarea
             v-model="description"
-            maxlength="512"
+            :maxlength="ColumnMaxSize.Tournament.DESCRIPTION"
             rows="4"
             placeholder="What's this tournament about?"
           ></textarea>
-        </label>
+        </FormField>
       </section>
     </main>
 
-    <div class="tournament-create-actions">
-      <button type="button" class="tournament-create-cancel" @click="cancel">Cancel</button>
-      <button
-        type="button"
-        class="tournament-create-confirm"
-        :disabled="confirming"
-        @click="confirm"
-      >
-        {{ isEdit ? 'Save' : 'Confirm' }}
-      </button>
-    </div>
+    <FormActions :confirm-label="isEdit ? 'Save' : 'Confirm'" :busy="confirming" @cancel="cancel" @confirm="confirm" />
   </div>
 </template>
 
@@ -299,32 +275,6 @@ function cancel() {
   padding: 32px 100px;
   /* leaves room so the fixed Cancel/Confirm bar never overlaps the last field */
   padding-bottom: 96px;
-}
-
-.tournament-create-title-wrap {
-  position: relative;
-}
-
-.tournament-create-title-star {
-  position: absolute;
-  top: 50%;
-  left: 18px;
-  transform: translateY(-50%);
-  font-size: 28px;
-  pointer-events: none;
-}
-
-.tournament-create-title {
-  width: 100%;
-  box-sizing: border-box;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: var(--color-surface);
-  color: var(--color-text);
-  padding: 14px 18px 14px 40px;
-  font: inherit;
-  font-size: 28px;
-  font-weight: 700;
 }
 
 .tournament-create-columns {
@@ -353,42 +303,6 @@ function cancel() {
   color: var(--color-text-muted);
 }
 
-.tournament-create-field {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.tournament-create-label {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--color-text-muted);
-}
-
-.tournament-create-required {
-  color: var(--color-live);
-}
-
-.tournament-create-optional {
-  font-weight: 400;
-  font-style: italic;
-}
-
-.tournament-create-field input,
-.tournament-create-field textarea {
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: var(--color-bg);
-  color: var(--color-text);
-  padding: 10px 14px;
-  font: inherit;
-}
-
-.tournament-create-field textarea {
-  resize: vertical;
-  min-height: 90px;
-}
-
 .tournament-create-type-toggle {
   display: flex;
   gap: 12px;
@@ -406,41 +320,6 @@ function cancel() {
   appearance: textfield;
 }
 
-.tournament-create-actions {
-  position: fixed;
-  right: 100px;
-  bottom: 32px;
-  display: flex;
-  gap: 16px;
-}
-
-.tournament-create-cancel {
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: var(--color-surface);
-  color: var(--color-text);
-  font: inherit;
-  font-weight: 700;
-  padding: 12px 32px;
-  cursor: pointer;
-}
-
-.tournament-create-confirm {
-  border: none;
-  border-radius: var(--radius);
-  background: var(--color-primary);
-  color: var(--color-primary-text);
-  font: inherit;
-  font-weight: 700;
-  padding: 12px 32px;
-  cursor: pointer;
-}
-
-.tournament-create-confirm:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
 @media (max-width: 900px) {
   .tournament-create-main {
     padding: 24px;
@@ -449,10 +328,6 @@ function cancel() {
 
   .tournament-create-columns {
     grid-template-columns: 1fr;
-  }
-
-  .tournament-create-actions {
-    right: 24px;
   }
 }
 </style>

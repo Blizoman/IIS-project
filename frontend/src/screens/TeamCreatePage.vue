@@ -4,6 +4,8 @@ import axios from 'axios'
 import { useRouter } from 'vue-router'
 import NavBar from '../components/NavBar.vue'
 import ListPanelGeneric from '../components/ListPanelGeneric.vue'
+import FormActions from '../components/FormActions.vue'
+import TitleInput from '../components/TitleInput.vue'
 import type { NavTab } from '../data/nav'
 import { teamApi } from '../sections/team/teamApi'
 import { teamMemberApi } from '../sections/teammember/teamMemberApi'
@@ -232,12 +234,11 @@ function cancel() {
     <main class="team-create-main">
       <section class="team-create-members">
         <!-- TEAM NAME -->
-        <input
+        <TitleInput
           v-model="teamName"
-          type="text"
-          class="team-create-name"
           :placeholder="namePlaceholder"
           :maxlength="ColumnMaxSize.Team.NAME"
+          :size="40"
         />
 
         <!-- USER SEARCH, hidden when members can't be changed -->
@@ -313,17 +314,7 @@ function cancel() {
     </main>
 
     <!-- CANCEL + CONFIRM -->
-    <div class="team-create-actions">
-      <button type="button" class="team-create-cancel" @click="cancel">Cancel</button>
-      <button
-        type="button"
-        class="team-create-confirm"
-        :disabled="confirming"
-        @click="confirm"
-      >
-        Confirm
-      </button>
-    </div>
+    <FormActions :busy="confirming" @cancel="cancel" @confirm="confirm" />
   </div>
 </template>
 
@@ -369,17 +360,6 @@ function cancel() {
   display: block;
   width: 24px;
   height: 24px;
-}
-
-.team-create-name {
-  width: 100%;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: var(--color-surface);
-  color: var(--color-text);
-  padding: 10px 14px;
-  font: inherit;
-  font-size: 40px;
 }
 
 .team-create-locked {
@@ -459,49 +439,10 @@ function cancel() {
   object-fit: contain;
 }
 
-.team-create-actions {
-  position: fixed;
-  right: 100px;
-  bottom: 32px;
-  display: flex;
-  gap: 16px;
-}
-
-.team-create-cancel {
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: var(--color-surface);
-  color: var(--color-text);
-  font: inherit;
-  font-weight: 700;
-  padding: 12px 32px;
-  cursor: pointer;
-}
-
-.team-create-confirm {
-  border: none;
-  border-radius: var(--radius);
-  background: var(--color-primary);
-  color: var(--color-primary-text);
-  font: inherit;
-  font-weight: 700;
-  padding: 12px 32px;
-  cursor: pointer;
-}
-
-.team-create-confirm:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
 @media (max-width: 900px) {
   .team-create-main {
     grid-template-columns: 1fr;
     padding: 24px;
-  }
-
-  .team-create-actions {
-    right: 24px;
   }
 }
 </style>
