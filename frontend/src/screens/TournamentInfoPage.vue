@@ -3,6 +3,7 @@
     import { useRouter } from 'vue-router';
     import NavBar from '../components/NavBar.vue';
     import ListPanelGeneric from '../components/ListPanelGeneric.vue';
+    import ParticipantLink from '../components/ParticipantLink.vue';
     import Spider from '../components/Spider.vue';
     import type { NavTab } from '../data/nav';
     import { formatDate } from '../data/filters';
@@ -236,17 +237,12 @@
                     <template #row="{ item }">
                         <template v-if="item">
                             <td>
-                                <RouterLink v-if="item.userId" :to="{ name: 'userProfile', params: { userId: item.userId } }" class="user-link">
-                                    {{ participantName(item) }}
-                                </RouterLink>
-                                <RouterLink
-                                    v-else-if="item.teamId"
-                                    :to="{ name: 'teamInfo', params: { teamId: item.teamId }, query: { tournamentId } }"
-                                    class="user-link"
-                                >
-                                    {{ participantName(item) }}
-                                </RouterLink>
-                                <template v-else>{{ participantName(item) }}</template>
+                                <ParticipantLink
+                                    :name="participantName(item)"
+                                    :user-id="item.userId"
+                                    :team-id="item.teamId"
+                                    :tournament-id="tournamentId"
+                                />
                             </td>
                             <td class="panel__action-cell">
                                 <div v-if="isTournamentManager && tournamentNotStarted" class="tournament-info-request-actions">
@@ -288,17 +284,12 @@
                         <template v-if="item">
                             <td :class="{ 'tournament-info-me': isMe(item) }">
                                 <span v-if="isMe(item)" class="tournament-info-me__badge">You</span>
-                                <RouterLink v-if="item.userId" :to="{ name: 'userProfile', params: { userId: item.userId } }" class="user-link">
-                                    {{ participantName(item) }}
-                                </RouterLink>
-                                <RouterLink
-                                    v-else-if="item.teamId"
-                                    :to="{ name: 'teamInfo', params: { teamId: item.teamId }, query: { tournamentId } }"
-                                    class="user-link"
-                                >
-                                    {{ participantName(item) }}
-                                </RouterLink>
-                                <template v-else>{{ participantName(item) }}</template>
+                                <ParticipantLink
+                                    :name="participantName(item)"
+                                    :user-id="item.userId"
+                                    :team-id="item.teamId"
+                                    :tournament-id="tournamentId"
+                                />
                             </td>
                             <td>{{ formatDate(item.joinedDate) }}</td>
                             <td class="panel__action-cell">
@@ -547,14 +538,5 @@
 .tournament-info-actions__btn:disabled {
     opacity: 0.4;
     cursor: not-allowed;
-}
-
-.user-link {
-    color: inherit;
-    text-decoration: none;
-}
-
-.user-link:hover {
-    text-decoration: underline;
 }
 </style>

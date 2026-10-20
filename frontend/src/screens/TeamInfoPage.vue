@@ -224,15 +224,6 @@
     font-size: 28px;
 }
 
-.user-link {
-    color: inherit;
-    text-decoration: none;
-}
-
-.user-link:hover {
-    text-decoration: underline;
-}
-
 .team-info-me {
     position: relative;
     color: var(--color-green);

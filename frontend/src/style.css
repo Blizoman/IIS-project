@@ -53,3 +53,12 @@ body {
 #app {
   min-height: 100vh;
 }
+
+.user-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.user-link:hover {
+  text-decoration: underline;
+}

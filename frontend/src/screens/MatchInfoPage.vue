@@ -16,6 +16,7 @@
     import AddPointForm from '../sections/point/AddPointForm.vue';
     import EditMatchSchedule from '../sections/match/EditMatchSchedule.vue';
     import DisqualifyParticipant from '../sections/participant/DisqualifyParticipant.vue';
+    import ParticipantLink from '../components/ParticipantLink.vue';
     import PillButton from '../components/PillButton.vue';
     import PanelBox from '../components/PanelBox.vue';
     import { currentUser } from '../data/session';
@@ -237,17 +238,13 @@
                             />
                             <!-- participant not known yet -->
                             <div v-else class="match-info-side__logo match-info-side__logo--unknown">?</div>
-                            <RouterLink
-                                v-if="left?.userId"
-                                :to="{ name: 'userProfile', params: { userId: left.userId } }"
-                                class="match-info-side__name user-link"
-                            >{{ left.displayName }}</RouterLink>
-                            <RouterLink
-                                v-else-if="left?.teamId"
-                                :to="{ name: 'teamInfo', params: { teamId: left.teamId }, query: { tournamentId: match?.tournamentId } }"
-                                class="match-info-side__name user-link"
-                            >{{ left.displayName }}</RouterLink>
-                            <span v-else class="match-info-side__name">{{ left?.displayName ?? 'TBD' }}</span>
+                            <ParticipantLink
+                                class="match-info-side__name"
+                                :name="left?.displayName ?? 'TBD'"
+                                :user-id="left?.userId"
+                                :team-id="left?.teamId"
+                                :tournament-id="match?.tournamentId"
+                            />
                             <span v-if="isDisqualified(left)" class="match-info-side__dq">DISQUALIFIED</span>
                         </div>
 
@@ -262,17 +259,13 @@
                             />
                             <!-- participant not known yet -->
                             <div v-else class="match-info-side__logo match-info-side__logo--unknown">?</div>
-                            <RouterLink
-                                v-if="right?.userId"
-                                :to="{ name: 'userProfile', params: { userId: right.userId } }"
-                                class="match-info-side__name user-link"
-                            >{{ right.displayName }}</RouterLink>
-                            <RouterLink
-                                v-else-if="right?.teamId"
-                                :to="{ name: 'teamInfo', params: { teamId: right.teamId }, query: { tournamentId: match?.tournamentId } }"
-                                class="match-info-side__name user-link"
-                            >{{ right.displayName }}</RouterLink>
-                            <span v-else class="match-info-side__name">{{ right?.displayName ?? 'TBD' }}</span>
+                            <ParticipantLink
+                                class="match-info-side__name"
+                                :name="right?.displayName ?? 'TBD'"
+                                :user-id="right?.userId"
+                                :team-id="right?.teamId"
+                                :tournament-id="match?.tournamentId"
+                            />
                             <span v-if="isDisqualified(right)" class="match-info-side__dq">DISQUALIFIED</span>
                         </div>
                     </div>
@@ -528,15 +521,6 @@
     font-weight: 700;
     color: var(--color-text);
     white-space: nowrap;
-}
-
-.user-link {
-    color: inherit;
-    text-decoration: none;
-}
-
-.user-link:hover {
-    text-decoration: underline;
 }
 
 .match-info-history__score {
