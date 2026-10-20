@@ -1,7 +1,6 @@
 <script setup lang="ts">
     import { computed, ref, watch } from 'vue';
     import NavBar from '../components/NavBar.vue';
-    import ListPanelGeneric from '../components/ListPanelGeneric.vue';
     import type { NavTab } from '../data/nav';
     import { formatDate, formatTime } from '../data/filters';
     import { matchApi } from '../sections/match/matchApi';
@@ -12,12 +11,11 @@
     import { participantApi } from '../sections/participant/participantApi';
     import type { TournamentResponse } from '../sections/tournament/bodyClasses';
     import { scoreFor } from '../data/matches';
-    import { teamLogoSrc } from '../helpers/teamIcons';
     import AddPointForm from '../sections/point/AddPointForm.vue';
     import EditMatchSchedule from '../sections/match/EditMatchSchedule.vue';
     import DisqualifyParticipant from '../sections/participant/DisqualifyParticipant.vue';
-    import ParticipantLink from '../components/ParticipantLink.vue';
-    import TrashButton from '../components/TrashButton.vue';
+    import MatchSide from '../sections/match/MatchSide.vue';
+    import ScoreHistory from '../sections/point/ScoreHistory.vue';
     import { useAction } from '../helpers/useAction';
     import PillButton from '../components/PillButton.vue';
     import PanelBox from '../components/PanelBox.vue';
@@ -103,11 +101,6 @@
         if (deleted) points.value = points.value.filter((p) => p.id !== pointId)
     }
 
-    // score history has an extra column with trash icons for the tournament manager
-    const historyColWidths = computed(() =>
-        tournametManager.value ? ['22%', '27%', '41%', '10%'] : ['25%', '30%', '45%']
-    )
-
     // participant info about either side 
     const left = computed(() => participants.value[0] ?? null)
     const right = computed(() => participants.value[1] ?? null)
@@ -115,20 +108,6 @@
     // points of either side
     const leftScore = computed(() => scoreFor(points.value, left.value?.participantId))
     const rightScore = computed(() => scoreFor(points.value, right.value?.participantId))
-
-    // compute score history (0:1, 1:1, 2:1, ...) (newest first)
-    const scoreHistory = computed(() => {
-        let leftSum = 0
-        let rightSum = 0
-        return [...points.value]
-            .sort((a, b) => a.dateTime.localeCompare(b.dateTime))
-            .map((p) => {
-                if (p.participantId === left.value?.participantId) leftSum += p.value
-                else rightSum += p.value
-                return { ...p, score: `${leftSum}:${rightSum}` }
-            })
-            .reverse() // newest first
-    })
 
     // load match, its sides, points and tournament
     async function loadMatch(matchId: string) {
@@ -200,45 +179,11 @@
                     </div>
 
                     <div class="match-info-board__body">
-                        <div class="match-info-side" :class="{ 'match-info-side--dq': isDisqualified(left) }">
-                            <img
-                                v-if="left"
-                                :src="teamLogoSrc(left.logo, left.participantId)"
-                                :alt="left.displayName"
-                                class="match-info-side__logo"
-                            />
-                            <!-- participant not known yet -->
-                            <div v-else class="match-info-side__logo match-info-side__logo--unknown">?</div>
-                            <ParticipantLink
-                                class="match-info-side__name"
-                                :name="left?.displayName ?? 'TBD'"
-                                :user-id="left?.userId"
-                                :team-id="left?.teamId"
-                                :tournament-id="match?.tournamentId"
-                            />
-                            <span v-if="isDisqualified(left)" class="match-info-side__dq">DISQUALIFIED</span>
-                        </div>
+                        <MatchSide :side="left" :disqualified="isDisqualified(left)" :tournament-id="match?.tournamentId" />
 
                         <div class="match-info-score">{{ leftScore }} : {{ rightScore }}</div>
 
-                        <div class="match-info-side" :class="{ 'match-info-side--dq': isDisqualified(right) }">
-                            <img
-                                v-if="right"
-                                :src="teamLogoSrc(right.logo, right.participantId)"
-                                :alt="right.displayName"
-                                class="match-info-side__logo"
-                            />
-                            <!-- participant not known yet -->
-                            <div v-else class="match-info-side__logo match-info-side__logo--unknown">?</div>
-                            <ParticipantLink
-                                class="match-info-side__name"
-                                :name="right?.displayName ?? 'TBD'"
-                                :user-id="right?.userId"
-                                :team-id="right?.teamId"
-                                :tournament-id="match?.tournamentId"
-                            />
-                            <span v-if="isDisqualified(right)" class="match-info-side__dq">DISQUALIFIED</span>
-                        </div>
+                        <MatchSide :side="right" :disqualified="isDisqualified(right)" :tournament-id="match?.tournamentId" />
                     </div>
                 </PanelBox>
 
@@ -301,28 +246,13 @@
             </div>
 
             <!-- SCORE HISTORY -->
-            <ListPanelGeneric title="Score history" :items="scoreHistory" :col-widths="historyColWidths" :row-hover="false">
-                <template #head>
-                    <th>Score</th>
-                    <th>Scored by</th>
-                    <th>When</th>
-                    <th v-if="tournametManager" class="panel__action-cell"></th>
-                </template>
-                <template #row="{ item }">
-                    <template v-if="item">
-                        <td class="match-info-history__score">{{ item.score }}</td>
-                        <td>
-                            <RouterLink :to="{ name: 'userProfile', params: { userId: item.scoredByUserId } }" class="user-link">
-                                {{ item.scoredByNickname }}
-                            </RouterLink>
-                        </td>
-                        <td>{{ formatDate(item.dateTime) }} {{ formatTime(item.dateTime) }}</td>
-                        <td v-if="tournametManager" class="panel__action-cell">
-                            <TrashButton title="Delete point" :disabled="busy" @click="deletePoint(item.id)" />
-                        </td>
-                    </template>
-                </template>
-            </ListPanelGeneric>
+            <ScoreHistory
+                :points="points"
+                :left-participant-id="left?.participantId"
+                :can-delete="tournametManager"
+                :busy="busy"
+                @delete="deletePoint"
+            />
         </main>
     </div>
 </template>
@@ -412,58 +342,10 @@
     padding: 32px 24px 48px 24px;
 }
 
-.match-info-side {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 16px;
-}
-
-.match-info-side__logo {
-    width: 100%;
-    max-width: 200px;
-    aspect-ratio: 1;
-    object-fit: contain;
-}
-
-.match-info-side__logo--unknown {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border: 3px dashed var(--color-border);
-    border-radius: 50%;
-    color: var(--color-text-muted);
-    font-size: 72px;
-    font-weight: 700;
-}
-
-.match-info-side__name {
-    font-size: 28px;
-    color: var(--color-text);
-}
-
-.match-info-side--dq .match-info-side__name {
-    color: var(--color-live);
-    text-decoration: line-through;
-}
-
-.match-info-side__dq {
-    padding: 2px 12px;
-    border: 1px solid var(--color-live);
-    border-radius: 999px;
-    color: var(--color-live);
-    font-weight: 700;
-    letter-spacing: 0.08em;
-}
-
 .match-info-score {
     font-size: 72px;
     font-weight: 700;
     color: var(--color-text);
     white-space: nowrap;
-}
-
-.match-info-history__score {
-    font-weight: 700;
 }
 </style>
