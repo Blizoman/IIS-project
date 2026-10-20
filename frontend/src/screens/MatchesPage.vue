@@ -1,3 +1,7 @@
+<!--
+  @author Andrej Bližnák (xblizna00)  
+  @description Displays paginated matches with search, sorting and user-specific filtering.
+-->
 <script setup lang="ts">
 import { persistedReactive, persistedRef } from '../helpers/persistedState'
 import NavBar from '../components/NavBar.vue'
@@ -6,7 +10,7 @@ import SearchBar from '../components/SearchBar.vue'
 import PillButton from '../buttons/PillButton.vue'
 import SortButton from '../buttons/SortButton.vue'
 import { computed, onMounted, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { useRouter } from 'vue-router'
 import { getMatchesPage, type MatchRow } from '../data/matches'
 import { compareByStartDate, type ListFilter } from '../data/filters'
 import type { NavTab } from '../data/nav'
@@ -14,105 +18,59 @@ import { useDebounced } from '../helpers/debouncedRef'
 import { SORT_DEFAULT_DIR, defaultMatchFilter, type MatchSortField } from '../data/matchFilter'
 import { toSortParams, toggleSortField } from '../data/sortCycle'
 import { useStatePaging } from '../helpers/useStatePaging'
+import { useMineToggle } from '../helpers/useMineToggle'
 import { isAuthenticated } from '../data/session'
 
-// mark matches as active tab on navbar
 const activeTab: NavTab = 'matches'
-
-// router for navigation, route for reading/writing ?mine in the URL
 const router = useRouter()
-const route = useRoute()
 
-// bound to the input immediately; the backend call uses the debounced value
-// below so a fast typist doesn't fire a request per keystroke
+// Apply search only after 300 ms without typing to avoid excessive API requests.
 const searchQuery = persistedRef('matches.search', '')
-const appliedQuery = useDebounced(searchQuery, 300) 
+const appliedQuery = useDebounced(searchQuery, 300)
 
-// `/match/mine` (matches the user plays, directly or via a team) vs the
-// public `/match/getAll` - unlike tournaments there's only the one "mine"
-// relationship, no separate created/participating split. Router-addressable
-// (?mine=true), so ProfilePage's "My Matches" can link straight into it -
-// same pattern as TeamsPage/TournamentsPage.
-const mineOnly = persistedRef('matches.mine', false)
-// link with ?mine=true wins over the remembered value; logged out can't have "mine"
-if (route.query.mine === 'true') mineOnly.value = true
-if (!isAuthenticated.value) mineOnly.value = false
+// Shared URL-aware filter for matches involving the authenticated user.
+const { mineOnly, toggleMineOnly } = useMineToggle('matches')
 
-// callback for My Matches button
-function toggleMineOnly() {
-  mineOnly.value = !mineOnly.value
-}
-
-// keeps the URL in sync so the current mode survives a refresh/share,
-// without polluting browser history on every toggle click
-watch(mineOnly, (mine) => {
-  router.replace({ query: { ...route.query, mine: mine ? 'true' : undefined } })
-})
-
-// logging out while "My Matches" is active would otherwise keep firing a
-// now-unauthorized request. The other direction matters too: a hard
-// navigation straight to `?mine=true` mounts this page before
-// `refreshSession()` (fire-and-forget, see main.ts) has resolved, so
-// `isAuthenticated` is still false when `mineOnly`'s initial value is
-// computed above - re-check the URL once the session actually comes back.
-watch(isAuthenticated, (authenticated) => {
-  if (!authenticated) mineOnly.value = false
-  else if (route.query.mine === 'true') mineOnly.value = true
-})
-
-// reactive, not staged behind an "Apply" button - same pattern as TournamentsPage
+// Persist sorting preferences and convert them to backend query parameters.
 const filter = persistedReactive('matches.filter', defaultMatchFilter())
-
-// backend `sortDate`/`sortName` of the selected sort button
 const sortParams = computed(() => toSortParams(filter, 'date', 'tournament'))
 
-// paged loading of matches from backend, separately for LIVE/FINISHED/UPCOMING
+// Maintain independent backend pagination for LIVE, UPCOMING and FINISHED.
 const { items: matches, visibleRows, hasMore, loadInitial, seeMore } = useStatePaging((state, page) =>
   getMatchesPage(state, page, appliedQuery.value, mineOnly.value, sortParams.value),
 )
 
-// sort buttons shown in the toolbar
+// SORTING
 const SORT_OPTIONS: { field: MatchSortField; label: string }[] = [
   { field: 'date', label: 'Date' },
   { field: 'tournament', label: 'Name' },
 ]
 
-// callback for sort buttons, clicking the same one again flips the direction
 function toggleSort(field: MatchSortField) {
   toggleSortField(filter, field, SORT_DEFAULT_DIR)
 }
 
-// Date/Name sort buttons are sorted by backend, keeps its order then. Otherwise
-// default LIVE/FINISHED/UPCOMING date order. "Name" sorts by tournament, since a
-// match has no single name of its own (Team1 vs Team2 is two names, not one).
+// Keep backend order when sorting is selected; otherwise sort by start date.
 function compareMatches(a: MatchRow, b: MatchRow, listFilter: ListFilter): number {
   if (filter.sortBy) return 0
 
   return compareByStartDate(a, b, listFilter)
 }
 
-// load first page of matches
-onMounted(async () => {
-  try {
-    await loadInitial()
-  } catch (e) {
-    console.error('failed to load matches', e)
-  }
-})
-
-// search runs server-side (`wantedTournamentTitleQuery`) so it covers every
-// match, not just the pages already loaded - a new query OR toggling "My
-// Matches" restarts paging from page 0, but (via :reset-page-token on
-// ListPanel, not a :key remount) leaves the selected LIVE/FINISHED/UPCOMING
-// tab alone
-watch([appliedQuery, mineOnly, sortParams], async () => {
+// (re)load from page 0; search, "My Matches" and sorting are all done by the backend.
+// ListPanel keeps its selected tab because it gets :reset-page-token, not a new :key
+async function reload() {
   matches.value = []
   try {
     await loadInitial()
-  } catch (e) {
+  } 
+  catch (e) {
     console.error('failed to load matches', e)
   }
-})
+}
+
+onMounted(reload)
+watch([appliedQuery, mineOnly, sortParams], reload)
 
 // which tab (LIVE/FINISHED/UPCOMING) the match belongs to
 function classify(match: MatchRow): ListFilter {

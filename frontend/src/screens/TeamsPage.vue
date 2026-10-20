@@ -6,7 +6,7 @@ import SortButton from '../buttons/SortButton.vue'
 import PillButton from '../buttons/PillButton.vue'
 import ListPanelGeneric from '../components/ListPanelGeneric.vue'
 import { computed, onMounted, ref, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { useRouter } from 'vue-router'
 import { getTeamsPage, type TeamRow } from '../data/teams'
 import type { NavTab } from '../data/nav'
 import { useDebounced } from '../helpers/debouncedRef'
@@ -20,14 +20,13 @@ import {
 } from '../data/teamFilter'
 import { persistedReactive, persistedRef } from '../helpers/persistedState'
 import { toSortParams, toggleSortField } from '../data/sortCycle'
+import { useMineToggle } from '../helpers/useMineToggle'
 import { teamLogoSrc } from '../helpers/teamIcons'
 
 // mark teams as active tab on navbar
 const activeTab: NavTab = 'teams'
 
-// router for navigation, route for reading/writing ?mine in the URL
 const router = useRouter()
-const route = useRoute()
 
 // one backend page at a time, per the current Active/Inactive selection -
 // real lazy paging now that the backend supports a real tristate filter
@@ -36,43 +35,18 @@ const teams = ref<TeamRow[]>([])
 const nextPage = ref(0)
 const hasMore = ref(true)
 let loadingPage = false
+// bumped on every reset, a response from an older generation is outdated and ignored
+let generation = 0
 // bound to the input, reflects every keystroke immediately
 const searchQuery = persistedRef('teams.search', '')
 // the query actually sent to the backend - updates 300ms after typing stops,
 // so a fast typist doesn't fire a request per keystroke
 const appliedQuery = useDebounced(searchQuery, 300)
 
-// "My Teams" - router-addressable (?mine=true) so ProfilePage can later link
-// straight into it. Only meaningful while logged in.
-const mineOnly = persistedRef('teams.mine', false)
-// link with ?mine=true wins over the remembered value; logged out can't have "mine"
-if (route.query.mine === 'true') mineOnly.value = true
-if (!isAuthenticated.value) mineOnly.value = false
+// "My Teams": only teams of the logged in user, see useMineToggle
+const { mineOnly, toggleMineOnly } = useMineToggle('teams')
 
-// callback for My Teams button
-function toggleMine() {
-  if (!isAuthenticated.value) return
-  mineOnly.value = !mineOnly.value
-}
-
-// keeps the URL in sync so the current mode survives a refresh/share, without
-// polluting browser history on every toggle click
-watch(mineOnly, (mine) => {
-  router.replace({ query: { ...route.query, mine: mine ? 'true' : undefined } })
-})
-
-// logging out while "My Teams" is active would otherwise keep showing a now-
-// unauthorized endpoint's stale result. The other direction matters too: a
-// hard navigation straight to `?mine=true` mounts this page before
-// `refreshSession()` (fire-and-forget, see main.ts) has resolved, so
-// `isAuthenticated` is still false when `mineOnly`'s initial value is
-// computed above - re-check the URL once the session actually comes back.
-watch(isAuthenticated, (authenticated) => {
-  if (!authenticated) mineOnly.value = false
-  else if (route.query.mine === 'true') mineOnly.value = true
-})
-
-// reactive, not staged behind an "Apply" button - same pattern as Tournaments/Matches
+// reactive, every click updates the list immediately (no "Apply" button)
 const filter = persistedReactive('teams.filter', defaultTeamFilter())
 
 // sort buttons shown in the toolbar
@@ -112,6 +86,7 @@ const wantActiveParam = computed<boolean | undefined>(() => {
 async function loadNext() {
   if (!hasMore.value || loadingPage) return
   loadingPage = true
+  const current = generation
   try {
     const result = await getTeamsPage(
       nextPage.value,
@@ -120,18 +95,24 @@ async function loadNext() {
       mineOnly.value,
       sortParams.value,
     )
+    // filters changed while waiting -> this response is outdated
+    if (current !== generation) return
+
     teams.value.push(...result.rows)
     hasMore.value = result.hasMore
     nextPage.value++
   } catch (e) {
     console.error('failed to load teams', e)
   } finally {
-    loadingPage = false
+    // a newer request owns the flag now, don't unlock it
+    if (current === generation) loadingPage = false
   }
 }
 
 // starts over from page 0 for (new) filters
 async function resetAndLoad() {
+  generation++
+  loadingPage = false
   teams.value = []
   nextPage.value = 0
   hasMore.value = true
@@ -198,7 +179,7 @@ function openTeam(team: TeamRow) {
           label="My Teams"
           :active="mineOnly"
           style="flex: 0.5 1 0; min-width: 160px"
-          @click="toggleMine"
+          @click="toggleMineOnly"
         />
 
         <!-- CREATE TEAM -->

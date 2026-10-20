@@ -1,3 +1,7 @@
+<!--
+  @author Andrej Bližnák (xblizna00)
+  @description Displays paginated tournaments with search, sorting, participant type and user-specific filters.
+-->
 <script setup lang="ts">
 import { persistedReactive, persistedRef } from '../helpers/persistedState'
 import NavBar from '../components/NavBar.vue'
@@ -30,7 +34,7 @@ const router = useRouter()
 const route = useRoute()
 
 // bound to the input immediately; the backend call uses the debounced value
-// below so a fast typist doesn't fire a request per keystroke
+// so a fast typist doesn't fire a request per keystroke
 const searchQuery = persistedRef('tournaments.search', '')
 const appliedQuery = useDebounced(searchQuery, 300)
 
@@ -120,27 +124,19 @@ function toggleType(type: ParticipantType) {
   }
 }
 
-// load first page of tournaments
-onMounted(async () => {
-  try {
-    await loadInitial()
-  } catch (e) {
-    console.error('failed to load tournaments', e)
-  }
-})
-
-// search runs server-side (`wantedTitleQuery`) so it covers every tournament,
-// not just the pages already loaded - a new query OR a new scope restarts
-// paging from page 0, but (via :reset-page-token on ListPanel, not a :key
-// remount) leaves the currently selected LIVE/FINISHED/UPCOMING tab alone
-watch([appliedQuery, scope, sortParams, participantTypeParam], async () => {
+// (re)load from page 0; search, scope, sorting and Solo/Team are all done by the backend.
+// ListPanel keeps its selected tab because it gets :reset-page-token, not a new :key
+async function reload() {
   tournaments.value = []
   try {
     await loadInitial()
   } catch (e) {
     console.error('failed to load tournaments', e)
   }
-})
+}
+
+onMounted(reload)
+watch([appliedQuery, scope, sortParams, participantTypeParam], reload)
 
 // which tab (LIVE/FINISHED/UPCOMING) the tournament belongs to
 function classify(tournament: TournamentRow): ListFilter {
