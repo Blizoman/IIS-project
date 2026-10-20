@@ -178,14 +178,17 @@ function cancel() {
     <NavBar :active="activeTab" />
 
     <main class="tournament-create-main">
-      <input
-        v-model="title"
-        type="text"
-        class="tournament-create-title"
-        placeholder="Tournament name"
-        maxlength="32"
-        :disabled="isEdit"
-      />
+      <div class="tournament-create-title-wrap">
+        <input
+          v-model="title"
+          type="text"
+          class="tournament-create-title"
+          placeholder="Tournament name"
+          maxlength="32"
+          :disabled="isEdit"
+        />
+        <span class="tournament-create-required tournament-create-title-star">*</span>
+      </div>
 
       <div class="tournament-create-columns">
         <section class="tournament-create-panel">
@@ -298,13 +301,27 @@ function cancel() {
   padding-bottom: 96px;
 }
 
+.tournament-create-title-wrap {
+  position: relative;
+}
+
+.tournament-create-title-star {
+  position: absolute;
+  top: 50%;
+  left: 18px;
+  transform: translateY(-50%);
+  font-size: 28px;
+  pointer-events: none;
+}
+
 .tournament-create-title {
   width: 100%;
+  box-sizing: border-box;
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
   background: var(--color-surface);
   color: var(--color-text);
-  padding: 14px 18px;
+  padding: 14px 18px 14px 40px;
   font: inherit;
   font-size: 28px;
   font-weight: 700;
