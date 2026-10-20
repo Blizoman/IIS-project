@@ -1,11 +1,13 @@
 <script setup lang="ts">
+    // define props with default values
     withDefaults(defineProps<{
+        // label of the input field
         label: string
-        // red star next to label
+        // red star next to label (is the filed required?)
         required?: boolean
         // "(optional)" next to label
         optional?: boolean
-        // 'div' when the content is not a single input (a label would forward clicks to the first button)
+        // how should be the form rendered (as label or as div)
         as?: 'label' | 'div'
     }>(), {
         as: 'label',
@@ -19,7 +21,7 @@
             <span v-if="required" class="form-field__required">*</span>
             <span v-if="optional" class="form-field__optional">(optional)</span>
         </span>
-        <!-- the input itself -->
+        <!-- SLOT - the input itself -->
         <slot />
     </component>
 </template>
