@@ -4,6 +4,7 @@
     import PillButton from '../../buttons/PillButton.vue';
     import PanelBox from '../../components/PanelBox.vue';
     import { extractErrorMessage } from '../../helpers/apiErrors';
+    import { DATE_TIME_FORMAT, parseDateTimeText, toBackendDateTime, toDateTimeText } from '../../helpers/dateTime';
 
     // form for the tournament manager to change start and end date of a match which did not start yet
     // hidden on purpose: open -> edit dates -> save
@@ -18,22 +19,8 @@
     }>()
 
     // dates are typed as "YYYY-MM-DD HH:mm", empty = not set
-    const DATE_TIME_FORMAT = 'YYYY-MM-DD HH:mm'
-    const DATE_TIME_PATTERN = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/
-
     function toText(value: string | null): string {
-        if (!value) return ''
-        const d = new Date(value)
-        const pad = (n: number) => n.toString().padStart(2, '0')
-        return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`
-    }
-
-    // text -> Date, null when empty or in a wrong format
-    function parse(text: string): Date | null {
-        const trimmed = text.trim()
-        if (!DATE_TIME_PATTERN.test(trimmed)) return null
-        const d = new Date(trimmed.replace(' ', 'T'))
-        return Number.isNaN(d.getTime()) ? null : d
+        return value ? toDateTimeText(new Date(value)) : ''
     }
 
     const open = ref(false)
@@ -50,8 +37,8 @@
     async function submit() {
         const startText = start.value.trim()
         const endText = end.value.trim()
-        const startDate = parse(startText)
-        const endDate = parse(endText)
+        const startDate = parseDateTimeText(startText)
+        const endDate = parseDateTimeText(endText)
         if (startText && !startDate) return alert(`Start date must be in format ${DATE_TIME_FORMAT}`)
         if (endText && !endDate) return alert(`End date must be in format ${DATE_TIME_FORMAT}`)
         if (startDate && endDate && startDate >= endDate) return alert('Start date must be before end date')
@@ -59,8 +46,8 @@
         sending.value = true
         try {
             await matchApi.schedule(props.matchId, {
-                startDate: startDate ? `${startText.replace(' ', 'T')}:00` : null,
-                endDate: endDate ? `${endText.replace(' ', 'T')}:00` : null,
+                startDate: startDate ? toBackendDateTime(startText) : null,
+                endDate: endDate ? toBackendDateTime(endText) : null,
             })
             open.value = false
             emit('saved')
