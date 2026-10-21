@@ -1,3 +1,6 @@
+<!--
+  Reusable table panel with optional sorting, pagination and customizable rows.
+-->
 <script setup lang="ts" generic="T">
 import { computed, ref } from 'vue'
 import Pager from './Pager.vue'
@@ -5,43 +8,26 @@ import PanelBox from './PanelBox.vue'
 
 const props = withDefaults(
   defineProps<{
-    // every item loaded so far - sorted/sliced here
+    // all loaded items, across tabs
     items: T[]
-    // sort order of items, keeps given order if omitted
+    // sort order within a tab
     compare?: (a: T, b: T) => number
-    // optional header above the table, no header rendered if omitted
+    // header above the tabs, none if omitted
     title?: string
-    // fixed row count - in `pager` mode this is also the page size ("next" pages
-    // through `items` maxRows at a time). Omitted -> every item is rendered, no filler rows.
+    // row count, also the page size in `pager` mode (match the backend page size)
     maxRows?: number
-    // fixed width per column, same order as the #head/#row slots - keeps header/cell
-    // alignment stable. Omit an entry (empty string) to let that column share the
-    // remaining space.
+    // fixed width per column, same order as the #head/#row slots
     colWidths?: string[]
-    // "is there another page beyond what's loaded so far" - lets the pager disable
-    // Next instead of paging into a page it knows will be empty. Omitted -> assumed
-    // true. Only read in `pager` mode.
+    // per-tab "backend has another page", disables Next if false (pager mode only)
     hasMore?: boolean
-    // true: bidirectional ‹ N › pager, real backend pagination. false/omitted: plain
-    // "see more" link that just emits `seeMore` once.
+    // true: ‹ N › pager with backend pagination, false: plain "see more" link
     pager?: boolean
-    // caps the table's rendered height (CSS length, e.g. "620px") and scrolls
-    // internally past it instead of growing the page (header scrolls together
-    // with the rows - see note below on why it isn't pinned). Independent of
-    // `maxRows`/`pager` (those control pagination; this is purely a height
-    // cap). Omitted (every other page today) -> table grows to fit every row,
-    // unchanged existing behavior.
+    // Limit table height and enable internal scrolling.
     maxHeight?: string
-    // true (default): rows get a hover background - meant for rows that emit
-    // `rowClick` (e.g. TeamsPage). Pass false for a plain, non-clickable list
-    // (e.g. a team's member roster) so hovering doesn't visually suggest
-    // interactivity that isn't there.
+    // Enable row hover highlighting (true by default).
     rowHover?: boolean
   }>(),
-  // Vue casts an ABSENT Boolean-typed prop to `false` (not `undefined`) when
-  // no default is given - without this, `rowHover` was `false` for every
-  // caller (including ones that never mention it, like TeamsPage), not just
-  // ones that explicitly pass `false`, silently disabling hover everywhere.
+  // Explicit default prevents Vue from treating an omitted Boolean prop as false.
   { rowHover: true },
 )
 
@@ -55,8 +41,7 @@ const emit = defineEmits<{
 // 0-based page, only used in `pager` mode
 const pageIndex = ref(0)
 
-// how many pages' worth of data are already sitting in `items` -
-// moving within this range is instant/local, no fetch needed
+// pages of this tab already loaded in `items` (no fetch needed within them)
 const loadedPageCount = computed(() =>
   Math.max(1, Math.ceil(props.items.length / (props.maxRows ?? (props.items.length || 1)))),
 )
@@ -71,14 +56,13 @@ function prevPage() {
 
 function nextPage() {
   if (!canGoNext.value) return
-  // only ask the parent to fetch when we're actually reaching the loaded frontier -
-  // stepping back then forward again within already-loaded pages stays local
+  // only fetch when reaching the end of the loaded pages
   const needsFetch = pageIndex.value + 1 >= loadedPageCount.value
   pageIndex.value++
   if (needsFetch) emit('seeMore')
 }
 
-// non-pager mode: just tell the parent "see more" was clicked - no page to advance to
+// Tell the parent "see more" was clicked
 function seeMore() {
   emit('seeMore')
 }
@@ -112,13 +96,14 @@ const rows = computed<(T | null)[]>(() => {
         overflowY: maxHeight ? 'auto' : undefined,
       }"
     >
+      <!-- HEAD of the list panel -->
       <thead>
         <tr class="panel__head-row">
           <slot name="head" />
         </tr>
       </thead>
+      <!-- ROWS of the list panel -->
       <tbody>
-        <!-- empty filler rows get --empty so they don't react to hover -->
         <tr
           v-for="(row, i) in rows"
           :key="i"
@@ -131,7 +116,7 @@ const rows = computed<(T | null)[]>(() => {
       </tbody>
     </table>
 
-    <!-- full screens page through results, small previews just link to the full screen -->
+    <!-- PAGER -->
     <Pager
       v-if="pager"
       :page="pageIndex + 1"
@@ -147,24 +132,14 @@ const rows = computed<(T | null)[]>(() => {
 </template>
 
 <style scoped>
-/* box + title bar come from PanelBox, this only stacks header/table/pager */
 .panel {
   display: flex;
   flex-direction: column;
-  /* fills the full height handed down by the page (matches Home's 2-panel layout) -
-     no-op on a grid parent that already stretches via align-items: stretch */
   flex: 1;
   min-height: 0;
 }
 
 .panel__table {
-  /* table-layout's row/column algorithm can't be forced to a fixed container
-     height (rows just grow with their content) - CSS grid can: thead/tbody/tr
-     below are unwrapped (display: contents) so every th/td becomes a direct
-     grid item, placed by grid-template-columns/-rows set inline from
-     colWidths/maxRows. The header row is "auto"; all maxRows body rows are
-     minmax(0, 1fr), so they always divide whatever height .panel has to give,
-     never force the panel taller than its container. */
   width: 100%;
   display: grid;
   align-items: center;
@@ -173,17 +148,12 @@ const rows = computed<(T | null)[]>(() => {
   font-size: 20px;
 }
 
-/* remove the table boxes so th/td sit directly in the grid (see above) */
 .panel__table thead,
 .panel__table tbody,
 .panel__table tr {
   display: contents;
 }
 
-/* th/td come from the #head/#row slots, so they carry the PARENT page's scope
-   attribute, not this component's - a plain scoped selector like
-   ".panel__table th" silently matches nothing on slotted elements. :slotted()
-   is required to actually reach them. */
 .panel__head-row :slotted(th) {
   text-align: center;
   padding: 6px 16px;
@@ -192,15 +162,6 @@ const rows = computed<(T | null)[]>(() => {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  /* NOT position:sticky here on purpose - thead/tr are `display:contents` (so
-     th/td sit directly in the grid, see .panel__table above) and `.panel` has
-     `overflow:hidden` for its rounded corners. `position:sticky` on a grid
-     item whose sticky containing block is an `overflow:hidden` ancestor,
-     combined with `display:contents` parents, is a known fragile combination
-     across browsers - it mispainted a solid z-indexed box over body rows
-     instead of just pinning the header. Simpler/safe trade-off: when
-     `maxHeight` makes the table scroll, the header scrolls together with the
-     rows instead of staying pinned. */
 }
 
 .panel__row :slotted(td) {
@@ -212,10 +173,6 @@ const rows = computed<(T | null)[]>(() => {
   white-space: nowrap;
 }
 
-/* tr is display: contents (no box of its own), so the "rounded row" is faked by
-   rounding the outer corners of its first and last cell. Scoped under
-   `.panel:not(.panel--no-row-hover)` so pages with non-clickable rows (no
-   `rowHover` prop, or `:row-hover="false"`) can opt out entirely. */
 .panel:not(.panel--no-row-hover) .panel__row:not(.panel__row--empty):hover :slotted(td) {
   background: var(--color-bg);
 }
@@ -228,22 +185,6 @@ const rows = computed<(T | null)[]>(() => {
   border-radius: 0 var(--radius) var(--radius) 0;
 }
 
-/* Opt-in exception for a cell holding only an action control (e.g. a small
-   remove button), not text - the consuming page adds this class to its
-   slotted <td>/<th>. Why this has to live HERE (not as a plain override in
-   the consuming page): the base `.panel__row :slotted(td)` rule above
-   compiles with this component's scope-id attributes baked into the
-   selector (`.panel__row[data-v-xxx] td[data-v-xxx-s]`), which out-specifies
-   a plain one-class rule written in the consuming page's own <style scoped>
-   - so a page-local override of overflow/padding silently loses the
-   cascade and never applies (confirmed by inspecting computed styles).
-   Matching it here, with the same `.panel__row` ancestor + `td` element
-   plus this class, wins cleanly without `!important` or selector hacks.
-   The default cell padding (20px each side) also left less content width
-   than a 28px square button needs, so the button genuinely overflowed by a
-   few px - with the base rule's overflow:hidden + text-overflow:ellipsis
-   still active, that clipped into a stray "..." next to the button. The
-   tighter 8px padding below removes the overflow entirely. */
 .panel__row :slotted(td.panel__action-cell) {
   text-align: right;
   padding: 3px 8px;

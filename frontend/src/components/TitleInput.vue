@@ -1,5 +1,5 @@
 <!--
-  @description Reusable title input with two-way binding and an optional required indicator.
+  Reusable title input with two-way binding and an optional required indicator.
 -->
 <script setup lang="ts">
     defineProps<{

@@ -1,3 +1,6 @@
+<!--
+  Displays a paginated list with LIVE, FINISHED and UPCOMING tabs.
+-->
 <script setup lang="ts" generic="T">
 import { persistedRef } from '../helpers/persistedState'
 import { computed, ref, watch } from 'vue'

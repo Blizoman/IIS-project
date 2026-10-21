@@ -1,6 +1,5 @@
 <!--
-  @author Andrej Bližnák (xblizna00)
-  @description Provides a reusable search input with v-model support and configurable width.
+  Provides a reusable search input with v-model support and configurable width.
 -->
 <script setup lang="ts">
 defineProps<{

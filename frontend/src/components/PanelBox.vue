@@ -1,5 +1,5 @@
 <!--
-  @description Reusable panel container with an optional title and header content.
+  Reusable panel container with an optional title and header content.
 -->
 <script setup lang="ts">
     defineProps<{title?: string}>()

@@ -1,5 +1,5 @@
 <!--
-  @description Displays page navigation controls using props and emitted events.
+  Displays page navigation controls using props and emitted events.
 -->
 <script setup lang="ts">
 
