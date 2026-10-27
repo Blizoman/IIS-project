@@ -1,3 +1,6 @@
+/**
+ * @description Converts sorting preferences to API parameters and manages sort button cycles.
+ */
 import type { SortingType } from '../states/sortingType'
 
 export type SortDir = 'asc' | 'desc'
@@ -13,12 +16,7 @@ export interface SortParams {
 	sortName: SortingType
 }
 
-/**
- * Converts `state` to backend sort params
- * @param dateField field sorted by date on backend
- * @param nameField field sorted by name on backend
- * @returns `SortParams` with selected field in its direction, others `NONE`
- */
+// Convert the selected frontend sort field and direction to backend parameters.
 export function toSortParams<F extends string>(
 	state: SortState<F>,
 	dateField: F,
@@ -31,12 +29,7 @@ export function toSortParams<F extends string>(
 	}
 }
 
-/**
- * Click cycle for a sort button: off -> field's default direction -> flipped
- * direction -> off. Picking a different field always restarts at its own default
- * direction. Shared by every screen with Date/Name/... sort buttons (Tournaments,
- * Matches, ...) so the click behavior stays identical everywhere.
- */
+// Cycle sorting: off -> default direction -> reversed direction -> off.
 export function toggleSortField<F extends string>(
 	state: SortState<F>,
 	field: F,
@@ -45,9 +38,11 @@ export function toggleSortField<F extends string>(
 	if (state.sortBy !== field) {
 		state.sortBy = field
 		state.sortDir = defaultDir[field]
-	} else if (state.sortDir === defaultDir[field]) {
+	} 
+	else if (state.sortDir === defaultDir[field]) {
 		state.sortDir = state.sortDir === 'asc' ? 'desc' : 'asc'
-	} else {
+	} 
+	else {
 		state.sortBy = null
 	}
 }

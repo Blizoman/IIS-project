@@ -1,10 +1,13 @@
+<!--
+  @description Search box with a list of found users to pick from, used to add members or managers.
+-->
 <script setup lang="ts">
     import { computed, ref, watch } from 'vue';
     import { userApi } from './userApi';
     import type { UserResponse } from './bodyClasses';
     import { useDebounced } from '../../helpers/debouncedRef';
     import SearchBar from '../../components/SearchBar.vue';
-    import AddButton from '../../components/AddButton.vue';
+    import AddButton from '../../buttons/AddButton.vue';
 
     // props for search picker
     const props = defineProps<{

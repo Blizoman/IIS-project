@@ -1,33 +1,37 @@
+/**
+ * @description Persists reactive page state in sessionStorage across navigation and refreshes.
+ */
 import { reactive, ref, watch, type Ref } from 'vue'
 
-// Page state (filters, search, tabs) kept in sessionStorage - survives navigating to a detail page
-// and back, and a refresh, but not closing the browser tab. Storage may be unavailable -> plain state.
-
+// Read stored state, falling back when storage is unavailable or invalid.
 function load<T>(key: string): T | undefined {
 	try {
 		const raw = sessionStorage.getItem(`state:${key}`)
 		return raw === null ? undefined : (JSON.parse(raw) as T)
-	} catch {
+	} 
+	catch {
 		return undefined
 	}
 }
 
+// Persist state when storage is available.
 function save(key: string, value: unknown) {
 	try {
 		sessionStorage.setItem(`state:${key}`, JSON.stringify(value))
-	} catch {
+	} 
+	catch {
 		// ignore, state just won't be remembered
 	}
 }
 
-/** `ref` that remembers its value under `key` */
+// Create a ref that saves its value whenever it changes.
 export function persistedRef<T>(key: string, initial: T): Ref<T> {
 	const state = ref(load<T>(key) ?? initial) as Ref<T>
 	watch(state, (v) => save(key, v))
 	return state
 }
 
-/** `reactive` object (e.g. filter) that remembers its fields under `key` */
+// Create a reactive object and persist changes to its properties.
 export function persistedReactive<T extends object>(key: string, initial: T): T {
 	const state = reactive({ ...initial, ...load<Partial<T>>(key) }) as T
 	watch(state, (v) => save(key, v), { deep: true })

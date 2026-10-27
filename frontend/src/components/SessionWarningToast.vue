@@ -1,3 +1,8 @@
+<!--
+  Toast shown shortly before the session expires from inactivity,
+  with a countdown and a "Stay logged in" button.
+  -->
+
 <script setup lang="ts">
     import { sessionWarningSeconds, stayLoggedIn } from '../data/sessionTimer';
 </script>
@@ -5,9 +10,11 @@
 <template>
     <!-- LOGOUT WARNING, shown on any page shortly before session expires -->
     <div v-if="sessionWarningSeconds !== null" class="session-toast" role="alert">
+        <!-- Warning text -->
         <span class="session-toast__text">
             You will be logged out in {{ sessionWarningSeconds }} s due to inactivity.
         </span>
+        <!-- Button to stay loged in -->
         <button type="button" class="session-toast__stay" @click="stayLoggedIn">
             Stay logged in
         </button>

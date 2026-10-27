@@ -1,3 +1,6 @@
+<!--
+  Displays a paginated list with LIVE, FINISHED and UPCOMING tabs.
+-->
 <script setup lang="ts" generic="T">
 import { persistedRef } from '../helpers/persistedState'
 import { computed, ref, watch } from 'vue'
@@ -6,48 +9,32 @@ import Pager from './Pager.vue'
 import PanelBox from './PanelBox.vue'
 
 const props = defineProps<{
-  // every item loaded so far, across all tabs - filtered/sorted/sliced here
+  // all loaded items, across tabs
   items: T[]
   // which tab (LIVE/FINISHED/UPCOMING) an item belongs to
   classify: (item: T) => ListFilter
-  // sort order within a tab - gets the tab so e.g. FINISHED can sort newest first
+  // sort order within a tab
   compare: (a: T, b: T, filter: ListFilter) => number
   // tab selected on first render, LIVE if omitted
   defaultFilter?: ListFilter
-  // remember the selected tab under this key (survives leaving the page and coming back)
+  // remember the selected tab under this key
   persistKey?: string
-  // optional header above the tabs, no header rendered if omitted
+  // header above the tabs, none if omitted
   title?: string
-  // fixed row count - in `pager` mode this is also the page size ("see more"
-  // pages through `items` maxRows at a time instead of ever growing this
-  // number, keeping the panel's height fixed/legible no matter how many pages
-  // have been loaded). Keep in sync with the backend's page size.
+  // row count, also the page size in `pager` mode (match the backend page size)
   maxRows?: number
-  // fixed width per column, same order as the #head/#row slots - keeps header/cell
-  // alignment stable across LIVE/FINISHED/UPCOMING instead of the browser re-measuring
-  // column widths from whichever rows happen to be visible. Omit an entry (empty
-  // string) to let that column share the remaining space.
+  // fixed width per column, same order as the #head/#row slots
   colWidths?: string[]
-  // per-tab "is there another page beyond what's loaded so far" - lets the pager
-  // disable Next instead of paging into a page it knows will be empty. Omitted ->
-  // assumed true. Only read in `pager` mode.
+  // per-tab "backend has another page", disables Next if false (pager mode only)
   hasMore?: Record<ListFilter, boolean>
-  // true (Tournaments/Matches/Teams): bidirectional ‹ N › pager, real backend
-  // pagination. false/omitted (Home's preview panels): plain "see more" link
-  // that just emits `seeMore` once - Home doesn't page through rows at all, it
-  // navigates to the full screen instead, so there's no page to page through.
+  // true: ‹ N › pager with backend pagination, false: plain "see more" link
   pager?: boolean
-  // change this value (e.g. pass a debounced search query) whenever `items`
-  // was reloaded from backend page 0 for a reason unrelated to the tab switch
-  // itself - resets the pager's internal page cursor back to the first page.
-  // Deliberately a prop watch, not a `:key` remount on this component: a
-  // remount would also reset `selected` (the chosen LIVE/FINISHED/UPCOMING
-  // tab) back to `defaultFilter`, which is exactly the bug this avoids.
+  // change this when `items` was reloaded from page 0, resets the page cursor
   resetPageToken?: unknown
 }>()
 
 const emit = defineEmits<{
-  // pager mode: "load the next page for this tab", otherwise: "see more" clicked
+  // pager mode: load next page, otherwise: "see more" clicked
   seeMore: [filter: ListFilter]
   // which row was clicked
   rowClick: [item: T]
@@ -57,7 +44,7 @@ const emit = defineEmits<{
 const selected = props.persistKey
   ? persistedRef<ListFilter>(`${props.persistKey}.tab`, props.defaultFilter ?? 'LIVE')
   : ref<ListFilter>(props.defaultFilter ?? 'LIVE')
-// 0-based page within the selected tab, only used in `pager` mode
+// page index within the selected tab, only used in `pager` mode
 const pageIndex = ref(0)
 
 // switching tabs always starts back at that tab's first page
@@ -65,8 +52,7 @@ watch(selected, () => {
   pageIndex.value = 0
 })
 
-// a new search query (or whatever the parent passes) reloaded `items` from
-// backend page 0 - follow it without touching `selected`
+// `items` was reloaded from page 0 - reset the page, keep the tab
 watch(
   () => props.resetPageToken,
   () => {
@@ -78,31 +64,32 @@ watch(
 const matchingCount = computed(
   () => props.items.filter((item) => props.classify(item) === selected.value).length,
 )
-// how many pages' worth of data for this tab are already sitting in `items` -
-// moving within this range is instant/local, no fetch needed
+
+// pages of this tab already loaded in `items` (no fetch needed within them)
 const loadedPageCount = computed(() =>
   Math.max(1, Math.ceil(matchingCount.value / (props.maxRows ?? 20))),
 )
+
 // Next is allowed if there's another loaded page, or the backend may have more
 const canGoNext = computed(
   () => pageIndex.value + 1 < loadedPageCount.value || (props.hasMore?.[selected.value] ?? true),
 )
 
+// Move the previous page
 function prevPage() {
   if (pageIndex.value > 0) pageIndex.value--
 }
 
+// Move the next page
 function nextPage() {
   if (!canGoNext.value) return
-  // only ask the parent to fetch when we're actually reaching the loaded frontier -
-  // stepping back then forward again within already-loaded pages stays local
+  // only fetch when reaching the end of the loaded pages
   const needsFetch = pageIndex.value + 1 >= loadedPageCount.value
   pageIndex.value++
   if (needsFetch) emit('seeMore', selected.value)
 }
 
-// non-pager mode: just tell the parent "see more" was clicked (e.g. Home
-// navigating away to the full screen) - no page to advance to
+// Tell the parent "see more" was clicked
 function seeMore() {
   emit('seeMore', selected.value)
 }
@@ -140,8 +127,7 @@ const rows = computed<(T | null)[]>(() => {
       </button>
     </div>
 
-    <!-- columns/cells come from the parent via #head and #row slots; grid
-         template is set inline so column widths and row count stay fixed -->
+    <!-- BODY of the list panel -->
     <table
       class="panel__table"
       :style="{
@@ -149,13 +135,14 @@ const rows = computed<(T | null)[]>(() => {
         gridTemplateRows: `auto repeat(${maxRows ?? 20}, minmax(0, 1fr))`,
       }"
     >
+      <!-- HEAD of the list panel -->
       <thead>
         <tr class="panel__head-row">
           <slot name="head" />
         </tr>
       </thead>
+      <!-- ROWS of the list panel -->
       <tbody>
-        <!-- empty filler rows get --empty so they don't react to hover -->
         <tr
           v-for="(row, i) in rows"
           :key="i"
@@ -168,7 +155,7 @@ const rows = computed<(T | null)[]>(() => {
       </tbody>
     </table>
 
-    <!-- full screens page through results, Home just links to the full screen -->
+    <!-- PAGER -->
     <Pager
       v-if="pager"
       :page="pageIndex + 1"
@@ -182,12 +169,9 @@ const rows = computed<(T | null)[]>(() => {
 </template>
 
 <style scoped>
-/* box + title bar come from PanelBox, this only stacks header/table/pager */
 .panel {
   display: flex;
   flex-direction: column;
-  /* fills the full height handed down by the page (matches Home's 2-panel layout) -
-     no-op on a grid parent that already stretches via align-items: stretch */
   flex: 1;
   min-height: 0;
 }
@@ -210,7 +194,6 @@ const rows = computed<(T | null)[]>(() => {
   opacity: 0.65;
 }
 
-/* inactive tabs are dimmed, the active one is fully opaque on a darker purple so it stands out */
 .panel__toggle-btn--active {
   opacity: 1;
   background: rgba(0, 0, 0, 0.45);
@@ -218,13 +201,6 @@ const rows = computed<(T | null)[]>(() => {
 }
 
 .panel__table {
-  /* table-layout's row/column algorithm can't be forced to a fixed container
-     height (rows just grow with their content) - CSS grid can: thead/tbody/tr
-     below are unwrapped (display: contents) so every th/td becomes a direct
-     grid item, placed by grid-template-columns/-rows set inline from
-     colWidths/maxRows. The header row is "auto"; all maxRows body rows are
-     minmax(0, 1fr), so they always divide whatever height .panel has to give,
-     never force the panel taller than its container. */
   width: 100%;
   display: grid;
   align-items: center;
@@ -233,17 +209,12 @@ const rows = computed<(T | null)[]>(() => {
   font-size: 20px;
 }
 
-/* remove the table boxes so th/td sit directly in the grid (see above) */
 .panel__table thead,
 .panel__table tbody,
 .panel__table tr {
   display: contents;
 }
 
-/* th/td come from the #head/#row slots, so they carry the PARENT page's scope
-   attribute, not this component's - a plain scoped selector like
-   ".panel__table th" silently matches nothing on slotted elements. :slotted()
-   is required to actually reach them. */
 .panel__head-row :slotted(th) {
   text-align: center;
   padding: 6px 16px;
@@ -263,8 +234,6 @@ const rows = computed<(T | null)[]>(() => {
   white-space: nowrap;
 }
 
-/* tr is display: contents (no box of its own), so the "rounded row" is faked by
-   rounding the outer corners of its first and last cell */
 .panel__row:not(.panel__row--empty):hover :slotted(td) {
   background: var(--color-bg);
 }

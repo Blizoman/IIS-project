@@ -1,5 +1,4 @@
 <!--
-  @author Andrej Bližnák (xblizna00)
   @description Handles user login and refreshes the session after authentication.
 -->
 <script setup lang="ts">

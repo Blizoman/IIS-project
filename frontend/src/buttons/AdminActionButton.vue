@@ -1,21 +1,27 @@
+<!--
+  @description Colored button used in rows in admin user management
+  (Approve / Reject / Activate / Make admin ...)
+  -->
+
 <script setup lang="ts">
-// Colored button for rows of the admin tables (Approve / Reject / Activate / Make admin ...).
-// Lives in components/buttons - other buttons can be moved here later.
 defineProps<{
+  // label of the button
   label: string
-  // green = positive action, red = destructive action
+  // color of the button green/red
   color: 'green' | 'red'
+  // should be the button disabled?
   disabled?: boolean
+  // message if the button is disabled
   title?: string
 }>()
 
 const emit = defineEmits<{
+  // emit when button is clicked
   click: []
 }>()
 </script>
 
 <template>
-  <!-- wrapper inherits the font of the table row, so 1lh is exactly one line of row text -->
   <div class="admin-action-wrap">
     <button
       type="button"
@@ -31,15 +37,12 @@ const emit = defineEmits<{
 </template>
 
 <style scoped>
-/* The row hover is painted per table cell, so a cell with the button must be exactly as high as
-   cells with plain text. The wrapper is one text line high (1lh) whatever font is loaded. */
 .admin-action-wrap {
   width: 100%;
   height: 1lh;
 }
 
 .admin-action-button {
-  /* block, not inline - inline buttons sit on the text baseline and slide down inside the wrapper */
   display: block;
   width: 100%;
   height: 100%;
@@ -47,7 +50,6 @@ const emit = defineEmits<{
   border: none;
   border-radius: var(--radius);
   font-family: inherit;
-  /* table cell text is 22px, the button needs its own size */
   font-size: 14px;
   font-weight: 600;
   line-height: 1;

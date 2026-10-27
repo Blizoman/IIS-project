@@ -1,3 +1,6 @@
+/**
+ * @description Converts backend tournament data into display rows and loads paginated tournaments.
+ */
 import type { TournamentResponse } from '../sections/tournament/bodyClasses'
 import type { ParticipantType } from '../sections/tournament/participantType'
 import { tournamentApi } from '../sections/tournament/tournamentApi'
@@ -20,11 +23,7 @@ export interface TournamentRow {
 	filter: ListFilter
 }
 
-/**
- * Converts backend tournament to list row
- * @param t `TournamentResponse` from backend
- * @returns `TournamentRow` with formatted `dateRange`
- */
+// Convert a backend tournament response into a row displayed by ListPanel.
 function toRow(t: TournamentResponse): TournamentRow {
 	return {
 		id: t.id,
@@ -40,27 +39,14 @@ function toRow(t: TournamentResponse): TournamentRow {
 	}
 }
 
-// 'all' = public getAll (every caller, logged in or not). 'created'/
-// 'participating' map 1:1 onto the backend's own `mineCreated`/
-// `mineParticipated` endpoints (both auth-only, same filter shape as
-// getAll) - no client-side merging of two paginated sources, so real
-// server-side pagination stays correct for every scope
+
+// Select public, created or participating tournaments.
+// maps 1:1 onto BE mineCreated / mineParticipated endpoints
 export type TournamentScope = 'all' | 'created' | 'participating'
 
 /**
- * Loads one real backend page of tournaments for a given LIVE/FINISHED/
- * UPCOMING tab (`EventState`) - used by TournamentsPage and HomePage's preview
- * panel alike via `useStatePaging`, one real request per tab instead of one
- * flat batch filtered client-side
- * @param titleQuery substring against tournament title, searched across the whole backend dataset
- * (not just loaded pages)
- * @param scope 'all' (default), 'created' (mineCreated) or 'participating' (mineParticipated)
- * @param sort backend `sortDate` and `sortName`, omit = unsorted
- * @param participantType only SOLO or only TEAM tournaments, omit = both
- * @returns `StatePage<TournamentRow>` - 200
- *
- * Errors: rejects when request fails (no codes expected for 'all', which is public;
- * 'created'/'participating' require being logged in)
+ * Loads one backend page of tournaments for the selected event state.
+ * Supports search, scope, sorting and participant type filtering.
  */
 export async function getTournamentsPage(
 	state: EventState,
@@ -74,19 +60,22 @@ export async function getTournamentsPage(
 		wantedState: state,
 		wantedTitleQuery: titleQuery,
 		wantedParticipantType: participantType,
-		// public browsing and 'participating' hide not-yet-approved tournaments, but "created by me"
-		// still shows the creator their own pending/rejected submissions
+		// Show pending/rejected tournaments only when viewing tournaments created by the user.
 		wantedApprovedState: scope === 'created' ? undefined : ('APPROVED' as const),
 		...sort,
 		page,
 		size: PAGE_SIZE,
 	}
-	const result =
-		scope === 'created'
-			? await tournamentApi.mineCreated(params)
-			: scope === 'participating'
-				? await tournamentApi.mineParticipated(params)
-				: await tournamentApi.getAll(params)
+	let result
+	if (scope === 'created') {
+		result = await tournamentApi.mineCreated(params)
+	} 
+	else if (scope === 'participating') {
+		result = await tournamentApi.mineParticipated(params)
+	} 
+	else {
+		result = await tournamentApi.getAll(params)
+	}
 
 	return {
 		rows: result.content.map(toRow),

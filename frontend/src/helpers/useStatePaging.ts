@@ -1,3 +1,6 @@
+/**
+ * @description Manages independent backend pagination for LIVE, UPCOMING and FINISHED lists.
+ */
 import { computed, reactive, ref, type Ref } from 'vue'
 import type { EventState } from '../states/eventState'
 import type { ListFilter } from '../data/filters'
@@ -24,24 +27,14 @@ export interface StatePage<T> {
 }
 
 /**
- * Backs a ListPanel with real backend pagination - one independent page cursor
- * per LIVE/FINISHED/UPCOMING tab (the backend filters/pages per `EventState`, see
- * `wantedState`/`state` query params). "see more" fetches the next real page for
- * whichever tab was active when clicked (ListPanel's `@see-more` already emits
- * it), instead of just revealing more rows of an already-fetched batch - that
- * was the bug: `ALL_PAGE_SIZE` silently truncated anything past the first 40
- * rows (e.g. matches has 327).
- *
- * Search, sort and filters are sent to the backend by `fetchPage` - this only merges the loaded
- * pages of all three tabs into one pool that grows via real requests.
+ * Loads paginated data separately for each event state.
+ * Reuses the provided fetchPage function and ignores outdated responses.
  */
 export function useStatePaging<T extends { id: string }>(
 	fetchPage: (state: EventState, page: number) => Promise<StatePage<T>>,
 ) {
 	const items: Ref<T[]> = ref([])
-	// constant - ListPanel pages *through* items (its own pageIndex), it never grows
-	// this; that's what keeps the panel's height fixed/legible no matter how many
-	// pages have been loaded
+	// Fixed number of visible rows per ListPanel page
 	const visibleRows = ref(PAGE_SIZE)
 	const nextPage = reactive<Record<EventState, number>>({ ONGOING: 0, NOT_STARTED: 0, FINISHED: 0 })
 	const hasMore = reactive<Record<EventState, boolean>>({
@@ -49,8 +42,8 @@ export function useStatePaging<T extends { id: string }>(
 		NOT_STARTED: true,
 		FINISHED: true,
 	})
-	// same thing, keyed the way ListPanel (which speaks ListFilter, not EventState)
-	// expects it - passed straight into its `hasMore` prop
+
+	// Convert backend state keys to the filter names used by ListPanel.
 	const hasMoreByFilter = computed<Record<ListFilter, boolean>>(() => {
 		const result = {} as Record<ListFilter, boolean>
 		STATES.forEach((state) => {
@@ -59,16 +52,16 @@ export function useStatePaging<T extends { id: string }>(
 		return result
 	})
 	let loading = false
-	// bumped on every loadInitial - a request started before the latest reload
-	// (e.g. still loading all matches when "My Matches" was clicked) is ignored
-	// when it finishes, otherwise it would merge stale rows into the new list
+	// Ignore responses from requests started before the latest reload
 	let generation = 0
 
+	// Append new rows without duplicating existing IDs.
 	function merge(rows: T[]) {
 		const seen = new Set(items.value.map((r) => r.id))
 		items.value.push(...rows.filter((r) => !seen.has(r.id)))
 	}
 
+	// Reset the list and load page 0 for all event states in parallel.
 	async function loadInitial() {
 		const current = ++generation
 		items.value = []
@@ -82,9 +75,7 @@ export function useStatePaging<T extends { id: string }>(
 		})
 	}
 
-	// called once per ListPanel "see more" click (which has already advanced its own
-	// pageIndex) - fetches and appends that tab's next real backend page so the now
-	// higher pageIndex has something to show instead of a blank padded page
+	// Fetch the next backend page only when the selected tab needs more rows.
 	async function seeMore(filter: ListFilter) {
 		const state = LIST_FILTER_TO_STATE[filter]
 		if (!hasMore[state] || loading) return
@@ -97,9 +88,11 @@ export function useStatePaging<T extends { id: string }>(
 			merge(batch.rows)
 			hasMore[state] = batch.hasMore
 			nextPage[state]++
-		} catch (e) {
+		} 
+		catch (e) {
 			console.error('failed to load more items', e)
-		} finally {
+		} 
+		finally {
 			if (current === generation) loading = false
 		}
 	}

@@ -1,8 +1,8 @@
+<!--
+  Reusable panel container with an optional title and header content.
+-->
 <script setup lang="ts">
-    defineProps<{
-        // what title should the panel box have
-        title?: string
-    }>()
+    defineProps<{title?: string}>()
 </script>
 
 <template>
@@ -10,7 +10,7 @@
         <!-- HEADER -->
         <div v-if="title" class="panel-box__header">
             <span class="panel-box__header-accent" />
-            <h2 class="panel-box__title">{{ title }}</h2>
+                <h2 class="panel-box__title">{{ title }}</h2>
             <slot name="header-extra" />
         </div>
 

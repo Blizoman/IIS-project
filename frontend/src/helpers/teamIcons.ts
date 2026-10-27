@@ -1,3 +1,6 @@
+/**
+ * @description Maps team logo numbers to icon images, with a stable fallback icon.
+ */
 import icon1 from '../assets/03_team_banici.png'
 import icon2 from '../assets/04_team_tercovnici.png'
 import icon3 from '../assets/05_team_bull.png'

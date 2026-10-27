@@ -1,3 +1,6 @@
+/**
+ * @description Defines team sorting options and the default Active/Inactive status filter.
+ */
 import type { SortDir, SortState } from './sortCycle'
 
 export type TeamSortField = 'date' | 'name'

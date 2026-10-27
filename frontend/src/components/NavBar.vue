@@ -1,6 +1,5 @@
 <!--
-  @author Andrej Bližnák (xblizna00)
-  @description Displays the main navigation with role-based tabs and profile access.
+  Displays the main navigation with role-based tabs and profile access.
 -->
 <script setup lang="ts">
 import { computed } from 'vue'

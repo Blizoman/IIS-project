@@ -1,7 +1,10 @@
+<!-- 
+    Displays a information about match
+-->
+
 <script setup lang="ts">
     import { computed, ref, watch } from 'vue';
     import NavBar from '../components/NavBar.vue';
-    import ListPanelGeneric from '../components/ListPanelGeneric.vue';
     import type { NavTab } from '../data/nav';
     import { formatDate, formatTime } from '../data/filters';
     import { matchApi } from '../sections/match/matchApi';
@@ -12,11 +15,13 @@
     import { participantApi } from '../sections/participant/participantApi';
     import type { TournamentResponse } from '../sections/tournament/bodyClasses';
     import { scoreFor } from '../data/matches';
-    import { teamLogoSrc } from '../helpers/teamIcons';
     import AddPointForm from '../sections/point/AddPointForm.vue';
     import EditMatchSchedule from '../sections/match/EditMatchSchedule.vue';
     import DisqualifyParticipant from '../sections/participant/DisqualifyParticipant.vue';
-    import PillButton from '../components/PillButton.vue';
+    import MatchSide from '../sections/match/MatchSide.vue';
+    import ScoreHistory from '../sections/point/ScoreHistory.vue';
+    import { useAction } from '../helpers/useAction';
+    import PillButton from '../buttons/PillButton.vue';
     import PanelBox from '../components/PanelBox.vue';
     import { currentUser } from '../data/session';
     import type { EventState } from '../states/eventState';
@@ -73,24 +78,14 @@
     // backend needs exactly 2 participants to start the match
     const hasBothSides = computed(() => participants.value.length === 2)
 
-    // is start request in progress, blocks double clicks
-    const starting = ref(false)
+    // is some request in progress, blocks double clicks
+    const { busy, run } = useAction()
 
     // callback for start match button
     async function startMatch() {
-        starting.value = true
-        try {
-            // start match
-            await matchApi.start(props.matchId)
-            // load the new state of match
+        // start match, then load the new state of match
+        if (await run(() => matchApi.start(props.matchId), 'ERROR: Failed to start match!')) {
             await loadMatch(props.matchId)
-
-        } catch (e) {
-            console.error('Failed to start match :(', e)
-            alert('ERROR: Failed to start match!')
-
-        } finally {
-            starting.value = false
         }
     }
 
@@ -104,28 +99,11 @@
         return value ? `${formatDate(value)} ${formatTime(value)}` : '-'
     }
 
-    // is some point being deleted? (prevent double clicks)
-    const deletingPoint = ref(false)
-
     // callback for trash icon in score history
     async function deletePoint(pointId: string) {
-        if (!confirm('Really delete this point?')) return
-        deletingPoint.value = true
-        try {
-            await pointApi.delete(pointId)
-            points.value = points.value.filter((p) => p.id !== pointId)
-        } catch (e) {
-            console.error('failed to delete point', e)
-            alert('Failed to delete point')
-        } finally {
-            deletingPoint.value = false
-        }
+        const deleted = await run(() => pointApi.delete(pointId), 'Failed to delete point', 'Really delete this point?')
+        if (deleted) points.value = points.value.filter((p) => p.id !== pointId)
     }
-
-    // score history has an extra column with trash icons for the tournament manager
-    const historyColWidths = computed(() =>
-        tournametManager.value ? ['22%', '27%', '41%', '10%'] : ['25%', '30%', '45%']
-    )
 
     // participant info about either side 
     const left = computed(() => participants.value[0] ?? null)
@@ -134,20 +112,6 @@
     // points of either side
     const leftScore = computed(() => scoreFor(points.value, left.value?.participantId))
     const rightScore = computed(() => scoreFor(points.value, right.value?.participantId))
-
-    // compute score history (0:1, 1:1, 2:1, ...) (newest first)
-    const scoreHistory = computed(() => {
-        let leftSum = 0
-        let rightSum = 0
-        return [...points.value]
-            .sort((a, b) => a.dateTime.localeCompare(b.dateTime))
-            .map((p) => {
-                if (p.participantId === left.value?.participantId) leftSum += p.value
-                else rightSum += p.value
-                return { ...p, score: `${leftSum}:${rightSum}` }
-            })
-            .reverse() // newest first
-    })
 
     // load match, its sides, points and tournament
     async function loadMatch(matchId: string) {
@@ -173,24 +137,15 @@
     // backend can't pick a winner from a tie, so finishing is blocked until someone leads
     const isTied = computed(() => leftScore.value === rightScore.value)
 
-    // is finish request in progress, blocks double clicks
-    const finishing = ref(false)
-
     // callback for finish match button, ends the match by current score
     async function finishMatch() {
-        if (!confirm('Really finish the match? This can\'t be undone.')) return
-        finishing.value = true
-        try {
-            // finish match
-            await matchApi.end(props.matchId)
-            // load the new state of match
-            await loadMatch(props.matchId)
-        } catch (e) {
-            console.error('failed to finish match', e)
-            alert('Failed to finish match')
-        } finally {
-            finishing.value = false
-        }
+        const finished = await run(
+            () => matchApi.end(props.matchId),
+            'Failed to finish match',
+            'Really finish the match? This can\'t be undone.',
+        )
+        // load the new state of match
+        if (finished) await loadMatch(props.matchId)
     }
 
     // disqualification ends the match -> load the new state of match
@@ -228,53 +183,11 @@
                     </div>
 
                     <div class="match-info-board__body">
-                        <div class="match-info-side" :class="{ 'match-info-side--dq': isDisqualified(left) }">
-                            <img
-                                v-if="left"
-                                :src="teamLogoSrc(left.logo, left.participantId)"
-                                :alt="left.displayName"
-                                class="match-info-side__logo"
-                            />
-                            <!-- participant not known yet -->
-                            <div v-else class="match-info-side__logo match-info-side__logo--unknown">?</div>
-                            <RouterLink
-                                v-if="left?.userId"
-                                :to="{ name: 'userProfile', params: { userId: left.userId } }"
-                                class="match-info-side__name user-link"
-                            >{{ left.displayName }}</RouterLink>
-                            <RouterLink
-                                v-else-if="left?.teamId"
-                                :to="{ name: 'teamInfo', params: { teamId: left.teamId }, query: { tournamentId: match?.tournamentId } }"
-                                class="match-info-side__name user-link"
-                            >{{ left.displayName }}</RouterLink>
-                            <span v-else class="match-info-side__name">{{ left?.displayName ?? 'TBD' }}</span>
-                            <span v-if="isDisqualified(left)" class="match-info-side__dq">DISQUALIFIED</span>
-                        </div>
+                        <MatchSide :side="left" :disqualified="isDisqualified(left)" :tournament-id="match?.tournamentId" />
 
                         <div class="match-info-score">{{ leftScore }} : {{ rightScore }}</div>
 
-                        <div class="match-info-side" :class="{ 'match-info-side--dq': isDisqualified(right) }">
-                            <img
-                                v-if="right"
-                                :src="teamLogoSrc(right.logo, right.participantId)"
-                                :alt="right.displayName"
-                                class="match-info-side__logo"
-                            />
-                            <!-- participant not known yet -->
-                            <div v-else class="match-info-side__logo match-info-side__logo--unknown">?</div>
-                            <RouterLink
-                                v-if="right?.userId"
-                                :to="{ name: 'userProfile', params: { userId: right.userId } }"
-                                class="match-info-side__name user-link"
-                            >{{ right.displayName }}</RouterLink>
-                            <RouterLink
-                                v-else-if="right?.teamId"
-                                :to="{ name: 'teamInfo', params: { teamId: right.teamId }, query: { tournamentId: match?.tournamentId } }"
-                                class="match-info-side__name user-link"
-                            >{{ right.displayName }}</RouterLink>
-                            <span v-else class="match-info-side__name">{{ right?.displayName ?? 'TBD' }}</span>
-                            <span v-if="isDisqualified(right)" class="match-info-side__dq">DISQUALIFIED</span>
-                        </div>
+                        <MatchSide :side="right" :disqualified="isDisqualified(right)" :tournament-id="match?.tournamentId" />
                     </div>
                 </PanelBox>
 
@@ -289,7 +202,7 @@
                     label="Start match"
                     active
                     class="match-info-finish"
-                    :disabled="!hasBothSides || starting"
+                    :disabled="!hasBothSides || busy"
                     :title="hasBothSides ? '' : 'Match needs both participants'"
                     @click="startMatch"
                 />
@@ -323,7 +236,7 @@
                 label="Finish match"
                 active
                 class="match-info-finish"
-                :disabled="isTied || finishing"
+                :disabled="isTied || busy"
                 :title="isTied ? 'Match can\'t end in a tie' : ''"
                 @click="finishMatch"
                 />
@@ -337,36 +250,13 @@
             </div>
 
             <!-- SCORE HISTORY -->
-            <ListPanelGeneric title="Score history" :items="scoreHistory" :col-widths="historyColWidths" :row-hover="false">
-                <template #head>
-                    <th>Score</th>
-                    <th>Scored by</th>
-                    <th>When</th>
-                    <th v-if="tournametManager" class="panel__action-cell"></th>
-                </template>
-                <template #row="{ item }">
-                    <template v-if="item">
-                        <td class="match-info-history__score">{{ item.score }}</td>
-                        <td>
-                            <RouterLink :to="{ name: 'userProfile', params: { userId: item.scoredByUserId } }" class="user-link">
-                                {{ item.scoredByNickname }}
-                            </RouterLink>
-                        </td>
-                        <td>{{ formatDate(item.dateTime) }} {{ formatTime(item.dateTime) }}</td>
-                        <td v-if="tournametManager" class="panel__action-cell">
-                            <button
-                                type="button"
-                                class="match-info-history__delete"
-                                title="Delete point"
-                                :disabled="deletingPoint"
-                                @click="deletePoint(item.id)"
-                            >
-                                <img src="../assets/trash.svg" alt="Delete point" />
-                            </button>
-                        </td>
-                    </template>
-                </template>
-            </ListPanelGeneric>
+            <ScoreHistory
+                :points="points"
+                :left-participant-id="left?.participantId"
+                :can-delete="tournametManager"
+                :busy="busy"
+                @delete="deletePoint"
+            />
         </main>
     </div>
 </template>
@@ -376,29 +266,6 @@
     min-height: 100vh;
     display: flex;
     flex-direction: column;
-}
-
-.match-info-history__delete {
-    border: none;
-    background: transparent;
-    padding: 4px;
-    cursor: pointer;
-    opacity: 0.8;
-}
-
-.match-info-history__delete:hover {
-    opacity: 1;
-}
-
-.match-info-history__delete:disabled {
-    opacity: 0.4;
-    cursor: not-allowed;
-}
-
-.match-info-history__delete img {
-    display: block;
-    width: 24px;
-    height: 24px;
 }
 
 .match-info-main {
@@ -479,67 +346,10 @@
     padding: 32px 24px 48px 24px;
 }
 
-.match-info-side {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 16px;
-}
-
-.match-info-side__logo {
-    width: 100%;
-    max-width: 200px;
-    aspect-ratio: 1;
-    object-fit: contain;
-}
-
-.match-info-side__logo--unknown {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border: 3px dashed var(--color-border);
-    border-radius: 50%;
-    color: var(--color-text-muted);
-    font-size: 72px;
-    font-weight: 700;
-}
-
-.match-info-side__name {
-    font-size: 28px;
-    color: var(--color-text);
-}
-
-.match-info-side--dq .match-info-side__name {
-    color: var(--color-live);
-    text-decoration: line-through;
-}
-
-.match-info-side__dq {
-    padding: 2px 12px;
-    border: 1px solid var(--color-live);
-    border-radius: 999px;
-    color: var(--color-live);
-    font-weight: 700;
-    letter-spacing: 0.08em;
-}
-
 .match-info-score {
     font-size: 72px;
     font-weight: 700;
     color: var(--color-text);
     white-space: nowrap;
-}
-
-.user-link {
-    color: inherit;
-    text-decoration: none;
-}
-
-.user-link:hover {
-    text-decoration: underline;
-}
-
-.match-info-history__score {
-    font-weight: 700;
 }
 </style>

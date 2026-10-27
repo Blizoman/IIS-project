@@ -1,5 +1,4 @@
-/**
- * @author Andrej Bližnák (xblizna00)
+/*
  * @description Manages the shared user session state and authentication status.
  */
 import { computed, ref } from 'vue'
@@ -9,6 +8,10 @@ import type { UserResponse } from '../sections/user/bodyClasses'
 
 // Client-side user state; the backend session cookie is the source of truth.
 export const currentUser = ref<UserResponse | null>(null)
+
+// false until the first refreshSession() finishes - before that `currentUser` null means
+// "not known yet", not "logged out"
+export const sessionLoaded = ref(false)
 
 export const isAuthenticated = computed(() => currentUser.value !== null)
 export const isAdmin = computed(() => currentUser.value?.isAdmin ?? false)
@@ -25,5 +28,8 @@ export async function refreshSession(): Promise<void> {
 		}
 		console.error('failed to refresh session', e)
 		currentUser.value = null
+	}
+	finally {
+		sessionLoaded.value = true
 	}
 }

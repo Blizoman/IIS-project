@@ -1,7 +1,10 @@
+/**
+ * @description Provides a debounced reactive value for delayed updates.
+ */
 import { ref, watch, type Ref } from 'vue'
 import { debounce } from './debounce'
 
-/** A ref that mirrors `source`, but only updates `ms` after `source` stops changing */
+// Update the result only after the source stops changing for the given delay.
 export function useDebounced<T>(source: Ref<T>, ms: number): Ref<T> {
 	const result = ref(source.value) as Ref<T>
 

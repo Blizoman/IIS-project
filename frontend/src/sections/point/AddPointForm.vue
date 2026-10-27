@@ -1,3 +1,7 @@
+<!--
+    Form for the tournament manager to record a point in a running match
+-->
+
 <script setup lang="ts">
     import { computed, ref, watch } from 'vue';
     import { ColumnMaxSize, ColumnMinSize } from '../../config/columnSizes';
@@ -6,23 +10,29 @@
     import type { MatchParticipantResponse } from '../match/bodyClasses';
     import { teamMemberApi } from '../teammember/teamMemberApi';
     import type { TeamMemberResponse } from '../teammember/bodyClasses';
-    import PillButton from '../../components/PillButton.vue';
+    import PillButton from '../../buttons/PillButton.vue';
     import PanelBox from '../../components/PanelBox.vue';
 
-    // form for the tournament manager to record a point in a running match
+    // define props: the match and both of its sides
     const props = defineProps<{
         matchId: string
         tournamentId: string
         participants: MatchParticipantResponse[]
     }>()
 
+    // returns the created point so parent can add it into the list
     const emit = defineEmits<{
         added: [point: PointResponse]
     }>()
 
+    // helper variables
+    // side which scored
     const participantId = ref(props.participants[0]?.participantId ?? '')
+    // how many points
     const value = ref(1)
+    // user who scored
     const scorerId = ref('')
+    // members of the picked team, to choose the scorer from
     const members = ref<TeamMemberResponse[]>([])
     const sending = ref(false)
 
@@ -44,6 +54,7 @@
         }
     }, { immediate: true })
 
+    // callback for add button, sends the point to backend
     async function submit() {
         sending.value = true
         try {
@@ -66,6 +77,7 @@
 <template>
     <PanelBox title="Add point">
         <form class="add-point__body" @submit.prevent="submit">
+            <!-- WHICH SIDE SCORED -->
             <label class="add-point__field">
                 <span>Participant</span>
                 <select v-model="participantId" required>
@@ -75,7 +87,7 @@
                 </select>
             </label>
 
-             <!-- only teams need to pick who scored, single person scores for themselves -->
+            <!-- WHO SCORED, only teams need to pick, single person scores for themselves -->
             <label v-if="isTeam" class="add-point__field">
                 <span>Scored by</span>
                 <select v-model="scorerId" required>
@@ -85,6 +97,7 @@
                 </select>
             </label>
 
+            <!-- HOW MANY POINTS -->
             <label class="add-point__field">
                 <span>Points</span>
                 <input
@@ -95,7 +108,8 @@
                     required
                 />
             </label>
-           
+
+            <!-- ADD BUTTON -->
             <PillButton
                 label="Add"
                 active
@@ -141,7 +155,6 @@
     font-size: 18px;
 }
 
-/* same height as the inputs next to it */
 .add-point__body .add-point__submit {
     padding: 10px 28px;
     font-size: 18px;

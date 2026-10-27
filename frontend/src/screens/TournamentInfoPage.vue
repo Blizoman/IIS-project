@@ -1,8 +1,14 @@
+<!-- 
+    Displays a information about tournament
+-->
+
 <script setup lang="ts">
     import { computed, ref, watch } from 'vue';
     import { useRouter } from 'vue-router';
     import NavBar from '../components/NavBar.vue';
     import ListPanelGeneric from '../components/ListPanelGeneric.vue';
+    import TrashButton from '../buttons/TrashButton.vue';
+    import ParticipantLink from '../components/ParticipantLink.vue';
     import Spider from '../components/Spider.vue';
     import type { NavTab } from '../data/nav';
     import { formatDate } from '../data/filters';
@@ -11,7 +17,7 @@
     import { participantApi } from '../sections/participant/participantApi';
     import type { ParticipantResponse } from '../sections/participant/bodyClasses';
     import { currentUser, isAuthenticated } from '../data/session';
-    import { extractErrorMessage } from '../helpers/apiErrors';
+    import { useAction } from '../helpers/useAction';
     import { userApi } from '../sections/user/userApi';
 
     // define prop to which tournament to show
@@ -107,22 +113,10 @@
         }
     }
 
-    // is some request in progress? (prevent double clicks)
-    const busy = ref(false)
-
-    // runs asnync action, then reloads tournament
-    async function runAction(action: () => Promise<unknown>, failMessage: string) {
-        busy.value = true
-        try {
-            await action()
-            await loadTournament(props.tournamentId)
-        } catch (e) {
-            console.error(failMessage, e)
-            // backend 400 carries the reason (e.g. "Only allowed before tournament start")
-            alert(extractErrorMessage(e, failMessage))
-        } finally {
-            busy.value = false
-        }
+    // runs action, then reloads tournament
+    const { busy, run } = useAction()
+    async function runAction(action: () => Promise<unknown>, failMessage: string, confirmMessage?: string) {
+        if (await run(action, failMessage, confirmMessage)) await loadTournament(props.tournamentId)
     }
 
     // callbacks for participant buttons
@@ -135,28 +129,31 @@
     }
 
     function removeParticipant(p: ParticipantResponse) {
-        if (!confirm(`Really remove ${participantName(p)} from the tournament?`)) return
-        runAction(() => participantApi.delete(p.id), 'ERROR: Failed to remove participant!')
+        runAction(
+            () => participantApi.delete(p.id),
+            'ERROR: Failed to remove participant!',
+            `Really remove ${participantName(p)} from the tournament?`,
+        )
     }
 
     // callback for start button
     function startTournament() {
-        if (!confirm('Really start the tournament? Participants can\'t be changed after that.')) return
-        runAction(() => tournamentApi.start(props.tournamentId), 'ERROR: Failed to start tournament!')
+        runAction(
+            () => tournamentApi.start(props.tournamentId),
+            'ERROR: Failed to start tournament!',
+            'Really start the tournament? Participants can\'t be changed after that.',
+        )
     }
 
     // callback for delete button
     async function deleteTournament() {
-        if (!confirm(`Really delete tournament ${tournament.value?.title}?`)) return
-        try {
-            // delete tournament
-            await tournamentApi.delete(props.tournamentId)
-            // go back to tournaments list
-            router.push({ name: 'tournaments' })
-        } catch (e) {
-            console.error('Failed to delete tournament :(', e)
-            alert('ERROR: Failed to delete tournament!')
-        }
+        const deleted = await run(
+            () => tournamentApi.delete(props.tournamentId),
+            'ERROR: Failed to delete tournament!',
+            `Really delete tournament ${tournament.value?.title}?`,
+        )
+        // go back to tournaments list
+        if (deleted) router.push({ name: 'tournaments' })
     }
 
     // load tournament when tournament ID changes
@@ -236,17 +233,12 @@
                     <template #row="{ item }">
                         <template v-if="item">
                             <td>
-                                <RouterLink v-if="item.userId" :to="{ name: 'userProfile', params: { userId: item.userId } }" class="user-link">
-                                    {{ participantName(item) }}
-                                </RouterLink>
-                                <RouterLink
-                                    v-else-if="item.teamId"
-                                    :to="{ name: 'teamInfo', params: { teamId: item.teamId }, query: { tournamentId } }"
-                                    class="user-link"
-                                >
-                                    {{ participantName(item) }}
-                                </RouterLink>
-                                <template v-else>{{ participantName(item) }}</template>
+                                <ParticipantLink
+                                    :name="participantName(item)"
+                                    :user-id="item.userId"
+                                    :team-id="item.teamId"
+                                    :tournament-id="tournamentId"
+                                />
                             </td>
                             <td class="panel__action-cell">
                                 <div v-if="isTournamentManager && tournamentNotStarted" class="tournament-info-request-actions">
@@ -288,30 +280,21 @@
                         <template v-if="item">
                             <td :class="{ 'tournament-info-me': isMe(item) }">
                                 <span v-if="isMe(item)" class="tournament-info-me__badge">You</span>
-                                <RouterLink v-if="item.userId" :to="{ name: 'userProfile', params: { userId: item.userId } }" class="user-link">
-                                    {{ participantName(item) }}
-                                </RouterLink>
-                                <RouterLink
-                                    v-else-if="item.teamId"
-                                    :to="{ name: 'teamInfo', params: { teamId: item.teamId }, query: { tournamentId } }"
-                                    class="user-link"
-                                >
-                                    {{ participantName(item) }}
-                                </RouterLink>
-                                <template v-else>{{ participantName(item) }}</template>
+                                <ParticipantLink
+                                    :name="participantName(item)"
+                                    :user-id="item.userId"
+                                    :team-id="item.teamId"
+                                    :tournament-id="tournamentId"
+                                />
                             </td>
                             <td>{{ formatDate(item.joinedDate) }}</td>
                             <td class="panel__action-cell">
-                                <button
+                                <TrashButton
                                     v-if="isTournamentManager && tournamentNotStarted"
-                                    type="button"
-                                    class="tournament-info-remove"
                                     :title="`Remove ${participantName(item)}`"
                                     :disabled="busy"
                                     @click="removeParticipant(item)"
-                                >
-                                    <img src="../assets/trash.svg" alt="Remove" />
-                                </button>
+                                />
                             </td>
                         </template>
                     </template>
@@ -480,24 +463,6 @@
     color: var(--color-primary-text);
 }
 
-.tournament-info-remove {
-    border: none;
-    background: transparent;
-    padding: 4px;
-    cursor: pointer;
-    opacity: 0.8;
-}
-
-.tournament-info-remove:hover {
-    opacity: 1;
-}
-
-.tournament-info-remove img {
-    display: block;
-    width: 24px;
-    height: 24px;
-}
-
 .tournament-info-start-hint {
     margin: 0;
     text-align: center;
@@ -543,18 +508,8 @@
 
 .tournament-info-accept:disabled,
 .tournament-info-decline:disabled,
-.tournament-info-remove:disabled,
 .tournament-info-actions__btn:disabled {
     opacity: 0.4;
     cursor: not-allowed;
-}
-
-.user-link {
-    color: inherit;
-    text-decoration: none;
-}
-
-.user-link:hover {
-    text-decoration: underline;
 }
 </style>
