@@ -1,3 +1,6 @@
+/**
+ * @description Turns API errors into messages that are shown to the user.
+ */
 import axios from 'axios'
 
 /**

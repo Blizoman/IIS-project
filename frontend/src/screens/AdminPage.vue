@@ -1,5 +1,4 @@
 <!--
-  @author Andrej Bližnák (xblizna00)
   @description Displays the admin dashboard and switches between tournament and user management.
 -->
 <script setup lang="ts">

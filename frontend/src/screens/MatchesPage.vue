@@ -1,5 +1,4 @@
-<!--
-  @author Andrej Bližnák (xblizna00)  
+<!-- 
   @description Displays paginated matches with search, sorting and user-specific filtering.
 -->
 <script setup lang="ts">

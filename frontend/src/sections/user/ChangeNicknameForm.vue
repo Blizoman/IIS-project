@@ -1,5 +1,4 @@
 <!--
-  @author Andrej Bližnák (xblizna00)
   @description Handles nickname changes and refreshes the current user data.
 -->
 <script setup lang="ts">

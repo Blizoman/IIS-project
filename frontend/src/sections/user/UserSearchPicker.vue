@@ -1,3 +1,6 @@
+<!--
+  @description Search box with a list of found users to pick from, used to add members or managers.
+-->
 <script setup lang="ts">
     import { computed, ref, watch } from 'vue';
     import { userApi } from './userApi';

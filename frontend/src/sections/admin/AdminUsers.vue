@@ -1,5 +1,4 @@
 <!--
-  @author Andrej Bližnák (xblizna00)
   @description Manages user search, pagination, account activation and admin roles.
 -->
 <script setup lang="ts">

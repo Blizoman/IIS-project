@@ -1,3 +1,6 @@
+/**
+ * @description Tracks the 15 minute inactivity timeout, shows a warning before it and redirects to login when the session ends.
+ */
 import { ref, watch } from 'vue'
 import axios, { type InternalAxiosRequestConfig } from 'axios'
 import { api } from '../helpers/apiClient'

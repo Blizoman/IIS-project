@@ -1,5 +1,4 @@
 <!--
-  @author Andrej Bližnák (xblizna00)
   @description Manages tournament approval, filtering and paginated loading.
 -->
 <script setup lang="ts">

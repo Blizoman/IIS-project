@@ -1,3 +1,6 @@
+<!--
+  Form field for entered text.
+-->
 <script setup lang="ts">
     // define props with default values
     withDefaults(defineProps<{

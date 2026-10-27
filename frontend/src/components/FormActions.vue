@@ -1,3 +1,6 @@
+<!--
+   Cancel and confirm buttons logic.
+-->
 <script setup lang="ts">
     // define props with default values
     withDefaults(defineProps<{

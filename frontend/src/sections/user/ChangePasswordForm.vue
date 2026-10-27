@@ -1,5 +1,4 @@
 <!--
-  @author Andrej Bližnák (xblizna00)
   @description Handles password changes and displays success or error feedback.
 -->
 <script setup lang="ts">

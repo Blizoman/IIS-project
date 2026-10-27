@@ -1,5 +1,4 @@
 <!--
-  @author Andrej Bližnák (xblizna00)
   @description Displays the player statistics (score, tournaments, winrate, average score).
 -->
 <script setup lang="ts">

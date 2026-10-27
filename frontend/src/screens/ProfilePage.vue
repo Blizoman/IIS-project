@@ -1,5 +1,4 @@
 <!--
-  @author Andrej Bližnák (xblizna00)
   @description Displays authentication forms and the user profile dashboard.
 -->
 <script setup lang="ts">

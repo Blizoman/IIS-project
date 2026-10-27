@@ -1,3 +1,6 @@
+/**
+ * @description Request and response types for the user and auth endpoints.
+ */
 export interface LoginRequest {
 	nickname: string
 	password: string

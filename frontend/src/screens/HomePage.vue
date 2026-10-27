@@ -1,5 +1,4 @@
 <!--
-  @author Andrej Bližnák (xblizna00)
   @description Displays home page previews of matches and tournaments.
 -->
 <script setup lang="ts">

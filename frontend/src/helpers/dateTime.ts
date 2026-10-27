@@ -1,3 +1,6 @@
+/**
+ * @description Formats, parses and converts the hand-typed "YYYY-MM-DD HH:mm" date text used in forms.
+ */
 // dates are typed by hand (instead of the native datetime-local picker) as "YYYY-MM-DD HH:mm"
 export const DATE_TIME_FORMAT = 'YYYY-MM-DD HH:mm'
 const DATE_TIME_PATTERN = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/

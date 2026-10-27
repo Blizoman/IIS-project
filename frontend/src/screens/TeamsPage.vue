@@ -1,5 +1,4 @@
 <!--
-  @author Andrej Bližnák (xblizna00)
   @description Displays paginated teams with search, sorting, status and user-specific filters.
 -->
 <script setup lang="ts">

@@ -1,5 +1,4 @@
 <!--
-  @author Andrej Bližnák (xblizna00)
   @description Handles user registration, input validation and session refresh.
 -->
 <script setup lang="ts">
