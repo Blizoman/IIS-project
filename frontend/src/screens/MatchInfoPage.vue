@@ -1,3 +1,7 @@
+<!-- 
+    Displays a information about match
+-->
+
 <script setup lang="ts">
     import { computed, ref, watch } from 'vue';
     import NavBar from '../components/NavBar.vue';

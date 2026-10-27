@@ -1,19 +1,26 @@
+<!--
+    One side of the match scoreboard: logo, name and DISQUALIFIED badge
+-->
+
 <script setup lang="ts">
     import { teamLogoSrc } from '../../helpers/teamIcons';
     import ParticipantLink from '../../components/ParticipantLink.vue';
     import type { MatchParticipantResponse } from './bodyClasses';
 
-    // one side of the scoreboard: logo, name and DQ badge
+    // define props
     defineProps<{
         // null = participant not known yet
         side: MatchParticipantResponse | null
+        // show the DISQUALIFIED badge and strike the name through
         disqualified: boolean
+        // passed to the team link so team info shows the team in that tournament
         tournamentId?: string
     }>()
 </script>
 
 <template>
     <div class="match-side" :class="{ 'match-side--dq': disqualified }">
+        <!-- LOGO -->
         <img
             v-if="side"
             :src="teamLogoSrc(side.logo, side.participantId)"
@@ -22,6 +29,7 @@
         />
         <!-- participant not known yet -->
         <div v-else class="match-side__logo match-side__logo--unknown">?</div>
+        <!-- NAME -->
         <ParticipantLink
             class="match-side__name"
             :name="side?.displayName ?? 'TBD'"
@@ -29,6 +37,7 @@
             :team-id="side?.teamId"
             :tournament-id="tournamentId"
         />
+        <!-- DISQUALIFIED BADGE -->
         <span v-if="disqualified" class="match-side__dq">DISQUALIFIED</span>
     </div>
 </template>

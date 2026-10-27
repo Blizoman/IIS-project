@@ -1,3 +1,7 @@
+<!--
+    Form for the tournament manager to edit start / end date of a match which did not start yet
+-->
+
 <script setup lang="ts">
     import { ref } from 'vue';
     import { matchApi } from './matchApi';
@@ -6,14 +10,14 @@
     import { extractErrorMessage } from '../../helpers/apiErrors';
     import { DATE_TIME_FORMAT, parseDateTimeText, toBackendDateTime, toDateTimeText } from '../../helpers/dateTime';
 
-    // form for the tournament manager to change start and end date of a match which did not start yet
-    // hidden on purpose: open -> edit dates -> save
+    // define props: which match to edit and its current dates (null = not set)
     const props = defineProps<{
         matchId: string
         startDate: string | null
         endDate: string | null
     }>()
 
+    // parent reloads the match after the dates were saved
     const emit = defineEmits<{
         saved: []
     }>()
@@ -23,17 +27,21 @@
         return value ? toDateTimeText(new Date(value)) : ''
     }
 
+    // helper variables
+    // false = only the "Edit match dates" link is shown, true = the form
     const open = ref(false)
     const start = ref('')
     const end = ref('')
     const sending = ref(false)
 
+    // callback for the link, fills the inputs with current dates and shows the form
     function openForm() {
         start.value = toText(props.startDate)
         end.value = toText(props.endDate)
         open.value = true
     }
 
+    // callback for save button, checks the dates and sends them to backend
     async function submit() {
         const startText = start.value.trim()
         const endText = end.value.trim()
@@ -62,22 +70,27 @@
 </script>
 
 <template>
+    <!-- LINK TO OPEN THE FORM -->
     <button v-if="!open" type="button" class="edit-schedule__open" @click="openForm">
         Edit match dates…
     </button>
 
+    <!-- FORM -->
     <PanelBox v-else title="Match dates">
         <form class="edit-schedule__body" @submit.prevent="submit">
+            <!-- START DATE -->
             <label class="edit-schedule__field">
                 <span>Start</span>
                 <input v-model="start" type="text" :placeholder="DATE_TIME_FORMAT" />
             </label>
 
+            <!-- END DATE -->
             <label class="edit-schedule__field">
                 <span>End</span>
                 <input v-model="end" type="text" :placeholder="DATE_TIME_FORMAT" />
             </label>
 
+            <!-- CANCEL + SAVE -->
             <PillButton label="Cancel" class="edit-schedule__btn" @click="open = false" />
             <PillButton label="Save" active class="edit-schedule__btn" :disabled="sending" @click="submit" />
         </form>
@@ -132,7 +145,6 @@
     font-size: 18px;
 }
 
-/* same height as the inputs next to it */
 .edit-schedule__body .edit-schedule__btn {
     padding: 10px 28px;
     font-size: 18px;

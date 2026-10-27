@@ -1,3 +1,8 @@
+<!--
+    User search + table for editing members of a team, nothing is saved here:
+    the page sends `pending` (add) and `removedIds` (remove) to backend on Confirm
+-->
+
 <script setup lang="ts">
     import { computed } from 'vue';
     import ListPanelGeneric from '../../components/ListPanelGeneric.vue';
@@ -8,8 +13,7 @@
     import { currentUser } from '../../data/session';
     import { formatDate } from '../../data/filters';
 
-    // search + table for editing members of a team, nothing is saved here:
-    // the page sends `pending` (add) and `removedIds` (remove) to backend on Confirm
+    // define props
     const props = defineProps<{
         // edit mode: id of the team
         teamId?: string

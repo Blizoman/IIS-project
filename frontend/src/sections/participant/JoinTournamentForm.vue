@@ -1,3 +1,7 @@
+<!--
+    Form for the team leader to register the team to a tournament
+-->
+
 <script setup lang="ts">
     import { ref, watch } from 'vue';
     import { formatDate } from '../../data/filters';
@@ -7,7 +11,7 @@
     import PillButton from '../../buttons/PillButton.vue';
     import PanelBox from '../../components/PanelBox.vue';
 
-    // props for the team leader to register the team to a tournament
+    // define props
     const props = defineProps<{
         // team ID of which team to register
         teamId: string
@@ -23,11 +27,12 @@
     }>()
 
     // helper variables
+    // tournaments offered in the select
     const joinableTournaments = ref<TournamentResponse[]>([])
     const pickedTournamentId = ref('')
     const joining = ref(false)
 
-    // load tournaments the team can join, when member count changes
+    // load tournaments the team can join, when member count or joined tournament changes
     watch(() => [props.memberCount, props.joinedTournament] as const, async ([memberCount, joined]) => {
         if (joined) return
         try {

@@ -1,3 +1,7 @@
+<!-- 
+    Displays a information about tournament
+-->
+
 <script setup lang="ts">
     import { computed, ref, watch } from 'vue';
     import { useRouter } from 'vue-router';

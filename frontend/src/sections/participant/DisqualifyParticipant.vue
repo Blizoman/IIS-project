@@ -1,30 +1,40 @@
+<!--
+    Form for the tournament manager to disqualify one side of the match (opponent wins)
+-->
+
 <script setup lang="ts">
     import { computed, ref } from 'vue';
     import { participantApi } from './participantApi';
     import type { MatchParticipantResponse } from '../match/bodyClasses';
 
-    // tournament manager can disqualify one side of the match (opponent wins)
-    // hidden on purpose: open -> pick side -> confirm
+    // define props: both sides of the match
     const props = defineProps<{
         participants: MatchParticipantResponse[]
     }>()
 
+    // parent reloads the match after the disqualification
     const emit = defineEmits<{
         disqualified: []
     }>()
 
+    // helper variables
+    // false = only the "Disqualify participant" link is shown, true = the form
     const open = ref(false)
+    // picked side in the select
     const participantId = ref(props.participants[0]?.participantId ?? '')
     const sending = ref(false)
 
+    // the whole picked side (for name and ID)
     const selected = computed(() =>
         props.participants.find((p) => p.participantId === participantId.value) ?? null
     )
 
+    // callback for cancel button
     function close() {
         open.value = false
     }
 
+    // callback for confirm button, disqualifies the picked side
     async function disqualify() {
         if (!selected.value) return
         sending.value = true
@@ -43,16 +53,19 @@
 
 <template>
     <div class="disqualify">
+        <!-- LINK TO OPEN THE FORM -->
         <button v-if="!open" type="button" class="disqualify__open" @click="open = true">
             Disqualify participant…
         </button>
 
+        <!-- FORM -->
         <form v-else class="disqualify__box" @submit.prevent="disqualify">
             <p class="disqualify__warning">
                 Disqualified participant loses the match and is out of the tournament. This can't be undone.
             </p>
-            
+
             <div class="disqualify__actions">
+                <!-- PICK SIDE -->
                 <label class="disqualify__field">
                     <span>Participant</span>
                     <select v-model="participantId">
@@ -61,6 +74,7 @@
                         </option>
                     </select>
                 </label>
+                <!-- CANCEL + CONFIRM -->
                 <button type="button" class="disqualify__cancel" @click="close">Cancel</button>
                 <button type="submit" class="disqualify__confirm" :disabled="!selected || sending">
                     Disqualify

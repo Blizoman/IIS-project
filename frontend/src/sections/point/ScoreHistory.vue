@@ -1,3 +1,7 @@
+<!--
+    Table of points with running score (0:1, 1:1, 2:1, ...), newest first
+-->
+
 <script setup lang="ts">
     import { computed } from 'vue';
     import ListPanelGeneric from '../../components/ListPanelGeneric.vue';
@@ -5,20 +9,23 @@
     import { formatDate, formatTime } from '../../data/filters';
     import type { PointResponse } from './bodyClasses';
 
-    // table of points with running score (0:1, 1:1, 2:1, ...), newest first
+    // define props
     const props = defineProps<{
         points: PointResponse[]
         // points of this participant count to the left side of the score
         leftParticipantId?: string
         // shows trash icons (tournament manager)
         canDelete: boolean
+        // disables the trash icons while a request is in progress
         busy?: boolean
     }>()
 
+    // which point should be deleted, parent does the request
     defineEmits<{
         delete: [pointId: string]
     }>()
 
+    // points oldest -> newest with the score after each one, then reversed to newest first
     const scoreHistory = computed(() => {
         let leftSum = 0
         let rightSum = 0
