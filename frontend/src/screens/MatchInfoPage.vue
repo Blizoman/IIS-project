@@ -1,355 +1,380 @@
 <!-- 
-    Displays a information about match
+	Displays a information about match
 -->
 
 <script setup lang="ts">
-    import { computed, ref, watch } from 'vue';
-    import NavBar from '../components/NavBar.vue';
-    import type { NavTab } from '../data/nav';
-    import { formatDate, formatTime } from '../data/filters';
-    import { matchApi } from '../sections/match/matchApi';
-    import type { MatchParticipantResponse, MatchResponse } from '../sections/match/bodyClasses';
-    import { pointApi } from '../sections/point/pointApi';
-    import type { PointResponse } from '../sections/point/bodyClasses';
-    import { tournamentApi } from '../sections/tournament/tournamentApi';
-    import { participantApi } from '../sections/participant/participantApi';
-    import type { TournamentResponse } from '../sections/tournament/bodyClasses';
-    import { scoreFor } from '../data/matches';
-    import AddPointForm from '../sections/point/AddPointForm.vue';
-    import EditMatchSchedule from '../sections/match/EditMatchSchedule.vue';
-    import DisqualifyParticipant from '../sections/participant/DisqualifyParticipant.vue';
-    import MatchSide from '../sections/match/MatchSide.vue';
-    import ScoreHistory from '../sections/point/ScoreHistory.vue';
-    import { useAction } from '../helpers/useAction';
-    import PillButton from '../buttons/PillButton.vue';
-    import PanelBox from '../components/PanelBox.vue';
-    import { currentUser } from '../data/session';
-    import type { EventState } from '../states/eventState';
+import { computed, ref, watch } from 'vue'
+import NavBar from '../components/NavBar.vue'
+import type { NavTab } from '../data/nav'
+import { formatDate, formatTime } from '../data/filters'
+import { matchApi } from '../sections/match/matchApi'
+import type { MatchParticipantResponse, MatchResponse } from '../sections/match/bodyClasses'
+import { pointApi } from '../sections/point/pointApi'
+import type { PointResponse } from '../sections/point/bodyClasses'
+import { tournamentApi } from '../sections/tournament/tournamentApi'
+import { participantApi } from '../sections/participant/participantApi'
+import type { TournamentResponse } from '../sections/tournament/bodyClasses'
+import { scoreFor } from '../data/matches'
+import AddPointForm from '../sections/point/AddPointForm.vue'
+import EditMatchSchedule from '../sections/match/EditMatchSchedule.vue'
+import DisqualifyParticipant from '../sections/participant/DisqualifyParticipant.vue'
+import MatchSide from '../sections/match/MatchSide.vue'
+import ScoreHistory from '../sections/point/ScoreHistory.vue'
+import { useAction } from '../helpers/useAction'
+import PillButton from '../buttons/PillButton.vue'
+import PanelBox from '../components/PanelBox.vue'
+import { currentUser } from '../data/session'
+import type { EventState } from '../states/eventState'
 
-    // text of the state badge in the scoreboard header
-    const STATE_LABELS: Record<EventState, string> = {
-        NOT_STARTED: 'UPCOMING',
-        ONGOING: 'LIVE',
-        FINISHED: 'FINISHED',
-    }
+// text of the state badge in the scoreboard header
+const STATE_LABELS: Record<EventState, string> = {
+	NOT_STARTED: 'UPCOMING',
+	ONGOING: 'LIVE',
+	FINISHED: 'FINISHED',
+}
 
-    // define prop to which match to show
-    const props = defineProps<{
-        matchId: string
-    }>()
+// define prop to which match to show
+const props = defineProps<{
+	matchId: string
+}>()
 
-    // mark matches as active tab on navbar
-    const activeTab: NavTab = "matches"
+// mark matches as active tab on navbar
+const activeTab: NavTab = 'matches'
 
-    // helper variables
-    const match = ref<MatchResponse | null>(null)
-    const tournament = ref<TournamentResponse | null>(null)
-    const participants = ref<MatchParticipantResponse[]>([])
-    const points = ref<PointResponse[]>([])
-    const error = ref<string | null>(null)
-    const disqualifiedIds = ref<Set<string>>(new Set())
+// helper variables
+const match = ref<MatchResponse | null>(null)
+const tournament = ref<TournamentResponse | null>(null)
+const participants = ref<MatchParticipantResponse[]>([])
+const points = ref<PointResponse[]>([])
+const error = ref<string | null>(null)
+const disqualifiedIds = ref<Set<string>>(new Set())
 
-    function isDisqualified(side: MatchParticipantResponse | null) {
-        return !!side && disqualifiedIds.value.has(side.participantId)
-    }
+function isDisqualified(side: MatchParticipantResponse | null) {
+	return !!side && disqualifiedIds.value.has(side.participantId)
+}
 
-    // is the logged user the tournament manager (its creator) while the match is ongoing
-    const tournametManager = computed(() =>
-        !!currentUser.value
-        && tournament.value?.creatorId === currentUser.value.id
-        && match.value?.state === 'ONGOING'
-    )
+// is the logged user the tournament manager (its creator) while the match is ongoing
+const tournametManager = computed(
+	() =>
+		!!currentUser.value &&
+		tournament.value?.creatorId === currentUser.value.id &&
+		match.value?.state === 'ONGOING',
+)
 
-    // can the logged user (tournament creator) start this match - tournament started, match not yet
-    const canStart = computed(() =>
-        !!currentUser.value
-        && tournament.value?.creatorId === currentUser.value.id
-        && tournament.value?.state === 'ONGOING'
-        && match.value?.state === 'NOT_STARTED'
-    )
+// can the logged user (tournament creator) start this match - tournament started, match not yet
+const canStart = computed(
+	() =>
+		!!currentUser.value &&
+		tournament.value?.creatorId === currentUser.value.id &&
+		tournament.value?.state === 'ONGOING' &&
+		match.value?.state === 'NOT_STARTED',
+)
 
-    // can the tournament creator still change dates of the match - only before it starts
-    const canEditSchedule = computed(() =>
-        !!currentUser.value
-        && tournament.value?.creatorId === currentUser.value.id
-        && match.value?.state === 'NOT_STARTED'
-    )
+// can the tournament creator still change dates of the match - only before it starts
+const canEditSchedule = computed(
+	() =>
+		!!currentUser.value &&
+		tournament.value?.creatorId === currentUser.value.id &&
+		match.value?.state === 'NOT_STARTED',
+)
 
-    // backend needs exactly 2 participants to start the match
-    const hasBothSides = computed(() => participants.value.length === 2)
+// backend needs exactly 2 participants to start the match
+const hasBothSides = computed(() => participants.value.length === 2)
 
-    // is some request in progress, blocks double clicks
-    const { busy, run } = useAction()
+// is some request in progress, blocks double clicks
+const { busy, run } = useAction()
 
-    // callback for start match button
-    async function startMatch() {
-        // start match, then load the new state of match
-        if (await run(() => matchApi.start(props.matchId), 'ERROR: Failed to start match!')) {
-            await loadMatch(props.matchId)
-        }
-    }
+// callback for start match button
+async function startMatch() {
+	// start match, then load the new state of match
+	if (await run(() => matchApi.start(props.matchId), 'ERROR: Failed to start match!')) {
+		await loadMatch(props.matchId)
+	}
+}
 
-    // callback function which adds point into points list
-    function onPointAdded(point: PointResponse) {
-        points.value = [...points.value, point]
-    }
+// callback function which adds point into points list
+function onPointAdded(point: PointResponse) {
+	points.value = [...points.value, point]
+}
 
-    // date and time for the header of the scoreboard, '-' when not set
-    function dateText(value: string | null) {
-        return value ? `${formatDate(value)} ${formatTime(value)}` : '-'
-    }
+// date and time for the header of the scoreboard, '-' when not set
+function dateText(value: string | null) {
+	return value ? `${formatDate(value)} ${formatTime(value)}` : '-'
+}
 
-    // callback for trash icon in score history
-    async function deletePoint(pointId: string) {
-        const deleted = await run(() => pointApi.delete(pointId), 'Failed to delete point', 'Really delete this point?')
-        if (deleted) points.value = points.value.filter((p) => p.id !== pointId)
-    }
+// callback for trash icon in score history
+async function deletePoint(pointId: string) {
+	const deleted = await run(
+		() => pointApi.delete(pointId),
+		'Failed to delete point',
+		'Really delete this point?',
+	)
+	if (deleted) points.value = points.value.filter((p) => p.id !== pointId)
+}
 
-    // participant info about either side 
-    const left = computed(() => participants.value[0] ?? null)
-    const right = computed(() => participants.value[1] ?? null)
+// participant info about either side
+const left = computed(() => participants.value[0] ?? null)
+const right = computed(() => participants.value[1] ?? null)
 
-    // points of either side
-    const leftScore = computed(() => scoreFor(points.value, left.value?.participantId))
-    const rightScore = computed(() => scoreFor(points.value, right.value?.participantId))
+// points of either side
+const leftScore = computed(() => scoreFor(points.value, left.value?.participantId))
+const rightScore = computed(() => scoreFor(points.value, right.value?.participantId))
 
-    // load match, its sides, points and tournament
-    async function loadMatch(matchId: string) {
-        error.value = null
-        try {
-            // get match info
-            [match.value, participants.value, points.value] = await Promise.all([
-                matchApi.getById(matchId),
-                matchApi.participants(matchId),
-                pointApi.allPoints(matchId),
-            ])
-            // get tournament (in which the match is)
-            tournament.value = await tournamentApi.getById(match.value.tournamentId)
-            // who is disqualified
-            const all = await participantApi.getAll(match.value.tournamentId)
-            disqualifiedIds.value = new Set(all.filter((p) => p.disqualified).map((p) => p.id))
-        } catch (e) {
-            console.error('failed to load match', e)
-            error.value = 'Failed to load match'
-        }
-    }
+// load match, its sides, points and tournament
+async function loadMatch(matchId: string) {
+	error.value = null
+	try {
+		// get match info
+		;[match.value, participants.value, points.value] = await Promise.all([
+			matchApi.getById(matchId),
+			matchApi.participants(matchId),
+			pointApi.allPoints(matchId),
+		])
+		// get tournament (in which the match is)
+		tournament.value = await tournamentApi.getById(match.value.tournamentId)
+		// who is disqualified
+		const all = await participantApi.getAll(match.value.tournamentId)
+		disqualifiedIds.value = new Set(all.filter((p) => p.disqualified).map((p) => p.id))
+	} catch (e) {
+		console.error('failed to load match', e)
+		error.value = 'Failed to load match'
+	}
+}
 
-    // backend can't pick a winner from a tie, so finishing is blocked until someone leads
-    const isTied = computed(() => leftScore.value === rightScore.value)
+// backend can't pick a winner from a tie, so finishing is blocked until someone leads
+const isTied = computed(() => leftScore.value === rightScore.value)
 
-    // callback for finish match button, ends the match by current score
-    async function finishMatch() {
-        const finished = await run(
-            () => matchApi.end(props.matchId),
-            'Failed to finish match',
-            'Really finish the match? This can\'t be undone.',
-        )
-        // load the new state of match
-        if (finished) await loadMatch(props.matchId)
-    }
+// callback for finish match button, ends the match by current score
+async function finishMatch() {
+	const finished = await run(
+		() => matchApi.end(props.matchId),
+		'Failed to finish match',
+		"Really finish the match? This can't be undone.",
+	)
+	// load the new state of match
+	if (finished) await loadMatch(props.matchId)
+}
 
-    // disqualification ends the match -> load the new state of match
-    function onDisqualified() {
-        loadMatch(props.matchId)
-    }
+// disqualification ends the match -> load the new state of match
+function onDisqualified() {
+	loadMatch(props.matchId)
+}
 
-    // watch matchID so when it changes the screen shows new data
-    watch(() => props.matchId, loadMatch, { immediate: true })
+// watch matchID so when it changes the screen shows new data
+watch(() => props.matchId, loadMatch, { immediate: true })
 </script>
 
 <template>
-    <div class="match-info-page">
-        <!-- NAVBAR -->
-        <NavBar :active="activeTab"></NavBar>
+	<div class="match-info-page">
+		<!-- NAVBAR -->
+		<NavBar :active="activeTab"></NavBar>
 
-        <!-- SITE BODY -->
-        <p v-if="error">{{ error }}</p>
-        <main v-else class="match-info-main">
-            <div class="match-info-left">
-                <!-- SCOREBOARD -->
-                <PanelBox :title="tournament?.title">
-                    <template #header-extra>
-                        <!-- state of the match: upcoming / live / finished -->
-                        <span v-if="match" class="match-info-state" :class="`match-info-state--${match.state}`">
-                            {{ STATE_LABELS[match.state] }}
-                        </span>
-                        <span v-if="match" class="match-info-board__round">Round {{ match.round }}</span>
-                    </template>
+		<!-- SITE BODY -->
+		<p v-if="error">{{ error }}</p>
+		<main v-else class="match-info-main">
+			<div class="match-info-left">
+				<!-- SCOREBOARD -->
+				<PanelBox :title="tournament?.title">
+					<template #header-extra>
+						<!-- state of the match: upcoming / live / finished -->
+						<span
+							v-if="match"
+							class="match-info-state"
+							:class="`match-info-state--${match.state}`"
+						>
+							{{ STATE_LABELS[match.state] }}
+						</span>
+						<span v-if="match" class="match-info-board__round">Round {{ match.round }}</span>
+					</template>
 
-                    <!-- start and end of the match, planned until the match starts -->
-                    <div v-if="match" class="match-info-dates">
-                        <span>{{ match.state === 'NOT_STARTED' ? 'Planned start' : 'Start' }}: {{ dateText(match.startDate) }}</span>
-                        <span>{{ match.state === 'NOT_STARTED' ? 'Planned end' : 'End' }}: {{ dateText(match.endDate) }}</span>
-                    </div>
+					<!-- start and end of the match, planned until the match starts -->
+					<div v-if="match" class="match-info-dates">
+						<span
+							>{{ match.state === 'NOT_STARTED' ? 'Planned start' : 'Start' }}:
+							{{ dateText(match.startDate) }}</span
+						>
+						<span
+							>{{ match.state === 'NOT_STARTED' ? 'Planned end' : 'End' }}:
+							{{ dateText(match.endDate) }}</span
+						>
+					</div>
 
-                    <div class="match-info-board__body">
-                        <MatchSide :side="left" :disqualified="isDisqualified(left)" :tournament-id="match?.tournamentId" />
+					<div class="match-info-board__body">
+						<MatchSide
+							:side="left"
+							:disqualified="isDisqualified(left)"
+							:tournament-id="match?.tournamentId"
+						/>
 
-                        <div class="match-info-score">{{ leftScore }} : {{ rightScore }}</div>
+						<div class="match-info-score">{{ leftScore }} : {{ rightScore }}</div>
 
-                        <MatchSide :side="right" :disqualified="isDisqualified(right)" :tournament-id="match?.tournamentId" />
-                    </div>
-                </PanelBox>
+						<MatchSide
+							:side="right"
+							:disqualified="isDisqualified(right)"
+							:tournament-id="match?.tournamentId"
+						/>
+					</div>
+				</PanelBox>
 
-                <!-- why the start button is disabled, always visible (not only as a tooltip) -->
-                <p v-if="canStart && !hasBothSides" class="match-info-hint">
-                    Can't start yet: match needs both participants
-                </p>
+				<!-- why the start button is disabled, always visible (not only as a tooltip) -->
+				<p v-if="canStart && !hasBothSides" class="match-info-hint">
+					Can't start yet: match needs both participants
+				</p>
 
-                <!-- START MATCH, tournament manager only, once the tournament is started -->
-                <PillButton
-                    v-if="canStart"
-                    label="Start match"
-                    active
-                    class="match-info-finish"
-                    :disabled="!hasBothSides || busy"
-                    :title="hasBothSides ? '' : 'Match needs both participants'"
-                    @click="startMatch"
-                />
+				<!-- START MATCH, tournament manager only, once the tournament is started -->
+				<PillButton
+					v-if="canStart"
+					label="Start match"
+					active
+					class="match-info-finish"
+					:disabled="!hasBothSides || busy"
+					:title="hasBothSides ? '' : 'Match needs both participants'"
+					@click="startMatch"
+				/>
 
-                <!-- EDIT START/END DATE, tournament manager only, before the match starts -->
-                <EditMatchSchedule
-                    v-if="canEditSchedule && match"
-                    :match-id="matchId"
-                    :start-date="match.startDate"
-                    :end-date="match.endDate"
-                    @saved="loadMatch(matchId)"
-                />
+				<!-- EDIT START/END DATE, tournament manager only, before the match starts -->
+				<EditMatchSchedule
+					v-if="canEditSchedule && match"
+					:match-id="matchId"
+					:start-date="match.startDate"
+					:end-date="match.endDate"
+					@saved="loadMatch(matchId)"
+				/>
 
-                <!-- ADD POINT FORM, tournament manager only -->
-                <AddPointForm
-                    v-if="tournametManager && tournament"
-                    :match-id="matchId"
-                    :tournament-id="tournament.id"
-                    :participants="participants"
-                    @added="onPointAdded"
-                />
-                
-                <!-- why the finish button is disabled -->
-                <p v-if="tournametManager && isTied" class="match-info-hint">
-                    Can't finish yet: match can't end in a tie
-                </p>
+				<!-- ADD POINT FORM, tournament manager only -->
+				<AddPointForm
+					v-if="tournametManager && tournament"
+					:match-id="matchId"
+					:tournament-id="tournament.id"
+					:participants="participants"
+					@added="onPointAdded"
+				/>
 
-                <!-- FINISH MATCH, tournament manager only -->
-                <PillButton
-                v-if="tournametManager"
-                label="Finish match"
-                active
-                class="match-info-finish"
-                :disabled="isTied || busy"
-                :title="isTied ? 'Match can\'t end in a tie' : ''"
-                @click="finishMatch"
-                />
-                
-                <!-- DISQUALIFY PARTICIPANT, tournament manager only -->
-                <DisqualifyParticipant
-                    v-if="tournametManager"
-                    :participants="participants"
-                    @disqualified="onDisqualified"
-                />
-            </div>
+				<!-- why the finish button is disabled -->
+				<p v-if="tournametManager && isTied" class="match-info-hint">
+					Can't finish yet: match can't end in a tie
+				</p>
 
-            <!-- SCORE HISTORY -->
-            <ScoreHistory
-                :points="points"
-                :left-participant-id="left?.participantId"
-                :can-delete="tournametManager"
-                :busy="busy"
-                @delete="deletePoint"
-            />
-        </main>
-    </div>
+				<!-- FINISH MATCH, tournament manager only -->
+				<PillButton
+					v-if="tournametManager"
+					label="Finish match"
+					active
+					class="match-info-finish"
+					:disabled="isTied || busy"
+					:title="isTied ? 'Match can\'t end in a tie' : ''"
+					@click="finishMatch"
+				/>
+
+				<!-- DISQUALIFY PARTICIPANT, tournament manager only -->
+				<DisqualifyParticipant
+					v-if="tournametManager"
+					:participants="participants"
+					@disqualified="onDisqualified"
+				/>
+			</div>
+
+			<!-- SCORE HISTORY -->
+			<ScoreHistory
+				:points="points"
+				:left-participant-id="left?.participantId"
+				:can-delete="tournametManager"
+				:busy="busy"
+				@delete="deletePoint"
+			/>
+		</main>
+	</div>
 </template>
 
 <style scoped>
 .match-info-page {
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
+	min-height: 100vh;
+	display: flex;
+	flex-direction: column;
 }
 
 .match-info-main {
-    flex: 1;
-    display: grid;
-    grid-template-columns: 65% 35%;
-    align-items: start;
-    gap: 24px;
-    padding: 32px 100px;
+	flex: 1;
+	display: grid;
+	grid-template-columns: 65% 35%;
+	align-items: start;
+	gap: 24px;
+	padding: 32px 100px;
 }
 
 .match-info-left {
-    display: flex;
-    flex-direction: column;
-    gap: 24px;
+	display: flex;
+	flex-direction: column;
+	gap: 24px;
 }
 
 .match-info-hint {
-    margin: 0;
-    font-size: 16px;
-    font-weight: 600;
-    color: var(--color-live);
+	margin: 0;
+	font-size: 16px;
+	font-weight: 600;
+	color: var(--color-live);
 }
 
 .match-info-finish {
-    align-self: flex-start;
+	align-self: flex-start;
 }
 
 .match-info-state {
-    margin-left: auto;
-    padding: 2px 12px;
-    border-radius: 999px;
-    color: var(--color-primary-text);
-    font-weight: 700;
-    letter-spacing: 0.08em;
+	margin-left: auto;
+	padding: 2px 12px;
+	border-radius: 999px;
+	color: var(--color-primary-text);
+	font-weight: 700;
+	letter-spacing: 0.08em;
 }
 
 .match-info-state--ONGOING {
-    background: var(--color-live);
-    color: #fff;
+	background: var(--color-live);
+	color: #fff;
 }
 
 .match-info-state--NOT_STARTED {
-    background: var(--color-future);
+	background: var(--color-future);
 }
 
 .match-info-state--FINISHED {
-    background: var(--color-green);
-    color: var(--color-green-text);
+	background: var(--color-green);
+	color: var(--color-green-text);
 }
 
 /* state badge already pushes itself and the round to the right */
 .match-info-state + .match-info-board__round {
-    margin-left: 16px;
+	margin-left: 16px;
 }
 
 .match-info-board__round {
-    margin-left: auto;
-    color: var(--color-text-muted);
-    font-weight: 600;
+	margin-left: auto;
+	color: var(--color-text-muted);
+	font-weight: 600;
 }
 
 .match-info-dates {
-    display: flex;
-    justify-content: space-between;
-    gap: 24px;
-    padding: 16px 24px 0 24px;
-    color: var(--color-text-muted);
-    font-size: 20px;
-    font-weight: 600;
+	display: flex;
+	justify-content: space-between;
+	gap: 24px;
+	padding: 16px 24px 0 24px;
+	color: var(--color-text-muted);
+	font-size: 20px;
+	font-weight: 600;
 }
 
 .match-info-board__body {
-    display: grid;
-    grid-template-columns: 1fr auto 1fr;
-    align-items: center;
-    gap: 24px;
-    padding: 32px 24px 48px 24px;
+	display: grid;
+	grid-template-columns: 1fr auto 1fr;
+	align-items: center;
+	gap: 24px;
+	padding: 32px 24px 48px 24px;
 }
 
 .match-info-score {
-    font-size: 72px;
-    font-weight: 700;
-    color: var(--color-text);
-    white-space: nowrap;
+	font-size: 72px;
+	font-weight: 700;
+	color: var(--color-text);
+	white-space: nowrap;
 }
 </style>

@@ -1,64 +1,63 @@
 /* Shared styles of the profile forms (login, register, change nickname/password).
-   Global (not scoped) on purpose - scoped styles of ProfilePage would not reach
-   forms that live in their own components. The `profile-` prefix prevents collisions. */
+	Global (not scoped) on purpose - scoped styles of ProfilePage would not reach
+	forms that live in their own components. The `profile-` prefix prevents collisions. */
 
 .profile-form {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
 }
 
-
 .profile-cards-grid .profile-form {
-  max-width: 360px;
+	max-width: 360px;
 }
 
 .profile-field {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
 }
 
 .profile-label {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--color-text-muted);
+	font-size: 14px;
+	font-weight: 600;
+	color: var(--color-text-muted);
 }
 
 .profile-field input {
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: var(--color-bg);
-  color: var(--color-text);
-  padding: 10px 14px;
-  font: inherit;
+	border: 1px solid var(--color-border);
+	border-radius: var(--radius);
+	background: var(--color-bg);
+	color: var(--color-text);
+	padding: 10px 14px;
+	font: inherit;
 }
 
 .profile-error {
-  margin: 0;
-  color: var(--color-live);
-  font-size: 14px;
+	margin: 0;
+	color: var(--color-live);
+	font-size: 14px;
 }
 
 .profile-success {
-  margin: 0;
-  color: var(--color-green);
-  font-size: 14px;
+	margin: 0;
+	color: var(--color-green);
+	font-size: 14px;
 }
 
 .profile-submit {
-  align-self: flex-start;
-  border: none;
-  border-radius: var(--radius);
-  background: var(--color-primary);
-  color: var(--color-primary-text);
-  font: inherit;
-  font-weight: 700;
-  padding: 10px 28px;
-  cursor: pointer;
+	align-self: flex-start;
+	border: none;
+	border-radius: var(--radius);
+	background: var(--color-primary);
+	color: var(--color-primary-text);
+	font: inherit;
+	font-weight: 700;
+	padding: 10px 28px;
+	cursor: pointer;
 }
 
 .profile-submit:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
+	opacity: 0.5;
+	cursor: not-allowed;
 }

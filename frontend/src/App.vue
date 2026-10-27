@@ -3,6 +3,6 @@ import SessionWarningToast from './components/SessionWarningToast.vue'
 </script>
 
 <template>
-  <RouterView />
-  <SessionWarningToast />
+	<RouterView />
+	<SessionWarningToast />
 </template>

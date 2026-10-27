@@ -1,23 +1,23 @@
 /**
  * @description Provides HTTP API methods for retrieving and managing matches.
  */
-import { ApiUrls } from "../../config/apiUrls";
-import { api, type Page } from "../../helpers/apiClient";
-import type { EventState } from "../../states/eventState";
-import type { SortingType } from "../../states/sortingType";
+import { ApiUrls } from '../../config/apiUrls'
+import { api, type Page } from '../../helpers/apiClient'
+import type { EventState } from '../../states/eventState'
+import type { SortingType } from '../../states/sortingType'
 import type {
 	MatchParticipantResponse,
 	MatchResponse,
 	UpdateMatchScheduleRequest,
-} from "./bodyClasses";
+} from './bodyClasses'
 
 export interface MatchFilters {
-	state?: EventState;
-	wantedTournamentTitleQuery?: string;
-	sortDate?: SortingType;
-	sortName?: SortingType;
-	page?: number;
-	size?: number;
+	state?: EventState
+	wantedTournamentTitleQuery?: string
+	sortDate?: SortingType
+	sortName?: SortingType
+	page?: number
+	size?: number
 }
 
 export const matchApi = {
@@ -88,4 +88,4 @@ export const matchApi = {
 	 */
 	schedule: (id: string, body: UpdateMatchScheduleRequest) =>
 		api.put(ApiUrls.Match.schedule(id), body),
-};
+}

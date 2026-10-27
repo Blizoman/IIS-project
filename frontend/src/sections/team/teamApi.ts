@@ -60,7 +60,8 @@ export const teamApi = {
 	 *
 	 * Errors: 400 logo out of range, 404 not found, 403 not team admin
 	 */
-	updateLogo: (id: string, logo: number) => api.put(ApiUrls.Team.logo(id), null, { params: { logo } }),
+	updateLogo: (id: string, logo: number) =>
+		api.put(ApiUrls.Team.logo(id), null, { params: { logo } }),
 
 	/**
 	 * Deletes team and its memberships

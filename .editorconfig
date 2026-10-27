@@ -32,7 +32,9 @@ ktlint_class_signature_rule_force_multiline_when_parameter_count_greater_or_equa
 [*.{js,ts,vue,jsx,tsx,json,css,scss,html}]
 indent_style = tab
 indent_size = 3
+tab_width = 3
 max_line_length = 100
+quote_type = single
 
 [*.md]
 trim_trailing_whitespace = false

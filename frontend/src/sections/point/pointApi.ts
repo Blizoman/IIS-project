@@ -1,10 +1,10 @@
-import { ApiUrls } from "../../config/apiUrls";
-import { api } from "../../helpers/apiClient";
-import type { CreatePointRequest, PointResponse } from "./bodyClasses";
+import { ApiUrls } from '../../config/apiUrls'
+import { api } from '../../helpers/apiClient'
+import type { CreatePointRequest, PointResponse } from './bodyClasses'
 
 export interface PointScope {
-	tournamentId?: string;
-	matchId?: string;
+	tournamentId?: string
+	matchId?: string
 }
 
 export const pointApi = {
@@ -69,4 +69,4 @@ export const pointApi = {
 	 */
 	userScore: (userId: string, params?: PointScope) =>
 		api.get<number>(ApiUrls.Point.userRecorded(userId), { params }).then((r) => r.data),
-};
+}

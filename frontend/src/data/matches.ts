@@ -23,11 +23,14 @@ export interface MatchRow {
 }
 
 // Sum all points belonging to the selected participant
-export function scoreFor(points: { participantId: string; value: number }[], participantId?: string): number {
+export function scoreFor(
+	points: { participantId: string; value: number }[],
+	participantId?: string,
+): number {
 	if (!participantId) return 0
 	return points
 		.filter((p) => p.participantId === participantId) // choose which participant
-		.reduce((sum, p) => sum + p.value, 0)			  // then sum his score
+		.reduce((sum, p) => sum + p.value, 0) // then sum his score
 }
 
 // Convert a backend match response into a row displayed by ListPanel

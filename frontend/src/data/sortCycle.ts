@@ -38,11 +38,9 @@ export function toggleSortField<F extends string>(
 	if (state.sortBy !== field) {
 		state.sortBy = field
 		state.sortDir = defaultDir[field]
-	} 
-	else if (state.sortDir === defaultDir[field]) {
+	} else if (state.sortDir === defaultDir[field]) {
 		state.sortDir = state.sortDir === 'asc' ? 'desc' : 'asc'
-	} 
-	else {
+	} else {
 		state.sortBy = null
 	}
 }

@@ -20,16 +20,14 @@ export const isAdmin = computed(() => currentUser.value?.isAdmin ?? false)
 export async function refreshSession(): Promise<void> {
 	try {
 		currentUser.value = await userApi.me()
-	} 
-	catch (e) {
+	} catch (e) {
 		if (axios.isAxiosError(e) && (e.response?.status === 401 || e.response?.status === 403)) {
 			currentUser.value = null
 			return
 		}
 		console.error('failed to refresh session', e)
 		currentUser.value = null
-	}
-	finally {
+	} finally {
 		sessionLoaded.value = true
 	}
 }
