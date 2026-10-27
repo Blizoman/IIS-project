@@ -84,8 +84,7 @@ zip:
 		-x "*.gitattributes" \
 		-x docker/.env \
 		-x backend/local.properties \
-		-x "frontend/homepageidea*" \
-		-x frontend/TODO.md
+		-x "frontend/homepageidea*"
 	mv xpruzir00.zip ~/Downloads/
 
 ###################### ZIP #######################

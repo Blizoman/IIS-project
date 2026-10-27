@@ -35,28 +35,4 @@ Run (in other terminal) `make dev-fe` for hot reload, keep it running same as _d
 `deploy-rpi-xpruzir00`: **Can be only run by xpruzir00**, uploads to his RPI
 `deploy-rpi-xvaljek00`: **Can be only run by xvaljek00**, uploads to his RPI
 
----
-
-## ⚠️ TODOS
-
-### UI
-
-- write into frontend/src/
-- VUE login: `axios.post(url, {nickname, password}, { withCredentials: true })`
-- use `credentials: 'include'` everywhere
-
-### BE
-
-- update app.cors.allowed-origin=http://localhost:5173 in application.properties
-
-### miscs
-
-- ERD
-- USE-CASE
-- kiko setup for RPI
-- docs, README
-- zip
-
----
-
 <img src="docs/logo.png" width="33%" align="right" alt="logo" />
