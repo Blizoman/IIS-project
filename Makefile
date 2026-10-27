@@ -85,7 +85,7 @@ zip:
 		-x docker/.env \
 		-x backend/local.properties \
 		-x "frontend/homepageidea*"
-	mv xpruzir00.zip ~/Downloads/
+	mv xpruzir00.zip ~/Downloads/xpruzir00.zip
 
 ###################### ZIP #######################
 ##################################################
