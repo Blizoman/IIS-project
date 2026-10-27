@@ -1,3 +1,6 @@
+/**
+ * @description Converts backend team data into display rows and loads paginated teams.
+ */
 import { teamApi } from '../sections/team/teamApi'
 import type { TeamResponse } from '../sections/team/bodyClasses'
 import { PAGE_SIZE } from '../helpers/useStatePaging'

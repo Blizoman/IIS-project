@@ -1,3 +1,6 @@
+/**
+ * @description Defines minimal and maximal values for each column.
+ */
 /** How many chars are allowed to be in specific column */
 export const ColumnMaxSize = {
 	Tournament: {

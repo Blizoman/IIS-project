@@ -1,5 +1,4 @@
 <!--
-  @author Andrej Bližnák (xblizna00)
   @description Displays paginated tournaments with search, sorting, participant type and user-specific filters.
 -->
 <script setup lang="ts">

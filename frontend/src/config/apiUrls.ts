@@ -1,6 +1,5 @@
 /**
- * Backend paths - `UPPER_CASE` are fixed paths, camelCase are functions taking ids and returning
- * path
+ * @description Backend paths - `UPPER_CASE` are fixed paths, camelCase are functions taking ids and returning path				
  */
 export const ApiUrls = {
 	Tournament: {

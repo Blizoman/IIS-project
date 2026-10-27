@@ -8,10 +8,7 @@
   gap: 16px;
 }
 
-/* the edit cards are wide (two balanced columns) but the inputs themselves
-   shouldn't stretch edge-to-edge - cap them to a readable width instead.
-   Scoped to the edit cards only, the logged-out login/register form (inside
-   the narrower .profile-main) is unaffected */
+
 .profile-cards-grid .profile-form {
   max-width: 360px;
 }

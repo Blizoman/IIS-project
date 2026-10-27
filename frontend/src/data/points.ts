@@ -1,3 +1,6 @@
+/**
+ * @description Loads the points a team scored in a tournament for the team statistics.
+ */
 import type { PointResponse } from '../sections/point/bodyClasses'
 import { pointApi } from '../sections/point/pointApi'
 

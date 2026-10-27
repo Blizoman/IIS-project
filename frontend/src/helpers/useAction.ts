@@ -1,3 +1,6 @@
+/**
+ * @description Runs button actions with confirm dialog, busy flag and error alert.
+ */
 import { ref } from 'vue'
 import { extractErrorMessage } from './apiErrors'
 

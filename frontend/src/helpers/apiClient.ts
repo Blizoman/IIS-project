@@ -1,3 +1,6 @@
+/**
+ * @description Shared axios instance for all backend calls and the generic paged response type.
+ */
 import axios from 'axios'
 
 /** Shared axios instance */

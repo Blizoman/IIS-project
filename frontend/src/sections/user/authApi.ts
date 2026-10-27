@@ -1,3 +1,6 @@
+/**
+ * @description API calls for login, logout and checking if the user is logged in.
+ */
 import { ApiUrls } from '../../config/apiUrls'
 import { api } from '../../helpers/apiClient'
 import type { LoginRequest } from './bodyClasses'
