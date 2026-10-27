@@ -36,7 +36,11 @@ export function useStatePaging<T extends { id: string }>(
 	const items: Ref<T[]> = ref([])
 	// Fixed number of visible rows per ListPanel page
 	const visibleRows = ref(PAGE_SIZE)
-	const nextPage = reactive<Record<EventState, number>>({ ONGOING: 0, NOT_STARTED: 0, FINISHED: 0 })
+	const nextPage = reactive<Record<EventState, number>>({
+		ONGOING: 0,
+		NOT_STARTED: 0,
+		FINISHED: 0,
+	})
 	const hasMore = reactive<Record<EventState, boolean>>({
 		ONGOING: true,
 		NOT_STARTED: true,
@@ -88,11 +92,9 @@ export function useStatePaging<T extends { id: string }>(
 			merge(batch.rows)
 			hasMore[state] = batch.hasMore
 			nextPage[state]++
-		} 
-		catch (e) {
+		} catch (e) {
 			console.error('failed to load more items', e)
-		} 
-		finally {
+		} finally {
 			if (current === generation) loading = false
 		}
 	}

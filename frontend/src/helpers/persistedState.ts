@@ -8,8 +8,7 @@ function load<T>(key: string): T | undefined {
 	try {
 		const raw = sessionStorage.getItem(`state:${key}`)
 		return raw === null ? undefined : (JSON.parse(raw) as T)
-	} 
-	catch {
+	} catch {
 		return undefined
 	}
 }
@@ -18,8 +17,7 @@ function load<T>(key: string): T | undefined {
 function save(key: string, value: unknown) {
 	try {
 		sessionStorage.setItem(`state:${key}`, JSON.stringify(value))
-	} 
-	catch {
+	} catch {
 		// ignore, state just won't be remembered
 	}
 }

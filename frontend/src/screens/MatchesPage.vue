@@ -1,5 +1,5 @@
 <!-- 
-  @description Displays paginated matches with search, sorting and user-specific filtering.
+	@description Displays paginated matches with search, sorting and user-specific filtering.
 -->
 <script setup lang="ts">
 import { persistedReactive, persistedRef } from '../helpers/persistedState'
@@ -35,36 +35,41 @@ const filter = persistedReactive('matches.filter', defaultMatchFilter())
 const sortParams = computed(() => toSortParams(filter, 'date', 'tournament'))
 
 // Maintain independent backend pagination for LIVE, UPCOMING and FINISHED.
-const { items: matches, visibleRows, hasMore, loadInitial, seeMore } = useStatePaging((state, page) =>
-  getMatchesPage(state, page, appliedQuery.value, mineOnly.value, sortParams.value),
+const {
+	items: matches,
+	visibleRows,
+	hasMore,
+	loadInitial,
+	seeMore,
+} = useStatePaging((state, page) =>
+	getMatchesPage(state, page, appliedQuery.value, mineOnly.value, sortParams.value),
 )
 
 // SORTING
 const SORT_OPTIONS: { field: MatchSortField; label: string }[] = [
-  { field: 'date', label: 'Date' },
-  { field: 'tournament', label: 'Name' },
+	{ field: 'date', label: 'Date' },
+	{ field: 'tournament', label: 'Name' },
 ]
 
 function toggleSort(field: MatchSortField) {
-  toggleSortField(filter, field, SORT_DEFAULT_DIR)
+	toggleSortField(filter, field, SORT_DEFAULT_DIR)
 }
 
 // Keep backend order when sorting is selected; otherwise sort by start date.
 function compareMatches(a: MatchRow, b: MatchRow, listFilter: ListFilter): number {
-  if (filter.sortBy) return 0
+	if (filter.sortBy) return 0
 
-  return compareByStartDate(a, b, listFilter)
+	return compareByStartDate(a, b, listFilter)
 }
 
 // Reload matches from page 0 when search, sorting or My Matches changes.
 async function reload() {
-  matches.value = []
-  try {
-    await loadInitial()
-  } 
-  catch (e) {
-    console.error('failed to load matches', e)
-  }
+	matches.value = []
+	try {
+		await loadInitial()
+	} catch (e) {
+		console.error('failed to load matches', e)
+	}
 }
 
 onMounted(reload) // Reload when first moutned
@@ -72,119 +77,119 @@ watch([appliedQuery, mineOnly, sortParams], reload) // reload when val changes
 
 // which tab (LIVE/FINISHED/UPCOMING) the match belongs to
 function classify(match: MatchRow): ListFilter {
-  return match.filter
+	return match.filter
 }
 
 // clicking a row opens the match detail
 function openMatch(match: MatchRow) {
-  router.push({ name: 'matchInfo', params: { matchId: match.id } })
+	router.push({ name: 'matchInfo', params: { matchId: match.id } })
 }
 </script>
 
 <template>
-  <div class="matches">
-    <!-- NAVBAR -->
-    <NavBar :active="activeTab" />
+	<div class="matches">
+		<!-- NAVBAR -->
+		<NavBar :active="activeTab" />
 
-    <!-- SITE BODY -->
-    <main class="matches__body">
-      <!-- TOOLBAR -->
-      <div class="matches__toolbar">
-        <!-- SEARCH -->
-        <SearchBar v-model="searchQuery" placeholder="Search matches" :grow="2" />
+		<!-- SITE BODY -->
+		<main class="matches__body">
+			<!-- TOOLBAR -->
+			<div class="matches__toolbar">
+				<!-- SEARCH -->
+				<SearchBar v-model="searchQuery" placeholder="Search matches" :grow="2" />
 
-        <!-- SORTING -->
-        <SortButton
-          v-for="opt in SORT_OPTIONS"
-          :key="opt.field"
-          :label="opt.label"
-          :active="filter.sortBy === opt.field"
-          :dir="filter.sortDir"
-          style="flex: 0.5 1 0; min-width: 160px"
-          @click="toggleSort(opt.field)"
-        />
+				<!-- SORTING -->
+				<SortButton
+					v-for="opt in SORT_OPTIONS"
+					:key="opt.field"
+					:label="opt.label"
+					:active="filter.sortBy === opt.field"
+					:dir="filter.sortDir"
+					style="flex: 0.5 1 0; min-width: 160px"
+					@click="toggleSort(opt.field)"
+				/>
 
-        <!-- MY MATCHES FILTER, only for logged-in users -->
-        <PillButton
-          v-if="isAuthenticated"
-          label="My Matches"
-          :active="mineOnly"
-          style="flex: 0.5 1 0; min-width: 160px"
-          @click="toggleMineOnly"
-        />
-      </div>
+				<!-- MY MATCHES FILTER, only for logged-in users -->
+				<PillButton
+					v-if="isAuthenticated"
+					label="My Matches"
+					:active="mineOnly"
+					style="flex: 0.5 1 0; min-width: 160px"
+					@click="toggleMineOnly"
+				/>
+			</div>
 
-      <!-- LIST OF MATCHES -->
-      <ListPanel
-        :reset-page-token="`${appliedQuery}-${mineOnly}-${sortParams.sortDate}-${sortParams.sortName}`"
-        title="Matches"
-        :items="matches"
-        :classify="classify"
-        :compare="compareMatches"
-        :max-rows="visibleRows"
-        :has-more="hasMore"
-        pager
-        :col-widths="['30%', '28%', '15%', '15%', '12%']"
-        default-filter="LIVE"
-        persist-key="matches"
-        @see-more="seeMore"
-        @row-click="openMatch"
-      >
-        <template #head>
-          <th>Match</th>
-          <th>Tournament</th>
-          <th>Time</th>
-          <th>Date</th>
-          <th>Score</th>
-        </template>
+			<!-- LIST OF MATCHES -->
+			<ListPanel
+				:reset-page-token="`${appliedQuery}-${mineOnly}-${sortParams.sortDate}-${sortParams.sortName}`"
+				title="Matches"
+				:items="matches"
+				:classify="classify"
+				:compare="compareMatches"
+				:max-rows="visibleRows"
+				:has-more="hasMore"
+				pager
+				:col-widths="['30%', '28%', '15%', '15%', '12%']"
+				default-filter="LIVE"
+				persist-key="matches"
+				@see-more="seeMore"
+				@row-click="openMatch"
+			>
+				<template #head>
+					<th>Match</th>
+					<th>Tournament</th>
+					<th>Time</th>
+					<th>Date</th>
+					<th>Score</th>
+				</template>
 
-        <template #row="{ item }">
-          <template v-if="item">
-            <td>{{ item.team1 }} - {{ item.team2 }}</td>
-            <td>{{ item.tournament }}</td>
-            <td>{{ item.time }}</td>
-            <td>{{ item.date }}</td>
-            <td>{{ item.score }}</td>
-          </template>
-          
-          <!-- empty filler row, keeps the panel height fixed -->
-          <template v-else>
-            <td>&nbsp;</td>
-            <td>&nbsp;</td>
-            <td>&nbsp;</td>
-            <td>&nbsp;</td>
-            <td>&nbsp;</td>
-          </template>
-        </template>
-      </ListPanel>
-    </main>
-  </div>
+				<template #row="{ item }">
+					<template v-if="item">
+						<td>{{ item.team1 }} - {{ item.team2 }}</td>
+						<td>{{ item.tournament }}</td>
+						<td>{{ item.time }}</td>
+						<td>{{ item.date }}</td>
+						<td>{{ item.score }}</td>
+					</template>
+
+					<!-- empty filler row, keeps the panel height fixed -->
+					<template v-else>
+						<td>&nbsp;</td>
+						<td>&nbsp;</td>
+						<td>&nbsp;</td>
+						<td>&nbsp;</td>
+						<td>&nbsp;</td>
+					</template>
+				</template>
+			</ListPanel>
+		</main>
+	</div>
 </template>
 
 <style scoped>
 .matches :deep(.panel__row:not(.panel__row--empty)) {
-  cursor: pointer;
+	cursor: pointer;
 }
 
 .matches {
-  height: 100vh;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
+	height: 100vh;
+	overflow: hidden;
+	display: flex;
+	flex-direction: column;
 }
 
 .matches__body {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  padding: 32px 100px;
+	flex: 1;
+	min-height: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+	padding: 32px 100px;
 }
 
 .matches__toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 12px;
 }
 </style>

@@ -1,6 +1,6 @@
-import { ApiUrls } from "../../config/apiUrls";
-import { api } from "../../helpers/apiClient";
-import type { AddParticipantRequest, ParticipantResponse } from "./bodyClasses";
+import { ApiUrls } from '../../config/apiUrls'
+import { api } from '../../helpers/apiClient'
+import type { AddParticipantRequest, ParticipantResponse } from './bodyClasses'
 
 export const participantApi = {
 	/**
@@ -65,4 +65,4 @@ export const participantApi = {
 	 * Errors: 404 not found, 403 not creator, 400 participant has no matches yet
 	 */
 	disqualify: (id: string) => api.put(ApiUrls.Participant.disqualify(id)),
-};
+}

@@ -39,7 +39,6 @@ function toRow(t: TournamentResponse): TournamentRow {
 	}
 }
 
-
 // Select public, created or participating tournaments.
 // maps 1:1 onto BE mineCreated / mineParticipated endpoints
 export type TournamentScope = 'all' | 'created' | 'participating'
@@ -69,11 +68,9 @@ export async function getTournamentsPage(
 	let result
 	if (scope === 'created') {
 		result = await tournamentApi.mineCreated(params)
-	} 
-	else if (scope === 'participating') {
+	} else if (scope === 'participating') {
 		result = await tournamentApi.mineParticipated(params)
-	} 
-	else {
+	} else {
 		result = await tournamentApi.getAll(params)
 	}
 

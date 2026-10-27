@@ -1,27 +1,27 @@
-import { ApiUrls } from "../../config/apiUrls";
-import { api, type Page } from "../../helpers/apiClient";
-import type { EventState } from "../../states/eventState";
-import type { MatchResponse } from "../match/bodyClasses";
-import type { TeamResponse } from "../team/bodyClasses";
-import type { TournamentResponse } from "../tournament/bodyClasses";
+import { ApiUrls } from '../../config/apiUrls'
+import { api, type Page } from '../../helpers/apiClient'
+import type { EventState } from '../../states/eventState'
+import type { MatchResponse } from '../match/bodyClasses'
+import type { TeamResponse } from '../team/bodyClasses'
+import type { TournamentResponse } from '../tournament/bodyClasses'
 import type {
 	RegisterUserRequest,
 	UpdateNicknameRequest,
 	UpdatePasswordRequest,
 	UserResponse,
-} from "./bodyClasses";
+} from './bodyClasses'
 
 export interface UserListFilters {
-	wantedState?: EventState;
-	page?: number;
-	size?: number;
+	wantedState?: EventState
+	page?: number
+	size?: number
 }
 
 export interface UserSearchFilters {
-	wantedNicknameQuery?: string;
-	ignoreMembersOfTeam?: string;
-	page?: number;
-	size?: number;
+	wantedNicknameQuery?: string
+	ignoreMembersOfTeam?: string
+	page?: number
+	size?: number
 }
 
 export const userApi = {
@@ -122,4 +122,4 @@ export const userApi = {
 	 * Errors: 400 validation failed, 403 wrong old password
 	 */
 	updatePassword: (body: UpdatePasswordRequest) => api.put(ApiUrls.User.PASSWORD, body),
-};
+}

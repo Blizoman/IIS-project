@@ -1,152 +1,164 @@
 <!--
-    Form for the tournament manager to edit start / end date of a match which did not start yet
+	Form for the tournament manager to edit start / end date of a match which did not start yet
 -->
 
 <script setup lang="ts">
-    import { ref } from 'vue';
-    import { matchApi } from './matchApi';
-    import PillButton from '../../buttons/PillButton.vue';
-    import PanelBox from '../../components/PanelBox.vue';
-    import { extractErrorMessage } from '../../helpers/apiErrors';
-    import { DATE_TIME_FORMAT, parseDateTimeText, toBackendDateTime, toDateTimeText } from '../../helpers/dateTime';
+import { ref } from 'vue'
+import { matchApi } from './matchApi'
+import PillButton from '../../buttons/PillButton.vue'
+import PanelBox from '../../components/PanelBox.vue'
+import { extractErrorMessage } from '../../helpers/apiErrors'
+import {
+	DATE_TIME_FORMAT,
+	parseDateTimeText,
+	toBackendDateTime,
+	toDateTimeText,
+} from '../../helpers/dateTime'
 
-    // define props: which match to edit and its current dates (null = not set)
-    const props = defineProps<{
-        matchId: string
-        startDate: string | null
-        endDate: string | null
-    }>()
+// define props: which match to edit and its current dates (null = not set)
+const props = defineProps<{
+	matchId: string
+	startDate: string | null
+	endDate: string | null
+}>()
 
-    // parent reloads the match after the dates were saved
-    const emit = defineEmits<{
-        saved: []
-    }>()
+// parent reloads the match after the dates were saved
+const emit = defineEmits<{
+	saved: []
+}>()
 
-    // dates are typed as "YYYY-MM-DD HH:mm", empty = not set
-    function toText(value: string | null): string {
-        return value ? toDateTimeText(new Date(value)) : ''
-    }
+// dates are typed as "YYYY-MM-DD HH:mm", empty = not set
+function toText(value: string | null): string {
+	return value ? toDateTimeText(new Date(value)) : ''
+}
 
-    // helper variables
-    // false = only the "Edit match dates" link is shown, true = the form
-    const open = ref(false)
-    const start = ref('')
-    const end = ref('')
-    const sending = ref(false)
+// helper variables
+// false = only the "Edit match dates" link is shown, true = the form
+const open = ref(false)
+const start = ref('')
+const end = ref('')
+const sending = ref(false)
 
-    // callback for the link, fills the inputs with current dates and shows the form
-    function openForm() {
-        start.value = toText(props.startDate)
-        end.value = toText(props.endDate)
-        open.value = true
-    }
+// callback for the link, fills the inputs with current dates and shows the form
+function openForm() {
+	start.value = toText(props.startDate)
+	end.value = toText(props.endDate)
+	open.value = true
+}
 
-    // callback for save button, checks the dates and sends them to backend
-    async function submit() {
-        const startText = start.value.trim()
-        const endText = end.value.trim()
-        const startDate = parseDateTimeText(startText)
-        const endDate = parseDateTimeText(endText)
-        if (startText && !startDate) return alert(`Start date must be in format ${DATE_TIME_FORMAT}`)
-        if (endText && !endDate) return alert(`End date must be in format ${DATE_TIME_FORMAT}`)
-        if (startDate && endDate && startDate >= endDate) return alert('Start date must be before end date')
+// callback for save button, checks the dates and sends them to backend
+async function submit() {
+	const startText = start.value.trim()
+	const endText = end.value.trim()
+	const startDate = parseDateTimeText(startText)
+	const endDate = parseDateTimeText(endText)
+	if (startText && !startDate) return alert(`Start date must be in format ${DATE_TIME_FORMAT}`)
+	if (endText && !endDate) return alert(`End date must be in format ${DATE_TIME_FORMAT}`)
+	if (startDate && endDate && startDate >= endDate)
+		return alert('Start date must be before end date')
 
-        sending.value = true
-        try {
-            await matchApi.schedule(props.matchId, {
-                startDate: startDate ? toBackendDateTime(startText) : null,
-                endDate: endDate ? toBackendDateTime(endText) : null,
-            })
-            open.value = false
-            emit('saved')
-        } catch (e) {
-            console.error('failed to change match schedule', e)
-            // backend 400 carries the reason (e.g. dates outside of the tournament)
-            alert(extractErrorMessage(e, 'Failed to change match schedule'))
-        } finally {
-            sending.value = false
-        }
-    }
+	sending.value = true
+	try {
+		await matchApi.schedule(props.matchId, {
+			startDate: startDate ? toBackendDateTime(startText) : null,
+			endDate: endDate ? toBackendDateTime(endText) : null,
+		})
+		open.value = false
+		emit('saved')
+	} catch (e) {
+		console.error('failed to change match schedule', e)
+		// backend 400 carries the reason (e.g. dates outside of the tournament)
+		alert(extractErrorMessage(e, 'Failed to change match schedule'))
+	} finally {
+		sending.value = false
+	}
+}
 </script>
 
 <template>
-    <!-- LINK TO OPEN THE FORM -->
-    <button v-if="!open" type="button" class="edit-schedule__open" @click="openForm">
-        Edit match dates…
-    </button>
+	<!-- LINK TO OPEN THE FORM -->
+	<button v-if="!open" type="button" class="edit-schedule__open" @click="openForm">
+		Edit match dates…
+	</button>
 
-    <!-- FORM -->
-    <PanelBox v-else title="Match dates">
-        <form class="edit-schedule__body" @submit.prevent="submit">
-            <!-- START DATE -->
-            <label class="edit-schedule__field">
-                <span>Start</span>
-                <input v-model="start" type="text" :placeholder="DATE_TIME_FORMAT" />
-            </label>
+	<!-- FORM -->
+	<PanelBox v-else title="Match dates">
+		<form class="edit-schedule__body" @submit.prevent="submit">
+			<!-- START DATE -->
+			<label class="edit-schedule__field">
+				<span>Start</span>
+				<input v-model="start" type="text" :placeholder="DATE_TIME_FORMAT" />
+			</label>
 
-            <!-- END DATE -->
-            <label class="edit-schedule__field">
-                <span>End</span>
-                <input v-model="end" type="text" :placeholder="DATE_TIME_FORMAT" />
-            </label>
+			<!-- END DATE -->
+			<label class="edit-schedule__field">
+				<span>End</span>
+				<input v-model="end" type="text" :placeholder="DATE_TIME_FORMAT" />
+			</label>
 
-            <!-- CANCEL + SAVE -->
-            <PillButton label="Cancel" class="edit-schedule__btn" @click="open = false" />
-            <PillButton label="Save" active class="edit-schedule__btn" :disabled="sending" @click="submit" />
-        </form>
-    </PanelBox>
+			<!-- CANCEL + SAVE -->
+			<PillButton label="Cancel" class="edit-schedule__btn" @click="open = false" />
+			<PillButton
+				label="Save"
+				active
+				class="edit-schedule__btn"
+				:disabled="sending"
+				@click="submit"
+			/>
+		</form>
+	</PanelBox>
 </template>
 
 <style scoped>
 .edit-schedule__open {
-    align-self: flex-start;
-    border: none;
-    background: transparent;
-    padding: 0;
-    color: var(--color-text-muted);
-    font: inherit;
-    text-decoration: underline;
-    cursor: pointer;
+	align-self: flex-start;
+	border: none;
+	background: transparent;
+	padding: 0;
+	color: var(--color-text-muted);
+	font: inherit;
+	text-decoration: underline;
+	cursor: pointer;
 }
 
 .edit-schedule__open:hover {
-    color: var(--color-primary);
+	color: var(--color-primary);
 }
 
 .edit-schedule__body {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-end;
-    gap: 16px;
-    padding: 12px 24px 20px 24px;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	gap: 16px;
+	padding: 12px 24px 20px 24px;
 }
 
 .edit-schedule__field {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    flex: 1;
-    min-width: 140px;
-    color: var(--color-text-muted);
-    font-weight: 600;
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	flex: 1;
+	min-width: 140px;
+	color: var(--color-text-muted);
+	font-weight: 600;
 }
 
 .edit-schedule__field span {
-    font-size: 22px;
+	font-size: 22px;
 }
 
 .edit-schedule__field input {
-    padding: 10px 12px;
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius);
-    background: var(--color-bg);
-    color: var(--color-text);
-    font: inherit;
-    font-size: 18px;
+	padding: 10px 12px;
+	border: 1px solid var(--color-border);
+	border-radius: var(--radius);
+	background: var(--color-bg);
+	color: var(--color-text);
+	font: inherit;
+	font-size: 18px;
 }
 
 .edit-schedule__body .edit-schedule__btn {
-    padding: 10px 28px;
-    font-size: 18px;
+	padding: 10px 28px;
+	font-size: 18px;
 }
 </style>

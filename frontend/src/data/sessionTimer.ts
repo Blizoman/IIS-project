@@ -83,8 +83,13 @@ api.interceptors.response.use(
 )
 
 // timer runs only while logged in
-watch(currentUser, (user, oldUser) => {
-	if (user) startTicker()
-	else stopTicker()
-	if (!user && oldUser && router.currentRoute.value.name !== 'profile') router.push({ name: 'profile' })
-}, { immediate: true })
+watch(
+	currentUser,
+	(user, oldUser) => {
+		if (user) startTicker()
+		else stopTicker()
+		if (!user && oldUser && router.currentRoute.value.name !== 'profile')
+			router.push({ name: 'profile' })
+	},
+	{ immediate: true },
+)

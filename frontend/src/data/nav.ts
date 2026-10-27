@@ -4,8 +4,8 @@
 export type NavTab = 'home' | 'tournaments' | 'matches' | 'teams' | 'profile' | 'admin'
 
 export const navTabs: { id: NavTab; label: string }[] = [
-  { id: 'home', label: 'Home' },
-  { id: 'tournaments', label: 'Tournaments' },
-  { id: 'matches', label: 'Matches' },
-  { id: 'teams', label: 'Teams' },
+	{ id: 'home', label: 'Home' },
+	{ id: 'tournaments', label: 'Tournaments' },
+	{ id: 'matches', label: 'Matches' },
+	{ id: 'teams', label: 'Teams' },
 ]
